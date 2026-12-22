@@ -1,0 +1,768 @@
+import Mixxx 1.0 as Mixxx
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import "Controls"
+import "Theme"
+
+// Minimal top bar. Left: settings, recording (elapsed and start time while
+// it runs) and the EXIBIR / DECKS / BIBLIOTECA menus that hold everything
+// that is not needed all the time. Middle: logo. Right: CPU load, the
+// NÍVEIS popup (booth / phones), the master level and meter, the clock.
+// Mixer levels live in [Master] (the VU meter in [Main]).
+Rectangle {
+    id: root
+
+    property real s: 1
+
+    readonly property int buttonHeight: Math.round(22 * root.s)
+
+    color: Theme.topBar
+    // Acabamento profissional: painel com leve volume (luz de cima)
+    gradient: Gradient {
+        GradientStop {
+            position: 0.0
+            color: Qt.lighter(root.color, 1.07)
+        }
+        GradientStop {
+            position: 1.0
+            color: root.color
+        }
+    }
+
+    // Layout choices, persisted by SkinControls
+    Mixxx.ControlProxy {
+        id: showCoverProxy
+
+        group: "[Skin]"
+        key: "djpros_show_cover"
+    }
+    Mixxx.ControlProxy {
+        id: showLibrarySummaryProxy
+
+        group: "[Skin]"
+        key: "djpros_show_library_summary"
+    }
+    Mixxx.ControlProxy {
+        id: libraryMaximizedProxy
+
+        group: "[Skin]"
+        key: "djpros_library_maximized"
+    }
+    Mixxx.ControlProxy {
+        id: uiScaleProxy
+
+        group: "[Skin]"
+        key: "djpros_ui_scale"
+    }
+
+    Mixxx.ControlProxy {
+        id: recordingStatus
+
+        group: "[Recording]"
+        key: "status"
+
+        // 0 = off, 1 = waiting for audio, 2 = recording
+        property real lastStatus: 0
+
+        onValueChanged: {
+            if (value >= 2 && lastStatus < 2) {
+                recordTimer.seconds = 0;
+                recordTimer.startText = Qt.formatTime(new Date(), "hh:mm:ss");
+            }
+            lastStatus = value;
+        }
+    }
+    Mixxx.ControlProxy {
+        id: cpuProxy
+
+        group: "[App]"
+        key: "audio_latency_usage"
+    }
+    Timer {
+        id: recordTimer
+
+        property int seconds: 0
+        property string startText: ""
+
+        interval: 1000
+        repeat: true
+        running: recordingStatus.value >= 2
+        onTriggered: seconds += 1
+    }
+    Timer {
+        interval: 10000
+        repeat: true
+        running: true
+        triggeredOnStart: true
+        onTriggered: clock.text = Qt.formatTime(new Date(), "hh:mm")
+    }
+
+    function toggle(proxy) {
+        proxy.value = proxy.value > 0 ? 0 : 1;
+    }
+
+    // Waveform colors (CORES) and speed (VELOCIDADE) of both decks
+    Mixxx.ControlProxy {
+        id: waveformColorsProxy
+
+        group: "[Skin]"
+        key: "aura_waveform_colors"
+    }
+    Mixxx.ControlProxy {
+        id: zoom1Proxy
+
+        group: "[Channel1]"
+        key: "waveform_zoom"
+    }
+    Mixxx.ControlProxy {
+        id: zoom2Proxy
+
+        group: "[Channel2]"
+        key: "waveform_zoom"
+    }
+    // Speed 1 (slow, much of the track) to 10 (fast, much detail): the
+    // inverse of the zoom. Both decks and the default zoom follow it.
+    readonly property int waveformSpeed: 11 - Math.round(zoom1Proxy.value > 0 ? zoom1Proxy.value : Mixxx.Config.waveformDefaultZoom)
+    function setWaveformSpeed(speed) {
+        const zoom = 11 - Math.max(1, Math.min(10, speed));
+        zoom1Proxy.value = zoom;
+        zoom2Proxy.value = zoom;
+        Mixxx.Config.waveformDefaultZoom = zoom;
+    }
+
+
+    // Mixer central da Aura, ligado e desligado no EXIBIR
+    Mixxx.ControlProxy {
+        id: auraShowMixerProxy
+
+        group: "[Skin]"
+        key: "aura_show_mixer"
+    }
+
+    // EXIBIR: panels and look
+    SMenu {
+        id: viewMenu
+
+        SMenu {
+            id: colorsMenu
+
+            title: qsTr("Cores das waveforms")
+
+            Instantiator {
+                model: Theme.waveformPresets
+
+                delegate: SMenuItem {
+                    required property var modelData
+                    required property int index
+
+                    text: qsTr(modelData.name)
+                    checkable: true
+                    checked: Math.round(waveformColorsProxy.value) === index
+                    onTriggered: waveformColorsProxy.value = index
+                }
+                onObjectAdded: (index, object) => colorsMenu.insertItem(index, object)
+                onObjectRemoved: (index, object) => colorsMenu.removeItem(object)
+            }
+        }
+        SMenuItem {
+            text: qsTr("Mixer")
+            checkable: true
+            checked: auraShowMixerProxy.value > 0
+            onTriggered: root.toggle(auraShowMixerProxy)
+        }
+        SMenuItem {
+            text: qsTr("Capa da faixa")
+            checkable: true
+            checked: showCoverProxy.value > 0
+            onTriggered: root.toggle(showCoverProxy)
+        }
+        SMenuItem {
+            text: qsTr("Músicas e tempo da pasta")
+            checkable: true
+            checked: showLibrarySummaryProxy.value > 0
+            onTriggered: root.toggle(showLibrarySummaryProxy)
+        }
+        SMenuItem {
+            text: qsTr("Biblioteca em tela cheia")
+            checkable: true
+            checked: libraryMaximizedProxy.value > 0
+            onTriggered: root.toggle(libraryMaximizedProxy)
+        }
+        // Switch skins right away, without restarting
+        SMenu {
+            id: skinsMenu
+
+            title: qsTr("Skin")
+
+            Instantiator {
+                model: Mixxx.Application.availableSkins()
+
+                delegate: SMenuItem {
+                    required property var modelData
+
+                    text: modelData.displayName
+                    checkable: true
+                    checked: modelData.name === Mixxx.Application.currentSkin()
+                    onTriggered: Mixxx.Application.switchSkin(modelData.name)
+                }
+                onObjectAdded: (index, object) => skinsMenu.insertItem(index, object)
+                onObjectRemoved: (index, object) => skinsMenu.removeItem(object)
+            }
+        }
+        SMenu {
+            id: scaleMenu
+
+            title: qsTr("Tamanho da interface")
+
+            Instantiator {
+                model: [80, 90, 100, 110, 120, 130, 140, 150]
+
+                delegate: SMenuItem {
+                    required property var modelData
+
+                    text: modelData + "%"
+                    checkable: true
+                    checked: Math.round(uiScaleProxy.value) === modelData
+                    onTriggered: uiScaleProxy.value = modelData
+                }
+                onObjectAdded: (index, object) => scaleMenu.insertItem(index, object)
+                onObjectRemoved: (index, object) => scaleMenu.removeItem(object)
+            }
+        }
+        // Language of the whole program, changed right away
+        SMenu {
+            id: languageMenu
+
+            title: qsTr("Idioma")
+
+            Instantiator {
+                model: [
+                    {locale: "pt_BR", name: "Português (Brasil)"},
+                    {locale: "en_US", name: "English"},
+                    {locale: "es_ES", name: "Español"}
+                ]
+
+                delegate: SMenuItem {
+                    required property var modelData
+
+                    text: modelData.name
+                    checkable: true
+                    checked: Mixxx.Application.language.slice(0, 2) === modelData.locale.slice(0, 2)
+                    onTriggered: Mixxx.Application.setLanguage(modelData.locale)
+                }
+                onObjectAdded: (index, object) => languageMenu.insertItem(index, object)
+                onObjectRemoved: (index, object) => languageMenu.removeItem(object)
+            }
+        }
+    }
+
+    // DECKS: the deck tools of both decks
+    SMenu {
+        id: decksMenu
+
+        Instantiator {
+            model: 2
+
+            delegate: SMenu {
+                id: deckMenu
+
+                required property int index
+                readonly property string group: "[Channel" + (index + 1) + "]"
+
+                title: qsTr("Deck %1").arg(index + 1)
+
+                ControlMenuItem {
+                    text: qsTr("Slip")
+                    group: deckMenu.group
+                    key: "slip_enabled"
+                }
+                ControlMenuItem {
+                    text: qsTr("Quantize")
+                    group: deckMenu.group
+                    key: "quantize"
+                }
+                ControlMenuItem {
+                    text: qsTr("Key lock")
+                    group: deckMenu.group
+                    key: "keylock"
+                }
+                ControlMenuItem {
+                    text: qsTr("Reverse")
+                    group: deckMenu.group
+                    key: "reverse"
+                }
+                ControlMenuItem {
+                    text: qsTr("Repetir faixa")
+                    group: deckMenu.group
+                    key: "repeat"
+                }
+                ControlMenuItem {
+                    text: qsTr("Tap tempo")
+                    group: deckMenu.group
+                    key: "bpm_tap"
+                    toggle: false
+                }
+                ControlMenuItem {
+                    text: qsTr("Sincronizar tom")
+                    group: deckMenu.group
+                    key: "sync_key"
+                    toggle: false
+                }
+                ControlMenuItem {
+                    text: qsTr("Ejetar faixa")
+                    group: deckMenu.group
+                    key: "eject"
+                    toggle: false
+                }
+            }
+            onObjectAdded: (index, object) => decksMenu.insertMenu(index, object)
+            onObjectRemoved: (index, object) => decksMenu.removeMenu(object)
+        }
+    }
+
+    // BIBLIOTECA: library sections and Auto DJ
+    SMenu {
+        id: libraryMenu
+
+        SMenuItem {
+            text: qsTr("Todas as faixas")
+            onTriggered: Mixxx.Library.showFeature("MixxxLibraryFeature")
+        }
+        SMenuItem {
+            text: qsTr("Auto DJ")
+            onTriggered: Mixxx.Library.showAutoDJ()
+        }
+        SMenuItem {
+            text: qsTr("Analisar")
+            onTriggered: Mixxx.Library.showFeature("AnalysisFeature")
+        }
+        SMenuItem {
+            text: qsTr("Arquivos do computador")
+            onTriggered: Mixxx.Library.showFeature("BrowseFeature")
+        }
+        SMenuItem {
+            text: qsTr("Playlists")
+            onTriggered: Mixxx.Library.showFeature("PlaylistFeature")
+        }
+        SMenuItem {
+            text: qsTr("Crates")
+            onTriggered: Mixxx.Library.showFeature("CrateFeature")
+        }
+        SMenuItem {
+            text: qsTr("Histórico")
+            onTriggered: Mixxx.Library.showFeature("SetlogFeature")
+        }
+        SMenuItem {
+            text: qsTr("Exportar histórico do set...")
+            onTriggered: Mixxx.Library.exportSetHistory()
+        }
+        SMenuItem {
+            text: qsTr("Radar de músicas")
+            onTriggered: Mixxx.Library.showFeature("SmartCrateFeature")
+        }
+        SMenuItem {
+            text: qsTr("Cues inteligentes")
+            checkable: true
+            checked: Mixxx.Application.configFlag("[Controls]", "smart_cues", true)
+            onTriggered: Mixxx.Application.setConfigFlag("[Controls]", "smart_cues", checked)
+        }
+        SMenuItem {
+            text: qsTr("Smart Cue")
+            checkable: true
+            checked: Mixxx.Application.configFlag("[Controls]", "smart_cue", false)
+            onTriggered: Mixxx.Application.setConfigFlag("[Controls]", "smart_cue", checked)
+        }
+        SMenuItem {
+            text: qsTr("Juntar músicas duplicadas...")
+            enabled: !Mixxx.Library.libraryScanActive
+            onTriggered: Mixxx.Library.removeDuplicateTracks()
+        }
+        SMenuItem {
+            text: qsTr("Converter pastas para MP3 320 kbps...")
+            enabled: !Mixxx.Library.libraryScanActive
+            onTriggered: Mixxx.Library.convertFolderToMp3()
+        }
+        SMenuItem {
+            text: qsTr("Fazer backup")
+            onTriggered: Mixxx.Library.createBackup()
+        }
+        SMenuItem {
+            text: qsTr("Restaurar backup...")
+            onTriggered: Mixxx.Library.restoreBackup()
+        }
+        // Color of the tracks that mix with the one playing (key, BPM and
+        // energy), blue by default
+        SMenu {
+            id: compatibleColorMenu
+
+            property string current: Mixxx.Application.compatibleTrackColor()
+
+            title: qsTr("Cor das músicas que combinam")
+
+            Instantiator {
+                model: [
+                    {color: "#2e86ff", name: qsTr("Azul")},
+                    {color: "#2ecc71", name: qsTr("Verde")},
+                    {color: "#9b59ff", name: qsTr("Roxo")},
+                    {color: "#ff8c1a", name: qsTr("Laranja")},
+                    {color: "#f5d90a", name: qsTr("Amarelo")},
+                    {color: "#ff4fa3", name: qsTr("Rosa")},
+                    {color: "#1fd1e0", name: qsTr("Ciano")},
+                    {color: "#e74c3c", name: qsTr("Vermelho")},
+                    {color: "", name: qsTr("Desligado")}
+                ]
+
+                delegate: SMenuItem {
+                    required property var modelData
+
+                    text: modelData.name
+                    checkable: true
+                    checked: compatibleColorMenu.current === modelData.color
+                    onTriggered: {
+                        Mixxx.Application.setCompatibleTrackColor(modelData.color);
+                        compatibleColorMenu.current = Mixxx.Application.compatibleTrackColor();
+                    }
+                }
+                onObjectAdded: (index, object) => compatibleColorMenu.insertItem(index, object)
+                onObjectRemoved: (index, object) => compatibleColorMenu.removeItem(object)
+            }
+        }
+        MenuSeparator {
+            contentItem: Rectangle {
+                implicitHeight: 1
+                color: Theme.border
+            }
+        }
+        ControlMenuItem {
+            text: qsTr("Ligar o Auto DJ")
+            group: "[AutoDJ]"
+            key: "enabled"
+        }
+        SMenuItem {
+            text: qsTr("Procurar músicas novas")
+            enabled: !Mixxx.Library.libraryScanActive
+            onTriggered: Mixxx.Library.rescanLibrary()
+        }
+    }
+
+    // NÍVEIS: booth and headphone levels
+    Popup {
+        id: levelsPopup
+
+        padding: Math.round(12 * root.s)
+        background: Rectangle {
+            color: Theme.menuBackground
+            border.color: Theme.border
+            radius: 4
+        }
+
+        RowLayout {
+            spacing: Math.round(18 * root.s)
+
+            LabeledKnob {
+                group: "[Master]"
+                key: "booth_gain"
+                label: qsTr("BOOTH")
+                bipolar: false
+                knobSize: Math.round(30 * root.s)
+            }
+            LabeledKnob {
+                group: "[Master]"
+                key: "headGain"
+                label: qsTr("PHONES")
+                bipolar: false
+                knobSize: Math.round(30 * root.s)
+            }
+        }
+    }
+
+    // Left
+    RowLayout {
+        anchors.left: parent.left
+        anchors.leftMargin: Math.round(14 * root.s)
+        anchors.verticalCenter: parent.verticalCenter
+        height: root.buttonHeight
+        spacing: Math.round(6 * root.s)
+
+        PButton {
+            Layout.fillHeight: true
+            Layout.preferredWidth: Math.round(26 * root.s)
+            text: "⚙"
+            fontSize: Math.round(12 * root.s)
+            onClicked: Mixxx.PreferencesDialog.show()
+        }
+        PButton {
+            Layout.fillHeight: true
+            Layout.preferredWidth: Math.round((recordingStatus.value > 0 ? 70 : 40) * root.s)
+            group: "[Recording]"
+            key: "toggle_recording"
+            displayKey: "status"
+            text: recordingStatus.value > 0
+                    ? "● " + Math.floor(recordTimer.seconds / 3600) + ":" +
+                      Math.floor(recordTimer.seconds % 3600 / 60).toString().padStart(2, "0") + ":" +
+                      (recordTimer.seconds % 60).toString().padStart(2, "0")
+                    : qsTr("REC")
+            activeColor: Theme.warning
+            activeTextColor: "white"
+            fontSize: Math.round(10 * root.s)
+        }
+        // Shown from the start of the recording until REC is pressed again
+        Text {
+            renderType: Text.NativeRendering
+            visible: recordingStatus.value > 0
+            text: recordingStatus.value >= 2
+                    ? qsTr("Gravando desde %1").arg(recordTimer.startText)
+                    : qsTr("Preparando gravação…")
+            color: Theme.warning
+            font.family: Theme.fontFamily
+            font.pixelSize: Math.round(11 * root.s)
+            font.bold: true
+        }
+        Item {
+            Layout.preferredWidth: Math.round(8 * root.s)
+        }
+        MenuButton {
+            Layout.fillHeight: true
+            Layout.preferredWidth: Math.round(70 * root.s)
+            menu: viewMenu
+            text: qsTr("EXIBIR ▾")
+            fontSize: Math.round(10 * root.s)
+        }
+        MenuButton {
+            Layout.fillHeight: true
+            Layout.preferredWidth: Math.round(66 * root.s)
+            menu: decksMenu
+            text: qsTr("DECKS ▾")
+            fontSize: Math.round(10 * root.s)
+        }
+        MenuButton {
+            Layout.fillHeight: true
+            Layout.preferredWidth: Math.round(92 * root.s)
+            menu: libraryMenu
+            text: qsTr("BIBLIOTECA ▾")
+            fontSize: Math.round(10 * root.s)
+        }
+        Item {
+            Layout.preferredWidth: Math.round(8 * root.s)
+        }
+        // Interface size: 80% to 150% in steps of 10
+        Text {
+            renderType: Text.NativeRendering
+            Layout.leftMargin: Math.round(6 * root.s)
+            text: qsTr("TAMANHO")
+            color: Theme.textDim
+            font.family: Theme.fontFamily
+            font.pixelSize: Math.round(10 * root.s)
+        }
+        PButton {
+            Layout.fillHeight: true
+            Layout.preferredWidth: Math.round(22 * root.s)
+            text: "−"
+            fontSize: Math.round(12 * root.s)
+            onClicked: uiScaleProxy.value = Math.max(80, Math.round(uiScaleProxy.value / 10) * 10 - 10)
+        }
+        Text {
+            renderType: Text.NativeRendering
+            Layout.preferredWidth: Math.round(34 * root.s)
+            horizontalAlignment: Text.AlignHCenter
+            text: Math.round(uiScaleProxy.value) + "%"
+            color: Theme.text
+            font.family: Theme.fontFamily
+            font.pixelSize: Math.round(12 * root.s)
+            font.bold: true
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                ToolTip.visible: containsMouse
+                ToolTip.text: qsTr("Clique para voltar a 100%")
+                hoverEnabled: true
+                onClicked: uiScaleProxy.value = 100
+            }
+        }
+        PButton {
+            Layout.fillHeight: true
+            Layout.preferredWidth: Math.round(22 * root.s)
+            text: "+"
+            fontSize: Math.round(12 * root.s)
+            onClicked: uiScaleProxy.value = Math.min(150, Math.round(uiScaleProxy.value / 10) * 10 + 10)
+        }
+        Text {
+            renderType: Text.NativeRendering
+            Layout.leftMargin: Math.round(6 * root.s)
+            text: qsTr("VELOCIDADE")
+            color: Theme.textDim
+            font.family: Theme.fontFamily
+            font.pixelSize: Math.round(10 * root.s)
+        }
+        PButton {
+            Layout.fillHeight: true
+            Layout.preferredWidth: Math.round(22 * root.s)
+            text: "−"
+            fontSize: Math.round(12 * root.s)
+            onClicked: root.setWaveformSpeed(root.waveformSpeed - 1)
+        }
+        Text {
+            renderType: Text.NativeRendering
+            Layout.preferredWidth: Math.round(18 * root.s)
+            horizontalAlignment: Text.AlignHCenter
+            text: root.waveformSpeed
+            color: Theme.text
+            font.family: Theme.fontFamily
+            font.pixelSize: Math.round(12 * root.s)
+            font.bold: true
+        }
+        PButton {
+            Layout.fillHeight: true
+            Layout.preferredWidth: Math.round(22 * root.s)
+            text: "+"
+            fontSize: Math.round(12 * root.s)
+            onClicked: root.setWaveformSpeed(root.waveformSpeed + 1)
+        }
+    }
+
+    // Skin name
+    Row {
+        anchors.centerIn: parent
+        spacing: Math.round(6 * root.s)
+
+        // Logo TRACK IDJ no centro da barra, letras grandes para ler bem
+        Image {
+            anchors.verticalCenter: parent.verticalCenter
+            height: Math.min(Math.round(34 * root.s), Math.round(root.height * 0.72))
+            width: Math.round(height * sourceSize.width / Math.max(1, sourceSize.height))
+            source: "images/trackidj_logo.png"
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            mipmap: true
+        }
+    }
+
+    // Right
+    RowLayout {
+        anchors.right: parent.right
+        anchors.rightMargin: Math.round(14 * root.s)
+        anchors.verticalCenter: parent.verticalCenter
+        height: Math.round(26 * root.s)
+        spacing: Math.round(8 * root.s)
+
+        Text {
+            renderType: Text.NativeRendering
+            text: qsTr("CPU")
+            color: Theme.textDim
+            font.family: Theme.fontFamily
+            font.pixelSize: Math.round(10 * root.s)
+        }
+        Rectangle {
+            Layout.preferredWidth: Math.round(42 * root.s)
+            Layout.preferredHeight: Math.round(5 * root.s)
+            color: Theme.chromeDark
+            border.color: Theme.border
+
+            Rectangle {
+                height: parent.height
+                width: parent.width * Math.max(0, Math.min(1, cpuProxy.parameter))
+                color: cpuProxy.parameter > 0.8 ? Theme.warning : Theme.playOn
+            }
+        }
+        MenuButton {
+            id: levelsButton
+
+            Layout.preferredHeight: root.buttonHeight
+            Layout.preferredWidth: Math.round(64 * root.s)
+            Layout.leftMargin: Math.round(8 * root.s)
+            // Not a menu: opens the levels popup
+            menu: viewMenu
+            checked: levelsPopup.visible
+            text: qsTr("NÍVEIS ▾")
+            fontSize: Math.round(10 * root.s)
+            onClicked: {
+                viewMenu.close();
+                levelsPopup.x = levelsButton.mapToItem(root, 0, 0).x + levelsButton.width - levelsPopup.width;
+                levelsPopup.y = root.height + 2;
+                levelsPopup.open();
+            }
+        }
+        Text {
+            renderType: Text.NativeRendering
+            text: qsTr("Master")
+            color: Theme.textDim
+            font.family: Theme.fontFamily
+            font.pixelSize: Math.round(10 * root.s)
+        }
+        PKnob {
+            Layout.preferredWidth: Math.round(24 * root.s)
+            Layout.preferredHeight: Math.round(24 * root.s)
+            group: "[Master]"
+            key: "gain"
+            resetParameter: 1.0
+        }
+        PVuMeter {
+            Layout.preferredWidth: Math.round(70 * root.s)
+            Layout.preferredHeight: Math.round(8 * root.s)
+            group: "[Main]"
+            horizontal: true
+            segments: 20
+        }
+        // CLIP: acende quando o som da master ou de um deck passa do limite
+        // (o limitador segura o pico, mas e hora de baixar o ganho).
+        // PROTECAO: o app esta aliviando o processador apos uma falha de audio
+        Rectangle {
+            id: clipBadge
+
+            readonly property bool clipping: mainPeak.value > 0 || deck1Peak.value > 0 || deck2Peak.value > 0
+            readonly property bool protecting: protectionProxy.value > 0
+
+            Layout.preferredWidth: Math.round((protecting ? 62 : 30) * root.s)
+            Layout.preferredHeight: Math.round(14 * root.s)
+            radius: Math.round(2 * root.s)
+            color: clipping ? Theme.warning : (protecting ? Theme.vuYellow : "transparent")
+            border.width: 1
+            border.color: clipping ? Theme.warning : (protecting ? Theme.vuYellow : Theme.textDim)
+
+            Text {
+                renderType: Text.NativeRendering
+                anchors.centerIn: parent
+                text: clipBadge.protecting && !clipBadge.clipping ? qsTr("PROTEÇÃO") : qsTr("CLIP")
+                color: clipBadge.clipping || clipBadge.protecting ? "black" : Theme.textDim
+                font.family: Theme.fontFamily
+                font.pixelSize: Math.round(9 * root.s)
+                font.bold: true
+            }
+            Mixxx.ControlProxy {
+                id: mainPeak
+
+                group: "[Main]"
+                key: "peak_indicator"
+            }
+            Mixxx.ControlProxy {
+                id: deck1Peak
+
+                group: "[Channel1]"
+                key: "peak_indicator"
+            }
+            Mixxx.ControlProxy {
+                id: deck2Peak
+
+                group: "[Channel2]"
+                key: "peak_indicator"
+            }
+            Mixxx.ControlProxy {
+                id: protectionProxy
+
+                group: "[App]"
+                key: "audio_protection"
+            }
+        }
+        Text {
+            renderType: Text.NativeRendering
+            id: clock
+
+            Layout.leftMargin: Math.round(6 * root.s)
+            color: Theme.text
+            font.family: Theme.fontFamily
+            font.pixelSize: Math.round(13 * root.s)
+        }
+    }
+}

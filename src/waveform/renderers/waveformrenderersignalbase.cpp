@@ -1,0 +1,230 @@
+#include "waveformrenderersignalbase.h"
+
+#include <algorithm>
+#include <array>
+
+#include "control/controlproxy.h"
+#include "moc_waveformrenderersignalbase.cpp"
+#include "util/colorcomponents.h"
+#include "track/track.h"
+#include "waveform/waveform.h"
+#include "waveform/waveformwidgetfactory.h"
+#include "waveformwidgetrenderer.h"
+
+namespace {
+const QString kEffectGroupFormat = QStringLiteral("[EqualizerRack1_%1_Effect1]");
+} // namespace
+
+WaveformRendererSignalBase::WaveformRendererSignalBase(
+        WaveformWidgetRenderer* waveformWidgetRenderer, Options)
+        : WaveformRendererAbstract(waveformWidgetRenderer),
+          m_alignment(Qt::AlignCenter),
+          m_orientation(Qt::Horizontal),
+          m_allChannelVisualGain(1),
+          m_lowVisualGain(1),
+          m_midVisualGain(1),
+          m_highVisualGain(1),
+          m_axesColor_r(0),
+          m_axesColor_g(0),
+          m_axesColor_b(0),
+          m_axesColor_a(0),
+          m_signalColor_r(0),
+          m_signalColor_g(0),
+          m_signalColor_b(0),
+          m_lowColor_r(0),
+          m_lowColor_g(0),
+          m_lowColor_b(0),
+          m_midColor_r(0),
+          m_midColor_g(0),
+          m_midColor_b(0),
+          m_highColor_r(0),
+          m_highColor_g(0),
+          m_highColor_b(0),
+          m_rgbLowColor_r(0),
+          m_rgbLowColor_g(0),
+          m_rgbLowColor_b(0),
+          m_rgbMidColor_r(0),
+          m_rgbMidColor_g(0),
+          m_rgbMidColor_b(0),
+          m_rgbHighColor_r(0),
+          m_rgbHighColor_g(0),
+          m_rgbHighColor_b(0),
+          m_rgbLowFilteredColor_r(0),
+          m_rgbLowFilteredColor_g(0),
+          m_rgbLowFilteredColor_b(0),
+          m_rgbMidFilteredColor_r(0),
+          m_rgbMidFilteredColor_g(0),
+          m_rgbMidFilteredColor_b(0),
+          m_rgbHighFilteredColor_r(0),
+          m_rgbHighFilteredColor_g(0),
+          m_rgbHighFilteredColor_b(0) {
+}
+
+WaveformRendererSignalBase::~WaveformRendererSignalBase() = default;
+
+bool WaveformRendererSignalBase::init() {
+    m_pEQEnabled = std::make_unique<ControlProxy>(
+            m_waveformRenderer->getGroup(), QStringLiteral("filterWaveformEnable"));
+    const QString effectGroup = kEffectGroupFormat.arg(m_waveformRenderer->getGroup());
+    m_pLowFilterControlObject = std::make_unique<ControlProxy>(
+            effectGroup, QStringLiteral("parameter1"));
+    m_pMidFilterControlObject = std::make_unique<ControlProxy>(
+            effectGroup, QStringLiteral("parameter2"));
+    m_pHighFilterControlObject = std::make_unique<ControlProxy>(
+            effectGroup, QStringLiteral("parameter3"));
+    m_pLowKillControlObject = std::make_unique<ControlProxy>(
+            effectGroup, QStringLiteral("button_parameter1"));
+    m_pMidKillControlObject = std::make_unique<ControlProxy>(
+            effectGroup, QStringLiteral("button_parameter2"));
+    m_pHighKillControlObject = std::make_unique<ControlProxy>(
+            effectGroup, QStringLiteral("button_parameter3"));
+
+    return onInit();
+}
+
+void WaveformRendererSignalBase::setup(const QDomNode& node,
+                                       const SkinContext& context) {
+    QString orientationString = context.selectString(node, "Orientation").toLower();
+    if (orientationString == "vertical") {
+        m_orientation = Qt::Vertical;
+    } else {
+        m_orientation = Qt::Horizontal;
+    }
+
+    QString alignString = context.selectString(node, "Align").toLower();
+    if (m_orientation == Qt::Horizontal) {
+        if (alignString == "bottom") {
+            m_alignment = Qt::AlignBottom;
+        } else if (alignString == "top") {
+            m_alignment = Qt::AlignTop;
+        } else {
+            m_alignment = Qt::AlignCenter;
+        }
+    } else {
+        if (alignString == "left") {
+            m_alignment = Qt::AlignLeft;
+        } else if (alignString == "right") {
+            m_alignment = Qt::AlignRight;
+        } else {
+            m_alignment = Qt::AlignCenter;
+        }
+    }
+
+    const auto* pColors = m_waveformRenderer->getWaveformSignalColors();
+
+    getRgbF(pColors->getLowColor(), &m_lowColor_r, &m_lowColor_g, &m_lowColor_b);
+    getRgbF(pColors->getMidColor(), &m_midColor_r, &m_midColor_g, &m_midColor_b);
+    getRgbF(pColors->getHighColor(), &m_highColor_r, &m_highColor_g, &m_highColor_b);
+    getRgbF(pColors->getRgbLowColor(), &m_rgbLowColor_r, &m_rgbLowColor_g, &m_rgbLowColor_b);
+    getRgbF(pColors->getRgbMidColor(), &m_rgbMidColor_r, &m_rgbMidColor_g, &m_rgbMidColor_b);
+    getRgbF(pColors->getRgbHighColor(), &m_rgbHighColor_r, &m_rgbHighColor_g, &m_rgbHighColor_b);
+    getRgbF(pColors->getRgbLowFilteredColor(),
+            &m_rgbLowFilteredColor_r,
+            &m_rgbLowFilteredColor_g,
+            &m_rgbLowFilteredColor_b);
+
+    getRgbF(pColors->getRgbMidFilteredColor(),
+            &m_rgbMidFilteredColor_r,
+            &m_rgbMidFilteredColor_g,
+            &m_rgbMidFilteredColor_b);
+
+    getRgbF(pColors->getRgbHighFilteredColor(),
+            &m_rgbHighFilteredColor_r,
+            &m_rgbHighFilteredColor_g,
+            &m_rgbHighFilteredColor_b);
+
+    getRgbF(pColors->getAxesColor(),
+            &m_axesColor_r,
+            &m_axesColor_g,
+            &m_axesColor_b,
+            &m_axesColor_a);
+    getRgbF(pColors->getSignalColor(), &m_signalColor_r, &m_signalColor_g, &m_signalColor_b);
+    onSetup(node);
+
+    auto* pWaveformFactory = WaveformWidgetFactory::instance();
+    connect(pWaveformFactory,
+            &WaveformWidgetFactory::visualGainChanged,
+            this,
+            [this](CSAMPLE_GAIN allChannelGain,
+                    CSAMPLE_GAIN lowGain,
+                    CSAMPLE_GAIN midGain,
+                    CSAMPLE_GAIN highGain) {
+                setAllChannelVisualGain(allChannelGain);
+                setLowVisualGain(lowGain);
+                setMidVisualGain(midGain);
+                setHighVisualGain(highGain);
+            });
+
+    setAllChannelVisualGain(pWaveformFactory->getVisualGain(BandIndex::AllBand));
+    setLowVisualGain(pWaveformFactory->getVisualGain(BandIndex::Low));
+    setMidVisualGain(pWaveformFactory->getVisualGain(BandIndex::Mid));
+    setHighVisualGain(pWaveformFactory->getVisualGain(BandIndex::High));
+}
+
+float WaveformRendererSignalBase::normalizationGain() {
+    const TrackPointer pTrack = m_waveformRenderer->getTrackInfo();
+    const ConstWaveformPointer pWaveform = pTrack ? pTrack->getWaveform() : ConstWaveformPointer();
+    if (!pWaveform || pWaveform->getDataSize() <= 0) {
+        m_pNormalizedWaveform = nullptr;
+        m_normalizationGain = 1.0f;
+        return m_normalizationGain;
+    }
+    const int dataSize = pWaveform->getDataSize();
+    const int completion = std::min(pWaveform->getCompletion(), dataSize);
+    // Rescan only for a new waveform or after 5 % more of it was analyzed
+    if (pWaveform.get() == m_pNormalizedWaveform &&
+            (completion == m_normalizedCompletion ||
+                    (completion < dataSize &&
+                            completion - m_normalizedCompletion < dataSize / 20))) {
+        return m_normalizationGain;
+    }
+    m_pNormalizedWaveform = pWaveform.get();
+    m_normalizedCompletion = completion;
+
+    // Like Serato: the loudest parts of the track (99.9th percentile, so a
+    // single click does not shrink everything) reach 85 % of the height.
+    // The headroom keeps the peaks from being cut flat, so the waveform
+    // keeps the natural shape and dynamics of the music.
+    std::array<int, 256> histogram{};
+    const WaveformData* pData = pWaveform->data();
+    for (int i = 0; i < completion; ++i) {
+        histogram[pData[i].filtered.all]++;
+    }
+    const int threshold = std::max(1, completion / 1000);
+    int count = 0;
+    int peak = 255;
+    for (; peak > 0; --peak) {
+        count += histogram[peak];
+        if (count >= threshold) {
+            break;
+        }
+    }
+    m_normalizationGain = peak > 0
+            ? std::clamp(0.85f * 255.0f / peak, 0.5f, 4.0f)
+            : 1.0f;
+    return m_normalizationGain;
+}
+
+void WaveformRendererSignalBase::getGains(float* pAllGain,
+        float* pLowGain,
+        float* pMidGain,
+        float* pHighGain) {
+    // The waveform keeps its size: it is normalized per track and does not
+    // follow the channel volume, the gain or the EQ knobs
+    if (pAllGain) {
+        // The normalization already sizes the track; the visual gain of the
+        // preferences (default 2) is applied relative to its default, so the
+        // peaks are not doubled and cut flat
+        constexpr float kDefaultAllChannelVisualGain = 2.0f;
+        *pAllGain = normalizationGain() * m_allChannelVisualGain / kDefaultAllChannelVisualGain;
+    }
+    if (pLowGain != nullptr) {
+        *pLowGain = m_lowVisualGain;
+    }
+    if (pMidGain != nullptr) {
+        *pMidGain = m_midVisualGain;
+    }
+    if (pHighGain != nullptr) {
+        *pHighGain = m_highVisualGain;
+    }
+}
