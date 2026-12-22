@@ -66,6 +66,55 @@ The numbers are explained, element by element, in the [User Guide](manuals/TRACK
 
 ---
 
+## 🔴 REDGRID: the preparation module
+
+**REDGRID** is the preparation workspace of TRACK IDJ: the place to get your tracks ready before the gig, **similar to the _Preparation_ view of rekordbox**. Click the red **REDGRID** tab on the top bar and it opens inside the window, in the colors of your skin. Click it again to go back to the decks.
+
+Everything you adjust in REDGRID (beat grids, cues, loops, key, grid lock, playlists) goes straight into the TRACK IDJ library, even for a track already loaded on a deck.
+
+![REDGRID inside TRACK IDJ](images/redgrid_full.png)
+
+### ⚡ Automatic analysis, 10 tracks at a time
+
+Pick a music folder and a BPM range, choose the **flexible grid** mode (Off, Automatic or Always) and press **START**. REDGRID analyzes **up to 10 tracks at the same time** and finds the **beat grid** (fixed or flexible), the **BPM** and the **key** of each one, with a **confidence score** and the **accuracy in milliseconds**. Tracks that need a look are listed under **Review**. It also places **automatic cues and loops** at the sections of the music (intro, break, drop, outro). Your own cues and keys are never replaced.
+
+![Analysis lanes](images/redgrid_lanes.png)
+
+### 🎚️ Waveform and grid editor
+
+- RGB waveform with zoom from **x2 to x256**, a player and a **metronome** to check the grid by ear.
+- Grid tools: move the grid, BPM − / +, **Align**, **1 here** (downbeat at this point), ÷2 / ×2, add or remove **flexible grid markers**, **lock** the grid and **Snap**.
+- **CUE 1 to CUE 8** to place hot cues by hand.
+
+![Waveform editor](images/redgrid_editor.png)
+
+### 🏷️ Tags and library health
+
+- **Tag editor**: title, artist, remixer, album, label, genre, year, key, rating, comment and cover art.
+- **Collection check**: finds missing files, duplicates and tracks without a grid, and builds playlists by BPM and by key.
+- Your music files always stay where they are. REDGRID never moves or deletes them, and grids edited in REDGRID are never overwritten by the automatic analysis.
+
+> 🔄 **REDGRID is under constant development.** New tools and improvements arrive with every TRACK IDJ update.
+
+---
+
+## 🎤 Stems: how they work
+
+Stems are the separate parts of a track. TRACK IDJ splits every track into four: **VOCAL**, **DRUMS**, **BASS** and **MELODY** (everything else: synths, keys, guitars, pads). Play the vocal of one track over the beat of another, drop the bass out of a track while mixing, or put an echo on the vocal only.
+
+![STEMS pad mode](images/stems_deck.png)
+
+1. **🧠 Separation by AI.** A neural network, **HTDemucs** (Meta AI Research), listens to the track and rebuilds each of the four parts. It runs on the **processor**, so no graphics card is needed. It works in 30-second blocks joined with a short crossfade, so memory stays low for tracks of any length.
+2. **🔇 In the background, never hurting the audio.** The separation runs at the lowest Windows priority with few threads: the audio of the decks always comes first. The track loaded on a deck jumps to the front of the queue, and the rest of the library is separated little by little.
+3. **💾 Done once per track.** The four parts are saved as lossless FLAC files (about 200 MB per track) in the TRACK IDJ stems cache. Your music files are only read, never changed.
+4. **🎛️ Played as one track.** When the stems are ready, the deck plays the four parts together, **in perfect sync** with the original (TRACK IDJ measures and corrects any offset), and controls the volume of each part. The beat grid, cues, waveform and tags still come from the original file.
+
+**On the deck:** in **STEMS** pad mode, the top row turns each part on or off and the bottom row plays one part alone (**SOLO**). **STEM FX** puts an effect (echo, roll) on a single part.
+
+> ℹ️ In version 1.0.0 the AI stems engine is not yet included in the installer. It will be added in an upcoming update.
+
+---
+
 ## ✨ Features
 
 ### 🎚️ Decks and sync
@@ -76,7 +125,7 @@ The numbers are explained, element by element, in the [User Guide](manuals/TRACK
 ### 📐 Beat grid and REDGRID
 - Automatic analysis of BPM, key (Camelot) and beat grid, with a **flexible beat grid** for tracks with a variable tempo.
 - Beat grid row on every deck: move, BPM −/+, SET, MATCH, ½, ×2, TAP and LOCK. The grid is drawn in white in every skin, easy to see.
-- **REDGRID**: a dedicated beat grid editor. Grids edited there are never replaced by the automatic analysis.
+- **REDGRID**: the preparation module, similar to rekordbox Preparation (see [REDGRID](#-redgrid-the-preparation-module)).
 
 ### 🎯 Cues
 - **8 hot cues** per track, each with its own color.
@@ -86,7 +135,7 @@ The numbers are explained, element by element, in the [User Guide](manuals/TRACK
 ### 🥁 Pads, loops and stems
 - Pad modes: **HOT CUE, PAD FX, BEAT JUMP, BEAT LOOP / ROLL, SLICE, SAMPLER, KEYBOARD, KEY SHIFT, STEMS**.
 - Auto loops from 1/8 to 32 beats, manual LOOP IN / OUT, RELOOP/EXIT and loop adjust.
-- **AI stems**: each track split into **VOCAL, DRUMS, BASS and MELODY**, done once in the background. Mute a part, play one alone (SOLO) or put an effect on one part only (**STEM FX**).
+- **AI stems**: each track split into **VOCAL, DRUMS, BASS and MELODY** by AI, done once in the background (see [Stems](#-stems-how-they-work)). Mute a part, play one alone (SOLO) or put an effect on one part only (**STEM FX**).
 
 ### 🎛️ Mixer and effects
 - Trim, 3-band EQ, filter (CFX), channel faders, smooth crossfader, headphone cue and booth.
@@ -177,6 +226,8 @@ What this means for this project:
 - 📜 The complete license text, the GNU GPL v2 plus the licenses of the bundled libraries, is in **[LICENSE](LICENSE)** and **[COPYING](COPYING)**. It is also installed with the program and shown by the installer.
 - 🙏 All original Mixxx author attributions and copyright notices are kept. The original Mixxx README is preserved in **[README.MIXXX.md](README.MIXXX.md)**.
 - ™️ "Mixxx" is a registered trademark of Mixxx e.V. TRACK IDJ uses its own name and is **not made, endorsed or supported** by the Mixxx Development Team or Mixxx e.V.
+- 🧠 The stem separation uses the **HTDemucs** model of [Demucs](https://github.com/facebookresearch/demucs) (Meta AI Research, MIT license).
+- ™️ "rekordbox" is a trademark of AlphaTheta Corporation; "Pioneer DJ" and "DDJ-FLX4" are trademarks of their owners. They are named only to describe compatibility and similar features; TRACK IDJ is not affiliated with them.
 - 🧩 Bundled components (Qt, FFmpeg, PortAudio, Rubber Band, SoundTouch, TagLib, Chromaprint, libKeyFinder and others) keep their own licenses, listed in [LICENSE](LICENSE).
 
 ---
