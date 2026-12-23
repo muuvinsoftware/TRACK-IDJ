@@ -12,7 +12,7 @@
 ![License](https://img.shields.io/badge/license-GPL--2.0--or--later-2ea043?style=for-the-badge)
 ![Based on](https://img.shields.io/badge/based_on-Mixxx-e53237?style=for-the-badge)
 
-**[⬇ Download for Windows](../../releases/latest)** · **[📖 User Guide (EN)](manuals/TRACK_IDJ_User_Guide_EN.pdf)** · **[📖 Manual (PT-BR)](manuals/TRACK_IDJ_Manual_PT-BR.pdf)** · **[🐞 Report / Request](../../issues)**
+**[⬇ Download for Windows](../../releases/latest)** · **[📖 User Guide (EN)](manuals/TRACK_IDJ_User_Guide_EN.pdf)** · **[📖 Manual (PT-BR)](manuals/TRACK_IDJ_Manual_PT-BR.pdf)** · **[🐞 Report / Request](../../issues)** · **[📧 Contact](mailto:muuvinsoftware@gmail.com)**
 
 <br>
 
@@ -35,7 +35,7 @@
 > - 💡 **Ideas**: features you would like to see, in TRACK IDJ, REDGRID or the skins.
 > - 🎨 **Skins and usability**: what is easy, what is confusing, what could look better.
 >
-> 👉 Open an **[issue](../../issues)** with your feedback. ⭐ If you like TRACK IDJ, a star on this repository really helps.
+> 👉 Open an **[issue](../../issues)** or write to **[muuvinsoftware@gmail.com](mailto:muuvinsoftware@gmail.com)**. ⭐ If you like TRACK IDJ, a star on this repository really helps.
 
 **TRACK IDJ** is a two-deck DJ application for Windows. It plays, mixes and records your music with a club-style mixer, beat-synced effects, AI stems, smart cues and a library that suggests the next track. It works out of the box with the **Pioneer DDJ-FLX4** and sets up more than **160 other controllers** by itself.
 
@@ -262,6 +262,8 @@ cmake --build build
 ## 💬 Contact us
 
 **Feedback is very welcome!** Found a bug, have an idea, or want support for your controller? Open an **[issue](../../issues)**. TRACK IDJ is in its test phase, and every report helps shape the final version.
+
+📧 **E-mail:** [muuvinsoftware@gmail.com](mailto:muuvinsoftware@gmail.com)
 
 <div align="center">
 
