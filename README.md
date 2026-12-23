@@ -7,6 +7,7 @@
 ### Professional DJ software by MUUVIN SOFTWARE
 
 ![Version](https://img.shields.io/badge/version-1.0.0-8a4dff?style=for-the-badge)
+![Status](https://img.shields.io/badge/status-TEST_VERSION-ff8c00?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/platform-Windows_10%2F11_(64--bit)-1f6feb?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-GPL--2.0--or--later-2ea043?style=for-the-badge)
 ![Based on](https://img.shields.io/badge/based_on-Mixxx-e53237?style=for-the-badge)
@@ -20,6 +21,21 @@
 </div>
 
 ---
+
+> ## 🧪 This is a TEST version
+>
+> **TRACK IDJ 1.0.0 is a test version, not the final release.** It is stable enough to play and mix with, but it is still a work in progress: some things may change, and you may find rough edges or bugs.
+>
+> ### 💬 Your feedback is very welcome
+>
+> Every comment helps build the final version. Tell us what you think, for example:
+>
+> - 🐞 **Bugs**: anything that crashes, freezes, sounds wrong or does not work as expected.
+> - 🎮 **Controllers**: whether your controller was detected and works, and what is missing.
+> - 💡 **Ideas**: features you would like to see, in TRACK IDJ, REDGRID or the skins.
+> - 🎨 **Skins and usability**: what is easy, what is confusing, what could look better.
+>
+> 👉 Open an **[issue](../../issues)** with your feedback. ⭐ If you like TRACK IDJ, a star on this repository really helps.
 
 **TRACK IDJ** is a two-deck DJ application for Windows. It plays, mixes and records your music with a club-style mixer, beat-synced effects, AI stems, smart cues and a library that suggests the next track. It works out of the box with the **Pioneer DDJ-FLX4** and sets up more than **160 other controllers** by itself.
 
@@ -245,7 +261,7 @@ cmake --build build
 
 ## 💬 Contact us
 
-Found a bug, have an idea, or want support for your controller? Open an **[issue](../../issues)**. Every report helps shape the next versions.
+**Feedback is very welcome!** Found a bug, have an idea, or want support for your controller? Open an **[issue](../../issues)**. TRACK IDJ is in its test phase, and every report helps shape the final version.
 
 <div align="center">
 
