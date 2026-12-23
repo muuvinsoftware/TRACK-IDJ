@@ -127,7 +127,9 @@ Stems are the separate parts of a track. TRACK IDJ splits every track into four:
 
 **On the deck:** in **STEMS** pad mode, the top row turns each part on or off and the bottom row plays one part alone (**SOLO**). **STEM FX** puts an effect (echo, roll) on a single part.
 
-> ℹ️ In version 1.0.0 the AI stems engine is not yet included in the installer. It will be added in an upcoming update.
+> ✅ The AI stems engine is installed with TRACK IDJ and works **offline**: nothing is downloaded and no account is needed.
+
+> 🛠️ **Stems are being improved.** This feature is in an improvement phase: separation speed, the quality of each part and memory use will get better in the next updates. On computers with little free memory the separation can take longer, because it waits so as never to disturb the audio.
 
 ---
 
