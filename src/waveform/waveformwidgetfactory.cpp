@@ -894,6 +894,15 @@ bool WaveformWidgetFactory::reportQmlFrame() {
         m_time.start();
         m_frameCnt = m_frameCnt * 1000 / timeCnt.toIntegerMillis();
         m_actualFrameRate = m_frameCnt;
+        {
+            // TRACK IDJ: frames drawn per second, in the log every 30 s, to
+            // see how much the screen costs (with the decks stopped it should
+            // be low)
+            static int s_reports = 0;
+            if (++s_reports % 30 == 1) {
+                qInfo() << "Tela: quadros por segundo" << qRound(m_frameCnt);
+            }
+        }
         // Qt Quick does not expose the dropped-frame count through
         // afterFrameEnd. Use a negative value to distinguish unavailable data
         // from a measured count of zero in consumers of waveformMeasured.

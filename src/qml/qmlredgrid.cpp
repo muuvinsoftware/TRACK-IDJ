@@ -95,6 +95,8 @@ class RedgridHost : public QObject {
         m_pWindow = pWindow;
         m_rect = pixels;
         m_wanted = true;
+        m_idleTimer.stop();
+        m_idleTicks = 0;
         if (!running() && !m_starting) {
             start();
         }
@@ -111,12 +113,20 @@ class RedgridHost : public QObject {
     }
 
     void hide() {
+        const bool wasWanted = m_wanted;
         m_wanted = false;
 #ifdef Q_OS_WIN
         if (m_hwnd && IsWindow(static_cast<HWND>(m_hwnd))) {
             ShowWindow(static_cast<HWND>(m_hwnd), SW_HIDE);
         }
 #endif
+        if (wasWanted && running()) {
+            // Closed tab: REDGRID and its browser (~900 MB) are closed after
+            // a while, unless it is still working (analysis running)
+            m_idleTicks = 0;
+            m_lastCpu = processCpuMs();
+            m_idleTimer.start();
+        }
     }
 
   private:
@@ -144,8 +154,11 @@ class RedgridHost : public QObject {
         QTimer::singleShot(1500, this, [this] {
             applyInbox();
         });
-        QTimer::singleShot(6000, this, [this] {
-            prestart();
+        // REDGRID is no longer opened ahead of time: it is only started when
+        // its tab is opened, so it uses no memory while the decks are played
+        m_idleTimer.setInterval(60000);
+        connect(&m_idleTimer, &QTimer::timeout, this, [this] {
+            closeIfIdle();
         });
         m_findTimer.setInterval(150);
         connect(&m_findTimer, &QTimer::timeout, this, [this] {
@@ -154,6 +167,50 @@ class RedgridHost : public QObject {
         connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, [this] {
             stop();
         });
+    }
+
+    // Processor time used by REDGRID so far (ms)
+    qint64 processCpuMs() const {
+#ifdef Q_OS_WIN
+        FILETIME created, exited, kernel, user;
+        if (m_hProcess &&
+                GetProcessTimes(static_cast<HANDLE>(m_hProcess),
+                        &created,
+                        &exited,
+                        &kernel,
+                        &user)) {
+            const auto ms = [](const FILETIME& t) {
+                return static_cast<qint64>(
+                               (static_cast<quint64>(t.dwHighDateTime) << 32) |
+                               t.dwLowDateTime) /
+                        10000;
+            };
+            return ms(kernel) + ms(user);
+        }
+#endif
+        return 0;
+    }
+
+    void closeIfIdle() {
+        if (m_wanted || !running()) {
+            m_idleTimer.stop();
+            return;
+        }
+        const qint64 cpu = processCpuMs();
+        const qint64 used = cpu - m_lastCpu;
+        m_lastCpu = cpu;
+        // More than 2 s of processor in a minute: REDGRID is analyzing
+        if (used > 2000) {
+            m_idleTicks = 0;
+            return;
+        }
+        if (++m_idleTicks < 2) {
+            return;
+        }
+        m_idleTimer.stop();
+        qInfo() << "REDGRID: aba fechada e parado, fechando o modulo para liberar memoria";
+        stop();
+        m_inboxTimer.start();
     }
 
     bool running() const {
@@ -592,6 +649,9 @@ class RedgridHost : public QObject {
     QTimer m_inboxDelay;
     QTimer m_inboxTimer;
     QTimer m_findTimer;
+    QTimer m_idleTimer;
+    int m_idleTicks{0};
+    qint64 m_lastCpu{0};
     int m_findStarted{0};
     void* m_hwnd{nullptr};
     QQuickWindow* m_pWindow{nullptr};

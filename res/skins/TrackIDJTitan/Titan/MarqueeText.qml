@@ -23,9 +23,14 @@ Item {
     height: implicitHeight
     clip: true
 
+    // Scroll offset; the text moves in whole pixels, so the screen is redrawn
+    // only when it really moves (not at every refresh of a fast screen)
+    property real offset: 0
+
     Row {
         id: strip
 
+        x: -Math.round(root.offset)
         spacing: root.spacing
 
         Text {
@@ -56,29 +61,29 @@ Item {
         loops: Animation.Infinite
 
         PropertyAction {
-            target: strip
-            property: "x"
+            target: root
+            property: "offset"
             value: 0
         }
         PauseAnimation {
             duration: root.pause
         }
         NumberAnimation {
-            target: strip
-            property: "x"
+            target: root
+            property: "offset"
             from: 0
-            to: -(label.implicitWidth + root.spacing)
+            to: label.implicitWidth + root.spacing
             duration: Math.max(1, (label.implicitWidth + root.spacing) / root.speed * 1000)
         }
         onRunningChanged: {
             if (!running) {
-                strip.x = 0;
+                root.offset = 0;
             }
         }
     }
     // A new track starts from the beginning
     onTextChanged: {
-        strip.x = 0;
+        root.offset = 0;
         if (anim.running) {
             anim.restart();
         }

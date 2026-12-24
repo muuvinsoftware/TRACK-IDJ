@@ -192,7 +192,9 @@ double EngineBufferScaleSinc::scaleBuffer(
     const double rateNew = std::clamp(std::fabs(m_dRate), 0.0, kMaxRate);
     m_dOldRate = m_dRate;
     const double rateStep = (rateNew - rateOld) / static_cast<double>(outputFrames);
-    const double startPosition = m_position;
+    // Source frames played by this buffer. Not taken from m_position:
+    // compact() moves it back when it drops the frames already played
+    double framesRead = 0.0;
     const KernelTable& table = kernelTable();
 
     // Exactly 1.0 on a whole frame: the source is copied bit for bit
@@ -207,7 +209,7 @@ double EngineBufferScaleSinc::scaleBuffer(
                 (outputFrames - available) * channels);
         m_position += static_cast<double>(outputFrames);
         compact();
-        return m_position - startPosition;
+        return static_cast<double>(outputFrames);
     }
 
     double rate = rateOld;
@@ -258,6 +260,7 @@ double EngineBufferScaleSinc::scaleBuffer(
         }
 
         m_position += rate;
+        framesRead += rate;
         rate += rateStep;
         // Drop what is not needed before the buffer fills up
         if (m_inputFrames > kInputCapacityFrames - 4 * kReadChunkFrames) {
@@ -265,5 +268,5 @@ double EngineBufferScaleSinc::scaleBuffer(
         }
     }
     compact();
-    return m_position - startPosition;
+    return framesRead;
 }
