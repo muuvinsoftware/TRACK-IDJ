@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QElapsedTimer>
+
 #include <portmidi.h>
 
 #include <QScopedPointer>
@@ -105,6 +107,12 @@ class PortMidiController : public MidiController {
         return true;
     }
 
+    /// False if nothing may be sent now: port closed, controller unplugged or
+    /// just after a transmission error
+    bool canSend();
+    void handleSendError(PmError err);
+    bool isOutputPresent() const;
+
     // For testing only so that test fixtures can install mock PortMidiDevices.
     void setPortMidiInputDevice(PortMidiDevice* device) {
         m_pInputDevice.reset(device);
@@ -122,6 +130,11 @@ class PortMidiController : public MidiController {
     unsigned char m_cReceiveMsg[MIXXX_SYSEX_BUFFER_LEN];
     int m_cReceiveMsg_index;
     bool m_bInSysex;
+
+    // The output is found by its name in the list of the system
+    bool m_outputNameKnown{false};
+    // Runs after a transmission error, until the output is checked again
+    QElapsedTimer m_sendErrorTimer;
 
     friend class PortMidiControllerTest;
 };

@@ -267,6 +267,12 @@ void QmlWaveformDisplay::slotWindowChanged(QQuickWindow* window) {
                 &QmlWaveformDisplay::slotFrameSwapped,
                 static_cast<Qt::ConnectionType>(
                         Qt::DirectConnection | Qt::UniqueConnection));
+        connect(window,
+                &QQuickWindow::beforeSynchronizing,
+                this,
+                &QmlWaveformDisplay::slotBeforeSynchronizing,
+                static_cast<Qt::ConnectionType>(
+                        Qt::DirectConnection | Qt::UniqueConnection));
     }
     m_timer.restart();
     m_frameRateTimer.stop();
@@ -317,9 +323,26 @@ void QmlWaveformDisplay::slotFrameSwapped() {
     QMetaObject::invokeMethod(
             this,
             [this]() {
+                if (!m_trackRequestPending) {
+                    m_retiredTracks.clear();
+                }
                 requestUpdateAtFrameRate();
             },
             Qt::QueuedConnection);
+}
+
+void QmlWaveformDisplay::slotBeforeSynchronizing() {
+    // Scene graph thread, GUI thread blocked. Also reached when this item is
+    // hidden and gets no updatePaintNode()
+    applyRequestedTrack();
+}
+
+void QmlWaveformDisplay::applyRequestedTrack() {
+    if (!m_trackRequestPending) {
+        return;
+    }
+    m_trackRequestPending = false;
+    setTrack(m_pRequestedTrack);
 }
 
 void QmlWaveformDisplay::requestUpdateAtFrameRate() {
@@ -374,6 +397,8 @@ void QmlWaveformDisplay::geometryChange(const QRectF& newGeometry, const QRectF&
 }
 
 QSGNode* QmlWaveformDisplay::updatePaintNode(QSGNode* node, UpdatePaintNodeData*) {
+    applyRequestedTrack();
+
     if (m_dirtyFlag.testFlag(DirtyFlag::Window)) {
         delete node;
         node = nullptr;
@@ -518,7 +543,7 @@ void QmlWaveformDisplay::slotTrackLoaded(TrackPointer pTrack) {
 
 void QmlWaveformDisplay::slotTrackLoading(TrackPointer pNewTrack, TrackPointer pOldTrack) {
     Q_UNUSED(pOldTrack); // only used in DEBUG_ASSERT
-    DEBUG_ASSERT(getTrackInfo() == pOldTrack);
+    DEBUG_ASSERT(m_pRequestedTrack == pOldTrack);
     setCurrentTrack({});
 }
 
@@ -527,7 +552,7 @@ void QmlWaveformDisplay::slotTrackUnloaded() {
 }
 
 void QmlWaveformDisplay::setCurrentTrack(TrackPointer pTrack) {
-    auto pCurrentTrack = getTrackInfo();
+    const TrackPointer pCurrentTrack = m_pRequestedTrack;
     // TODO: Check if this is actually possible
     if (pCurrentTrack == pTrack) {
         return;
@@ -535,9 +560,17 @@ void QmlWaveformDisplay::setCurrentTrack(TrackPointer pTrack) {
 
     if (pCurrentTrack != nullptr) {
         disconnect(pCurrentTrack.get(), nullptr, this, nullptr);
+        m_retiredTracks.append(pCurrentTrack);
     }
 
-    setTrack(pTrack);
+    // Not setTrack() here: it rebuilds the lists of cue marks, which the scene
+    // graph thread uses at the same time. Doing it on both threads corrupted
+    // the memory and crashed the app some seconds after loading a track.
+    m_pRequestedTrack = pTrack;
+    m_trackRequestPending = true;
+    if (window()) {
+        window()->update();
+    }
     if (pTrack != nullptr) {
         connect(pTrack.get(),
                 &Track::waveformSummaryUpdated,

@@ -1,10 +1,18 @@
 #include "controllers/midi/portmidicontroller.h"
 
+#ifdef Q_OS_WIN
+#include <windows.h>
+// mmeapi.h needs windows.h
+#include <mmeapi.h>
+#endif
+
 #include "controllers/midi/midiutils.h"
 #include "moc_portmidicontroller.cpp"
 
 namespace {
 const QString kUnknownControllerName = QStringLiteral("Unknown PortMidiController");
+// Nothing is sent for this long after a transmission error
+constexpr qint64 kSendErrorPauseMillis = 1000;
 } // namespace
 
 PortMidiController::PortMidiController(const PmDeviceInfo* inputDeviceInfo,
@@ -78,6 +86,8 @@ int PortMidiController::open(const QString& resourcePath) {
             return -2;
         }
     }
+    m_sendErrorTimer.invalidate();
+    m_outputNameKnown = isOutputPresent();
     startEngine();
     applyMapping(resourcePath);
     setOpen(true);
@@ -130,6 +140,12 @@ bool PortMidiController::poll() {
 
     if (numEvents < 0) {
         qCWarning(m_logInput) << "PortMidi error:" << Pm_GetErrorText((PmError)numEvents);
+        if (m_pInputDevice->isLost()) {
+            m_pInputDevice->abandon();
+            if (m_pOutputDevice) {
+                m_pOutputDevice->abandon();
+            }
+        }
         return false;
     }
 
@@ -194,9 +210,67 @@ bool PortMidiController::poll() {
     return numEvents > 0;
 }
 
+bool PortMidiController::isOutputPresent() const {
+#ifdef Q_OS_WIN
+    if (m_pOutputDevice.isNull()) {
+        return false;
+    }
+    const QString name = QString::fromLocal8Bit(m_pOutputDevice->info()->name);
+    const UINT count = midiOutGetNumDevs();
+    for (UINT i = 0; i < count; ++i) {
+        MIDIOUTCAPSW caps{};
+        if (midiOutGetDevCapsW(i, &caps, sizeof(caps)) == MMSYSERR_NOERROR &&
+                QString::fromWCharArray(caps.szPname) == name) {
+            return true;
+        }
+    }
+    return false;
+#else
+    return true;
+#endif
+}
+
+bool PortMidiController::canSend() {
+    if (m_pOutputDevice.isNull() || !m_pOutputDevice->isOpen()) {
+        return false;
+    }
+    if (!m_sendErrorTimer.isValid()) {
+        return true;
+    }
+    if (m_sendErrorTimer.elapsed() < kSendErrorPauseMillis) {
+        return false;
+    }
+    m_sendErrorTimer.invalidate();
+    if (m_outputNameKnown && !isOutputPresent()) {
+        // The list of the system was not up to date at the time of the error
+        handleSendError(pmHostError);
+        return false;
+    }
+    return true;
+}
+
+void PortMidiController::handleSendError(PmError err) {
+    if (err != pmHostError) {
+        return;
+    }
+    if (m_pOutputDevice->isLost() || (m_outputNameKnown && !isOutputPresent())) {
+        // The USB cable or the power of the controller is gone. Windows has
+        // released the ports: using them again, even to close them, crashes.
+        // The decks keep playing without the controller.
+        qCWarning(m_logBase) << "Controller" << getName()
+                             << "was disconnected: its MIDI ports are not used any more";
+        m_pOutputDevice->abandon();
+        if (m_pInputDevice) {
+            m_pInputDevice->abandon();
+        }
+        return;
+    }
+    m_sendErrorTimer.start();
+}
+
 void PortMidiController::sendShortMsg(unsigned char status, unsigned char byte1,
                                       unsigned char byte2) {
-    if (m_pOutputDevice.isNull() || !m_pOutputDevice->isOpen()) {
+    if (!canSend()) {
         return;
     }
 
@@ -222,6 +296,7 @@ void PortMidiController::sendShortMsg(unsigned char status, unsigned char byte1,
                                           MidiUtils::channelFromStatus(status),
                                           MidiUtils::opCodeFromStatus(status));
         qCWarning(m_logOutput) << "PortMidi error:" << Pm_GetErrorText(err);
+        handleSendError(err);
     }
 }
 
@@ -235,7 +310,7 @@ bool PortMidiController::sendBytes(const QByteArray& data) {
         return false;
     }
 
-    if (m_pOutputDevice.isNull() || !m_pOutputDevice->isOpen()) {
+    if (!canSend()) {
         return false;
     }
 
@@ -249,6 +324,7 @@ bool PortMidiController::sendBytes(const QByteArray& data) {
         qCWarning(m_logOutput) << "Error sending SysEx message:"
                                << MidiUtils::formatSysexMessage(getName(), data);
         qCWarning(m_logOutput) << "PortMidi error:" << Pm_GetErrorText(err);
+        handleSendError(err);
     }
     return false;
 }

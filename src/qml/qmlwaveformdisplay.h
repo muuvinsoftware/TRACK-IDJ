@@ -150,6 +150,7 @@ class QmlWaveformDisplay : public QQuickItem, VSyncTimeProvider, public Waveform
     void slotWaveformUpdated();
 
     void slotFrameSwapped();
+    void slotBeforeSynchronizing();
     void slotWindowChanged(QQuickWindow* window);
   signals:
     void playerChanged();
@@ -163,6 +164,9 @@ class QmlWaveformDisplay : public QQuickItem, VSyncTimeProvider, public Waveform
 
   private:
     void setCurrentTrack(TrackPointer pTrack);
+    /// Hands the track set by the GUI thread over to the renderers. Only
+    /// called on the scene graph thread while the GUI thread is blocked.
+    void applyRequestedTrack();
     void requestUpdateAtFrameRate();
 
     // Properties
@@ -174,6 +178,13 @@ class QmlWaveformDisplay : public QQuickItem, VSyncTimeProvider, public Waveform
     QTimer m_frameRateTimer;
     QmlTrackProxy* m_pTrack;
     QSharedPointer<VisualPlayPosition> m_visualPlayPosition;
+    // The track of the GUI thread. The renderers (marks, sections) live on the
+    // scene graph thread and get it at the next synchronization
+    TrackPointer m_pRequestedTrack;
+    bool m_trackRequestPending{false};
+    // Tracks the renderers may still use: released by the GUI thread once the
+    // renderers have the new one
+    QList<TrackPointer> m_retiredTracks;
 
     std::chrono::microseconds m_syncInterval;
     int m_frameRate;
