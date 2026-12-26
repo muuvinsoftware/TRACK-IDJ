@@ -12,7 +12,7 @@
 ![License](https://img.shields.io/badge/license-GPL--2.0--or--later-2ea043?style=for-the-badge)
 ![Based on](https://img.shields.io/badge/based_on-Mixxx-e53237?style=for-the-badge)
 
-**[⬇ Download for Windows](../../releases/latest)** · **[📖 User Guide (EN)](manuals/TRACK_IDJ_User_Guide_EN.pdf)** · **[📖 Manual (PT-BR)](manuals/TRACK_IDJ_Manual_PT-BR.pdf)** · **[🐞 Report / Request](../../issues)** · **[📧 Contact](mailto:muuvinsoftware@gmail.com)**
+**[⬇ Download for Windows](../../releases/tag/v1.0.0)** · **[📖 User Guide (EN)](manuals/TRACK_IDJ_User_Guide_EN.pdf)** · **[📖 Manual (PT-BR)](manuals/TRACK_IDJ_Manual_PT-BR.pdf)** · **[🐞 Report / Request](../../issues)** · **[📧 Contact](mailto:muuvinsoftware@gmail.com)**
 
 <br>
 
@@ -167,7 +167,7 @@ Stems are the separate parts of a track. TRACK IDJ splits every track into four:
 
 ## ⬇ Install
 
-1. Download **TRACK-IDJ-Setup-1.0.0.exe** from **[Releases](../../releases/latest)**.
+1. Download **TRACK-IDJ-Setup-1.0.0.exe** from **[Releases](../../releases/tag/v1.0.0)**.
 2. Run it. No administrator rights are needed: the program installs for your Windows user.
 3. Follow the wizard (**Next › I accept the agreement › Next › Install › Finish**). The installer is in English and Brazilian Portuguese.
 
