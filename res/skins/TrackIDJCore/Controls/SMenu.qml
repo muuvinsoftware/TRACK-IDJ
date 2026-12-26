@@ -13,7 +13,7 @@ Menu {
         implicitWidth: 220
         color: Theme.menuBackground
         border.color: Theme.border
-        radius: 4
+        radius: 0
     }
 
     delegate: SMenuItem {}

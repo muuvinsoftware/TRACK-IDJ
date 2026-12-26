@@ -41,7 +41,7 @@ MenuItem {
         anchors.fill: parent
         anchors.leftMargin: 4
         anchors.rightMargin: 4
-        radius: 3
+        radius: 0
         color: root.highlighted ? Theme.menuHighlight : "transparent"
     }
 }

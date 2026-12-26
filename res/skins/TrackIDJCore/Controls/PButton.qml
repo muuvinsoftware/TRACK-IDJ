@@ -34,11 +34,8 @@ Rectangle {
 
     radius: Theme.radius
     color: active ? activeColor : (pressed ? Qt.lighter(inactiveColor, 1.4) : (mouseArea.containsMouse ? Qt.lighter(inactiveColor, 1.15) : inactiveColor))
-    border.color: active ? Qt.lighter(activeColor, 1.2)
-            : (Theme.buttonBorder.hslLightness > 0.5 ? Qt.darker(Theme.buttonBorder, 1.12) : Qt.lighter(Theme.buttonBorder, 1.45))
-    border.width: 1
-    // Acabamento profissional: leve degrade de cima para baixo, brilho fino
-    // no topo e transicao suave de cor (o tamanho e a posicao nao mudam)
+    // 2D: bloco liso, sem contorno; so a cor muda
+    border.width: 0
     Behavior on color {
         ColorAnimation {
             duration: 90
@@ -74,8 +71,6 @@ Rectangle {
         font.family: Theme.fontFamily
         font.weight: root.bold ? Font.DemiBold : Font.Normal
     }
-
-    // Relevo 3D: sombra projetada, luz de cima e arestas
 
     Text {
         renderType: Text.NativeRendering

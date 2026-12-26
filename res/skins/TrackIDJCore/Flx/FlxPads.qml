@@ -493,12 +493,10 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 // Flat gray pads without an outline
-                radius: Math.round(3 * root.s)
+                radius: 0
                 color: pad.pressedLook && pad.lit ? Qt.lighter(pad.fillColor, 1.35)
                         : (pad.pressedLook && root.mode === "hotcue" ? Theme.flxOrangeDark : pad.fillColor)
-                // Contorno fino de 1 px, como nos pads do Serato
-                border.width: 1
-                border.color: pad.lit ? Qt.lighter(pad.fillColor, 1.2) : Theme.padBorder
+                border.width: 0
 
 
                 Text {

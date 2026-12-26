@@ -156,7 +156,7 @@ Item {
                     }
                 }
             }
-            // Medidor do canal (esquerdo e direito), em tracos RGB
+            // Medidor do canal (esquerdo e direito), em tracos nas cores da waveform
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
                 // Logo abaixo do trim e mais alto
@@ -192,8 +192,7 @@ Item {
                                     height: Math.max(1, parent.height - Math.max(1, root.py(0.8)))
                                     anchors.verticalCenter: parent.verticalCenter
                                     color: meter.modelData.value >= parent.level - 0.0001
-                                            // RGB: azul embaixo ate vermelho no topo
-                                            ? Qt.hsva((1 - parent.level) * 0.66, 0.85, 0.95, 1)
+                                            ? Theme.vuColor(parent.level)
                                             : "#2a2a2a"
                                 }
                             }

@@ -202,8 +202,8 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             width: root.px(34)
             height: root.py(15)
-            radius: 2
-            color: autoDjProxy.value > 0 ? Theme.accent : (autoplayMouse.containsMouse ? "#1a1a1a" : "#000000")
+            radius: 0
+            color: autoDjProxy.value > 0 ? Theme.accent : (autoplayMouse.containsMouse ? Theme.buttonHover : Theme.button)
 
             Text {
                 renderType: Text.NativeRendering

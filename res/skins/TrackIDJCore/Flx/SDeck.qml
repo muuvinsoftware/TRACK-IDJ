@@ -314,7 +314,7 @@ Item {
 
                 width: root.px(48)
                 height: Math.round((root.lowerHeight * root.sy - 4 * root.py(3)) / 5)
-                radius: Math.round(3 * root.s)
+                radius: 0
                 color: baseOn || shiftOn ? Theme.accent : (modeMouse.containsMouse ? Theme.buttonHover : Theme.keyDark)
 
                 KeyShadow {
@@ -461,7 +461,7 @@ Item {
                 y: root.py(77)
                 width: root.px(26)
                 height: root.py(65)
-                radius: Math.round(3 * root.s)
+                radius: 0
                 color: halfMouse.pressed ? Theme.buttonHover : Theme.keyDark
 
                 KeyShadow {
@@ -514,7 +514,7 @@ Item {
                 y: root.py(77 + Math.floor(index / 4) * 34)
                 width: root.px(55.25)
                 height: root.py(31)
-                radius: Math.round(3 * root.s)
+                radius: 0
                 color: playing ? Theme.accentLight : (cellMouse.pressed ? Theme.buttonHover : Theme.keyDark)
                 border.width: current && !playing ? 2 : 0
                 border.color: Theme.accentLight

@@ -2,7 +2,7 @@ import Mixxx 1.0 as Mixxx
 import QtQuick
 import "../Theme"
 
-// Tecla plana da TRACK IDJ ONYX: caixa preta com texto ou icone, acesa em azul.
+// Tecla plana da TRACK IDJ ONYX: caixa preta com texto ou icone, acesa em verde.
 // Ligada a um controle do TRACK IDJ (o mesmo que a DDJ-FLX4 usa), ou livre
 // (sinal clicked) quando group/key ficam vazios.
 //  - momentanea (padrao): 1 enquanto pressionada
@@ -34,11 +34,11 @@ Rectangle {
     signal clicked
     signal rightClicked
 
-    radius: 3
+    radius: 0
     antialiasing: true
     color: lit ? litColor : (pressed ? Qt.lighter(baseColor, 1.5) : (mouse.containsMouse ? Qt.lighter(baseColor, 1.22) : baseColor))
-    border.width: outline.a > 0 ? 1 : 0
-    border.color: lit ? Qt.lighter(litColor, 1.15) : outline
+    // 2D: bloco liso, sem contorno
+    border.width: 0
 
     Mixxx.ControlProxy {
         id: controlProxy

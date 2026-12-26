@@ -94,7 +94,7 @@ Rectangle {
             Layout.alignment: Qt.AlignVCenter
             Layout.preferredWidth: Math.round(34 * root.scale)
             Layout.preferredHeight: Math.round(34 * root.scale)
-            radius: 4
+            radius: 0
             color: root.accent
 
             Text {
@@ -175,7 +175,7 @@ Rectangle {
             Layout.bottomMargin: 2
             Layout.preferredWidth: Math.max(28, keyLabel.implicitWidth + 10)
             Layout.preferredHeight: Math.round(18 * root.scale)
-            radius: 2
+            radius: 0
             color: Theme.keyBadge
             visible: keyLabel.text !== ""
 

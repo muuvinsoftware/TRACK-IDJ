@@ -5,7 +5,7 @@ import QtQuick
 Item {
     id: root
 
-    property real radius: 3
+    property real radius: 0
     property bool pressed: false
     property bool lit: false
     property color glowColor: "#ffffff"

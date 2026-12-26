@@ -18,10 +18,10 @@ QtObject {
     readonly property color passthroughOverlayColor: "#bb000000"
     // The same line on every side of both overviews: deck A and deck B
     // look alike (the top of B faces its waveform like the bottom of A)
-    readonly property color overviewBorderTopColor: "#2a2a2a"
-    readonly property color overviewBorderRightColor: "#2a2a2a"
-    readonly property color overviewBorderLeftColor: "#2a2a2a"
-    readonly property color overviewBorderBottomColor: "#2a2a2a"
+    readonly property color overviewBorderTopColor: "#000000"
+    readonly property color overviewBorderRightColor: "#000000"
+    readonly property color overviewBorderLeftColor: "#000000"
+    readonly property color overviewBorderBottomColor: "#000000"
     readonly property color overviewHotcueBrightTextColor: "#000000"
     readonly property int overviewHotcueBrightnessThreshold: 127
 

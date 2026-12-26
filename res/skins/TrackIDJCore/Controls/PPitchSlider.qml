@@ -29,7 +29,7 @@ Item {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         width: 4
-        radius: 2
+        radius: 0
         color: Theme.faderTrack
         border.color: Theme.border
     }
@@ -48,7 +48,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         width: root.width
         height: 14
-        radius: 2
+        radius: 0
         color: Theme.faderHandle
         border.color: Math.abs(root.rate) < 0.0005 ? Theme.border : Theme.accent
         y: Math.round((root.rate + 1) / 2 * (root.height - height))

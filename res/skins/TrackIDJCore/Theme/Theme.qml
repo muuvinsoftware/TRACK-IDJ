@@ -1,32 +1,33 @@
 pragma Singleton
 import QtQuick
 
-// Cores da TRACK IDJ CORE, medidas na imagem aprovada: fundo grafite #222222,
-// paineis dos decks #1c1c1c, teclas pretas, pads #1c1c1c, aceso em
-// verde #0e8c4f e biblioteca com linhas #111111 / #1d1d1d e selecao verde.
+// Cores da TRACK IDJ CORE: preto fosco. Fundo #111111, teclas um tom acima
+// (#202020), waveforms em preto puro, aceso em verde #0e8c4f e
+// biblioteca com linhas #0c0c0c / #151515. Desenho 2D: blocos lisos de
+// cantos retos, sem contorno, sombra, brilho ou degrade.
 QtObject {
     // Chrome
-    readonly property color background: "#222222"
-    readonly property color chrome: "#262626"
-    readonly property color chromeLight: "#2c2c2c"
-    readonly property color chromeDark: "#111111"
-    readonly property color topBar: "#222222"
+    readonly property color background: "#111111"
+    readonly property color chrome: "#161616"
+    readonly property color chromeLight: "#202020"
+    readonly property color chromeDark: "#0b0b0b"
+    readonly property color topBar: "#111111"
     readonly property color display: "#000000"
-    readonly property color deckBody: "#1c1c1c"
+    readonly property color deckBody: "#111111"
     readonly property color padEmpty: "#1c1c1c"
-    readonly property color padBorder: "#111111"
-    readonly property color border: "#333333"
-    readonly property color separator: "#1c1c1c"
+    readonly property color padBorder: "#0b0b0b"
+    readonly property color border: "#2b2b2b"
+    readonly property color separator: "#0b0b0b"
 
     // Buttons
-    readonly property color button: "#232323"
+    readonly property color button: "#202020"
     readonly property color buttonHover: "#2c2c2c"
-    readonly property color buttonBorder: "#343434"
+    readonly property color buttonBorder: "#2f2f2f"
     readonly property color buttonText: "#d4d4d4"
     readonly property color buttonActive: "#0e8c4f"
     readonly property color buttonActiveText: "#ffffff"
     // Darker keys of the loop grid and the pad mode column
-    readonly property color keyDark: "#111111"
+    readonly property color keyDark: "#0b0b0b"
 
     // Text
     readonly property color text: "#f2f2f2"
@@ -61,38 +62,38 @@ QtObject {
     readonly property color flxOrange: "#0e8c4f"
     readonly property color flxOrangeDark: "#134a30"
     readonly property color flxKey: "#1b1b1b"
-    readonly property color flxKeyBorder: "#2d2d2d"
+    readonly property color flxKeyBorder: "#2b2b2b"
     readonly property color flxLabel: "#d6d6d6"
     readonly property color flxShiftLabel: "#6a6a6a"
-    readonly property color flxJogRing: "#222222"
+    readonly property color flxJogRing: "#1b1b1b"
 
     // Library
-    readonly property color libraryBackground: "#1f1f1f"
-    readonly property color rowBase: "#111111"
-    readonly property color rowAlternate: "#1d1d1d"
+    readonly property color libraryBackground: "#111111"
+    readonly property color rowBase: "#0c0c0c"
+    readonly property color rowAlternate: "#151515"
     readonly property color rowText: "#f0f0f0"
     readonly property color rowSelected: "#157145"
     readonly property color rowSelectedText: "#ffffff"
-    readonly property color gridLine: "#111111"
-    readonly property color headerBackground: "#1f1f1f"
+    readonly property color gridLine: "#0c0c0c"
+    readonly property color headerBackground: "#161616"
     readonly property color headerText: "#bdbdbd"
-    readonly property color headerBorder: "#111111"
-    readonly property color sidebarBackground: "#111111"
+    readonly property color headerBorder: "#0c0c0c"
+    readonly property color sidebarBackground: "#0c0c0c"
     readonly property color sidebarText: "#e6e6e6"
-    readonly property color sidebarSelected: "#2e2e2e"
-    readonly property color searchBackground: "#000000"
+    readonly property color sidebarSelected: "#262626"
+    readonly property color searchBackground: "#1c1c1c"
     readonly property color searchText: "#f0f0f0"
-    readonly property color searchBorder: "#000000"
+    readonly property color searchBorder: "#1c1c1c"
 
     // Menus of the top bar
-    readonly property color menuBackground: "#1a1a1a"
+    readonly property color menuBackground: "#141414"
     readonly property color menuHighlight: "#157145"
 
     // Controls
-    readonly property color faderTrack: "#2c2c2c"
+    readonly property color faderTrack: "#262626"
     readonly property color faderHandle: "#f0f0f0"
-    readonly property color knobBody: "#1e1e1e"
-    readonly property color vuOff: "#1c1c1c"
+    readonly property color knobBody: "#191919"
+    readonly property color vuOff: "#222222"
     readonly property color vuGreen: "#9a9a9a"
     readonly property color vuYellow: "#e6e6e6"
     readonly property color greenActiveBg: "#3a3a3a"
@@ -109,8 +110,8 @@ QtObject {
     readonly property color playedOverlay: "#80000000"
 
     // Cover placeholder when a track has no cover art
-    readonly property color coverPlaceholderTop: "#3a3a3a"
-    readonly property color coverPlaceholderBottom: "#1a1a1a"
+    readonly property color coverPlaceholderTop: "#262626"
+    readonly property color coverPlaceholderBottom: "#121212"
 
     // Waveform color presets (low / mid / high frequencies), chosen in the
     // top bar (CORES); MainWindow binds the index to [Skin] djpros_waveform_colors
@@ -244,8 +245,14 @@ QtObject {
     readonly property int fontLarge: 20
     readonly property int fontHuge: 24
 
-    readonly property int radius: 2
+    readonly property int radius: 0
     readonly property int gap: 4
+
+    // Level meters in the colors of the deck waveforms: lows at the bottom,
+    // mids, highs at the peak (follows the "Waveform colors" menu)
+    function vuColor(level) {
+        return level <= 0.6 ? waveformLow : (level <= 0.85 ? waveformMid : waveformHigh);
+    }
 
     // Background of a lit button whose text has the given accent color
     function tint(color) {

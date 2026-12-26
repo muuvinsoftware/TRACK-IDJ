@@ -187,7 +187,8 @@ Item {
         readonly property bool alert: root.clash || root.saving
 
         border.color: alert ? "#ff6b5e" : root.skinTheme.buttonBorder
-        border.width: 1
+        // Flat 2D skins (Core) have no outlines
+        border.width: root.skinTheme.radius === 0 && !alert ? 0 : 1
         color: alert ? "#c9302c" : (root.open ? root.skinTheme.buttonActive : root.skinTheme.button)
         height: root.keyHeight
         opacity: tabMouse.pressed ? 0.7 : 1

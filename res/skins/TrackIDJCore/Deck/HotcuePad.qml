@@ -27,7 +27,7 @@ Rectangle {
         return minutes + ":" + rest.toString().padStart(2, "0");
     }
 
-    radius: 2
+    radius: 0
     // Acabamento profissional: leve degrade (luz de cima), sem mudar tamanho
     gradient: Gradient {
         GradientStop {

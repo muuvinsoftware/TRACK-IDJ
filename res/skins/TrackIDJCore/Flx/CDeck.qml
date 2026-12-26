@@ -156,7 +156,7 @@ Item {
     // Corpo do deck
     Rectangle {
         anchors.fill: parent
-        radius: 2
+        radius: 0
         color: Theme.deckBody
     }
 

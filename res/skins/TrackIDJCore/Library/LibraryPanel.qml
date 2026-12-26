@@ -122,7 +122,7 @@ QScrollBar:vertical, QScrollBar:horizontal {
 }
 QScrollBar::handle:vertical, QScrollBar::handle:horizontal {
   background: #4d4d4d;
-  border-radius: 4px;
+  border-radius: 0px;
   min-height: 24px;
   min-width: 24px;
 }
@@ -143,7 +143,7 @@ WSearchLineEdit {
   background-color: ${Theme.searchBackground};
   color: ${Theme.searchText};
   border: 1px solid ${Theme.searchBorder};
-  border-radius: 2px;
+  border-radius: 0px;
   padding-left: 8px;
   min-height: ${Math.round(24 * root.s)}px;
 }
@@ -271,9 +271,8 @@ WSearchLineEdit {
         anchors.bottomMargin: Math.round(8 * root.s)
         width: root.sidebarHidden ? Math.round(18 * root.s) : root.sidebarWidth - Math.round(20 * root.s)
         height: root.sidebarHidden ? Math.round(64 * root.s) : root.toggleHeight
-        radius: 3
+        radius: 0
         color: toggleArea.pressed || toggleArea.containsMouse ? Theme.buttonHover : Theme.button
-        border.color: Theme.border
 
         Text {
             renderType: Text.NativeRendering
@@ -327,7 +326,7 @@ WSearchLineEdit {
         visible: false
         width: parent.width
         height: root.toolbarHeight
-        color: "#222222"
+        color: Theme.background
 
         // Bloco da esquerda (+caixa, +playlist, +smart): retirado a pedido
         Row {
@@ -352,7 +351,7 @@ WSearchLineEdit {
                     // Tres blocos que ocupam a largura da lista lateral
                     width: Math.floor((root.sidebarWidth - 2 * Math.round(3 * root.s)) / 3)
                     height: parent.height
-                    color: leftMouse.containsMouse ? "#2a2a2a" : "#1f1f1f"
+                    color: leftMouse.containsMouse ? Theme.buttonHover : Theme.button
 
                     // "+" cinza e o simbolo colorido, como a referencia
                     Row {
@@ -375,11 +374,8 @@ WSearchLineEdit {
                             anchors.verticalCenter: parent.verticalCenter
                             width: Math.round(20 * root.s)
                             height: Math.round(18 * root.s)
-                            radius: 2
-                            gradient: Gradient {
-                                GradientStop { position: 0; color: "#f2a33a" }
-                                GradientStop { position: 1; color: "#c76a12" }
-                            }
+                            radius: 0
+                            color: "#f2a33a"
                         }
                         Rectangle {
                             visible: leftKey.modelData.icon === "playlist"
@@ -387,10 +383,7 @@ WSearchLineEdit {
                             width: Math.round(18 * root.s)
                             height: width
                             radius: width / 2
-                            gradient: Gradient {
-                                GradientStop { position: 0; color: "#3fd17f" }
-                                GradientStop { position: 1; color: "#0e8c4f" }
-                            }
+                            color: "#3fd17f"
                         }
                         OnyxIcon {
                             visible: leftKey.modelData.icon === "smart" || leftKey.modelData.icon === "search"
@@ -437,7 +430,7 @@ WSearchLineEdit {
             x: 0
             width: parent.width - x
             height: parent.height
-            color: "#1f1f1f"
+            color: Theme.button
 
             // Colunas: esconde / mostra a lista lateral
             Rectangle {
@@ -446,7 +439,7 @@ WSearchLineEdit {
                 visible: false
                 width: 0
                 height: parent.height
-                color: columnsMouse.containsMouse ? "#2a2a2a" : "transparent"
+                color: columnsMouse.containsMouse ? Theme.buttonHover : "transparent"
 
                 OnyxIcon {
                     anchors.centerIn: parent
@@ -527,7 +520,7 @@ WSearchLineEdit {
 
                         width: Math.round(modelData.w * root.s)
                         height: parent.height
-                        color: tabMouse.containsMouse ? "#2a2a2a" : "#1f1f1f"
+                        color: tabMouse.containsMouse ? Theme.buttonHover : Theme.button
                         border.width: 0
 
                         Rectangle {
@@ -565,13 +558,13 @@ WSearchLineEdit {
                 Rectangle {
                     width: Math.round(44 * root.s)
                     height: parent.height
-                    color: allMouse.containsMouse ? "#2a2a2a" : "#1f1f1f"
+                    color: allMouse.containsMouse ? Theme.buttonHover : Theme.button
 
                     Rectangle {
                         anchors.centerIn: parent
                         width: Math.round(40 * root.s)
                         height: Math.round(22 * root.s)
-                        radius: 2
+                        radius: 0
                         color: "#333333"
 
                         Text {
@@ -597,13 +590,13 @@ WSearchLineEdit {
                 Rectangle {
                     width: Math.round(26 * root.s)
                     height: parent.height
-                    color: keyMouse.containsMouse ? "#2a2a2a" : "#1f1f1f"
+                    color: keyMouse.containsMouse ? Theme.buttonHover : Theme.button
 
                     Rectangle {
                         anchors.centerIn: parent
                         width: Math.round(22 * root.s)
                         height: Math.round(22 * root.s)
-                        radius: 2
+                        radius: 0
                         color: "#333333"
 
                         OnyxIcon {
@@ -690,7 +683,7 @@ WSearchLineEdit {
             anchors.bottomMargin: Math.round(6 * root.s)
             width: coverPanel.coverSize
             height: coverPanel.coverSize
-            radius: 4
+            radius: 0
             color: Theme.chromeDark
             border.color: Theme.border
             clip: true

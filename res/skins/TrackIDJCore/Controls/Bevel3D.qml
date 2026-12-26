@@ -8,7 +8,7 @@ Item {
     id: root
 
     // Raio da tecla (o mesmo do Rectangle pai)
-    property real radius: 3
+    property real radius: 0
     // Tecla afundada (pressionada): menos luz, sem sombra projetada
     property bool pressed: false
     // Tecla acesa: luz mais forte

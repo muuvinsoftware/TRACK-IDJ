@@ -437,7 +437,7 @@ Rectangle {
         background: Rectangle {
             color: Theme.menuBackground
             border.color: Theme.border
-            radius: 4
+            radius: 0
         }
 
         RowLayout {
@@ -468,7 +468,7 @@ Rectangle {
         background: Rectangle {
             color: Theme.menuBackground
             border.color: Theme.border
-            radius: 2
+            radius: 0
         }
 
         GridLayout {
@@ -597,8 +597,8 @@ Rectangle {
         signal clicked
 
         height: Math.round(23 * root.s)
-        radius: 2
-        color: lit ? Theme.accent : (barMouse.pressed ? "#262626" : (barMouse.containsMouse ? "#141414" : "#000000"))
+        radius: 0
+        color: lit ? Theme.accent : (barMouse.pressed ? "#303030" : (barMouse.containsMouse ? Theme.buttonHover : Theme.button))
 
         Row {
             anchors.centerIn: parent
@@ -727,9 +727,9 @@ Rectangle {
             // Largura fixa: a barra nao pula ao comecar a gravar
             width: Math.round(92 * root.s)
             height: Math.round(23 * root.s)
-            radius: 2
+            radius: 0
             color: recording ? "#b3201f"
-                    : (recMouse.pressed ? "#262626" : (recMouse.containsMouse ? "#141414" : "#000000"))
+                    : (recMouse.pressed ? "#303030" : (recMouse.containsMouse ? Theme.buttonHover : Theme.button))
             border.width: waiting ? 1 : 0
             border.color: "#e5302f"
 
@@ -858,8 +858,7 @@ Rectangle {
                         width: Math.max(1, Math.round(1.8 * root.s))
                         height: parent.height
                         color: mainVu.value >= level - 0.0001
-                                // RGB: azul a esquerda ate vermelho a direita
-                                ? Qt.hsva((1 - level) * 0.66, 0.85, 0.95, 1)
+                                ? Theme.vuColor(level)
                                 : "#3a3a3a"
                     }
                 }

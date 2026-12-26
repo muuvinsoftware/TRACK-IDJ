@@ -285,9 +285,8 @@ Item {
                             y: 1
                             width: Math.max(13, cueNumber.implicitWidth + 6)
                             height: Math.min(15, Math.max(11, parent.height * 0.42))
-                            radius: 2
+                            radius: 0
                             color: hotcueMarker.markerColor
-                            border.color: "#a0000000"
 
                             Text {
                                 renderType: Text.NativeRendering

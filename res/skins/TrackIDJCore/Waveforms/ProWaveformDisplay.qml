@@ -345,52 +345,6 @@ Item {
             }
         }
     }
-    // Relevo 3D da waveform: o sinal parece um tubo de luz, com brilho na
-    // linha do centro e sombra suave nas bordas de cima e de baixo
-    Item {
-        anchors.fill: waveformDisplay
-        // Flat 2D presets (Serato RGB) have no light tube
-        visible: waveformDisplay.visible && root.trackLoaded && Theme.waveformPreset.flat !== true
-        enabled: false
-
-        Rectangle {
-            anchors.fill: parent
-            gradient: Gradient {
-                GradientStop {
-                    position: 0.0
-                    color: Qt.rgba(0, 0, 0, 0.55)
-                }
-                GradientStop {
-                    position: 0.22
-                    color: Qt.rgba(0, 0, 0, 0.12)
-                }
-                GradientStop {
-                    position: 0.47
-                    color: Qt.rgba(1, 1, 1, 0.07)
-                }
-                GradientStop {
-                    position: 0.53
-                    color: Qt.rgba(1, 1, 1, 0.07)
-                }
-                GradientStop {
-                    position: 0.78
-                    color: Qt.rgba(0, 0, 0, 0.12)
-                }
-                GradientStop {
-                    position: 1.0
-                    color: Qt.rgba(0, 0, 0, 0.55)
-                }
-            }
-        }
-        // Linha fina de luz no centro (o eixo)
-        Rectangle {
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width
-            height: 1
-            color: "#ffffff"
-            opacity: 0.10
-        }
-    }
     // Deck letter (A / B) in the deck color, so each moving waveform shows
     // its deck
     Rectangle {
@@ -403,7 +357,7 @@ Item {
         anchors.margins: 4
         width: Math.round(Math.max(14, Math.min(24, Math.min(root.width, root.height) * 0.3)))
         height: width
-        radius: 3
+        radius: 0
         z: 2
         visible: root.isPrimaryDeck
         // Deck 1 azul e deck 2 vermelho, as mesmas cores das agulhas dos discos
@@ -490,7 +444,7 @@ Item {
         anchors.margins: 4
         width: barCounterText.implicitWidth + 10
         height: barCounterText.implicitHeight + 2
-        radius: 3
+        radius: 0
         color: "#99000000"
         visible: root.trackLoaded && barCounter.total > 0
 
@@ -654,13 +608,11 @@ Item {
 
                 width: isLabel ? markerLabel.implicitWidth + 12 : markerTool.unit * 1.3
                 height: markerTool.unit
-                radius: 3
+                radius: 0
                 color: isLabel ? Qt.rgba(0.17, 0.36, 0.6, 0.85)
                         : markerButtonArea.pressed ? Qt.rgba(0.2, 0.45, 1, 0.95)
                         : markerButtonArea.containsMouse ? Qt.rgba(0.25, 0.25, 0.3, 0.95)
                         : Qt.rgba(0, 0, 0, 0.7)
-                border.color: Qt.rgba(1, 1, 1, 0.25)
-                border.width: 1
 
                 Text {
                     renderType: Text.NativeRendering

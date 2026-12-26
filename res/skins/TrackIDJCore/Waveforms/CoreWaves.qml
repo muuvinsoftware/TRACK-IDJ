@@ -136,7 +136,7 @@ Rectangle {
                 Rectangle {
                     width: 1
                     height: parent.height
-                    color: "#242424"
+                    color: "#151515"
                 }
 
                 Repeater {

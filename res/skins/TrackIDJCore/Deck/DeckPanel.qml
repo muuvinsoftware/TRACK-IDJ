@@ -221,7 +221,7 @@ Rectangle {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.round(28 * root.s)
-                radius: 3
+                radius: 0
                 color: root.accent
 
                 Text {

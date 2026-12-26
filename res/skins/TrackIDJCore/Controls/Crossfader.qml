@@ -24,7 +24,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         height: 4
-        radius: 2
+        radius: 0
         color: Theme.faderTrack
         border.color: Theme.border
     }
@@ -41,7 +41,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: Math.max(12, root.height * 0.9)
         height: root.height
-        radius: 2
+        radius: 0
         color: Theme.faderHandle
         border.color: Theme.border
         x: Math.round((root.value + 1) / 2 * (root.width - width))

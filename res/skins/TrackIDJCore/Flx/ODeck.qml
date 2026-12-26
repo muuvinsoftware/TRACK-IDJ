@@ -182,7 +182,7 @@ Item {
         y: root.showGrid ? root.py(root.gridHeight) : 0
         width: root.px(root.panelWidth)
         height: root.height - y
-        radius: 3
+        radius: 0
         color: Theme.deckBody
 
         // ---------------- cabecalho da faixa ----------------

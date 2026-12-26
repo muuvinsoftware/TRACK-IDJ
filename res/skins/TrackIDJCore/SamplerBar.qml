@@ -179,7 +179,7 @@ Rectangle {
                     Rectangle {
                         Layout.preferredWidth: parent.height - 6
                         Layout.preferredHeight: parent.height - 6
-                        radius: 2
+                        radius: 0
                         color: slot.loaded ? (slot.playing ? Theme.samplerPlaying : Theme.playOn) : Theme.chromeLight
 
                         Text {
