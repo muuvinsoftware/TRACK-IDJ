@@ -27,7 +27,8 @@ constexpr int COLUMN_GROUPING = 17;
 constexpr int COLUMN_FILE_MODIFIED_TIME = 18;
 constexpr int COLUMN_FILE_CREATION_TIME = 19;
 constexpr int COLUMN_REPLAYGAIN = 20;
-constexpr int NUM_COLUMNS = 21;
+constexpr int COLUMN_OVERVIEW = 21;
+constexpr int NUM_COLUMNS = 22;
 
 class TrackCollectionManager;
 class QMimeData;
@@ -114,7 +115,15 @@ class BrowseTableModel final : public QStandardItemModel, public virtual TrackMo
     void slotInsert(const BrowseTableItems&, BrowseTableModel*);
     void trackChanged(const QString& group, TrackPointer pNewTrack, TrackPointer pOldTrack);
 
+  private slots:
+    /// Files that were not in the library when the folder was opened
+    void slotTracksAdded(const QSet<TrackId>& trackIds);
+
   private:
+    /// Finds the file of the row in the library, for its waveform. The file
+    /// is not added to the library.
+    void updateOverviewTrackId(int row);
+
     TrackCollectionManager* const m_pTrackCollectionManager;
 
     QList<int> m_searchColumns;

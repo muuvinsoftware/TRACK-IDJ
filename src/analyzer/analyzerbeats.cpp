@@ -18,6 +18,7 @@
 #include "track/beatfactory.h"
 #include "track/beatutils.h"
 #include "track/track.h"
+#include "track/gridattack.h"
 #include "track/gridconfidence.h"
 #include "util/math.h"
 
@@ -31,6 +32,8 @@ namespace {
 // 5 ms, the start at 15 % of the rise is within 1.5 ms of the real start.
 constexpr double kKickCutoffHz = 250.0;
 constexpr double kKickOnsetLevel = 0.15;
+// The click of the kicks and the rest of the drums are above this
+constexpr double kAttackCutoffHz = 400.0;
 // Butterworth of 4th order: two sections with these Q
 constexpr std::array<double, 2> kButterworthQ{0.54119610, 1.30656296};
 // Rate of the stored band (one value every hop of frames)
@@ -43,9 +46,11 @@ constexpr SINT kMaxKickBandValues = 6000000;
 constexpr double kKickPhaseDominance = 1.5;
 // Tag of the grids put on the kicks this way (in the sub version). onset3:
 // the tempo and phase fitted along the kicks of the whole track. onset4: also
-// the tracks whose kicks are spread (a slightly wrong tempo)
+// the tracks whose kicks are spread (a slightly wrong tempo). onset5: beat maps
+// follow every tempo change, and a grid that a straight line does not fit too;
+// the lines are on the whole attack of the drums, not on the bass of the kicks
 const QString kGridAlignKey = QStringLiteral("grid_align");
-const QString kGridAlignValue = QStringLiteral("onset4");
+const QString kGridAlignValue = QStringLiteral("onset5");
 
 } // namespace
 
@@ -57,6 +62,20 @@ void AnalyzerBeats::Biquad::setLowPass(double cutoff, double q, double sampleRat
     const double a0 = 1.0 + alpha;
     b0 = (1.0 - cosW0) / 2.0 / a0;
     b1 = (1.0 - cosW0) / a0;
+    b2 = b0;
+    a1 = -2.0 * cosW0 / a0;
+    a2 = (1.0 - alpha) / a0;
+    z1 = 0.0;
+    z2 = 0.0;
+}
+
+void AnalyzerBeats::Biquad::setHighPass(double cutoff, double sampleRate) {
+    const double w0 = 2.0 * M_PI * cutoff / sampleRate;
+    const double alpha = std::sin(w0) / std::sqrt(2.0);
+    const double cosW0 = std::cos(w0);
+    const double a0 = 1.0 + alpha;
+    b0 = (1.0 + cosW0) / 2.0 / a0;
+    b1 = -(1.0 + cosW0) / a0;
     b2 = b0;
     a1 = -2.0 * cosW0 / a0;
     a2 = (1.0 - alpha) / a0;
@@ -185,6 +204,10 @@ bool AnalyzerBeats::initialize(const AnalyzerTrack& track,
     }
     m_kickBand.clear();
     m_kickBand.reserve(static_cast<std::size_t>(m_maxFramesToProcess / m_onsetHop + 1));
+    m_attackFilter.setHighPass(kAttackCutoffHz, m_sampleRate.toDouble());
+    m_attackEnergy = 0.0;
+    m_attackBand.clear();
+    m_attackBand.reserve(static_cast<std::size_t>(m_maxFramesToProcess / m_onsetHop + 1));
 
     // if we can load a stored track don't reanalyze it
     bool bShouldAnalyze = shouldAnalyze(track.getTrack());
@@ -349,6 +372,13 @@ bool AnalyzerBeats::processSamples(const CSAMPLE* pIn, SINT count) {
         if (m_onsetFrame % m_onsetHop == 0) {
             m_kickBand.push_back(static_cast<float>(low));
         }
+        // Loudness of everything above the bass: the click of the kicks
+        const double high = m_attackFilter.process(mono);
+        m_attackEnergy += high * high;
+        if (m_onsetFrame % m_onsetHop == m_onsetHop - 1) {
+            m_attackBand.push_back(static_cast<float>(std::sqrt(m_attackEnergy / m_onsetHop)));
+            m_attackEnergy = 0.0;
+        }
         ++m_onsetFrame;
     }
 
@@ -368,6 +398,8 @@ void AnalyzerBeats::cleanup() {
     m_confidenceOnly = false;
     m_kickBand.clear();
     m_kickBand.shrink_to_fit();
+    m_attackBand.clear();
+    m_attackBand.shrink_to_fit();
 }
 
 std::vector<double> AnalyzerBeats::kickEnvelope() const {
@@ -613,6 +645,73 @@ mixxx::BeatsPointer AnalyzerBeats::alignToKickOnsets(const mixxx::BeatsPointer& 
     if (lines.size() < 64) {
         return pAligned;
     }
+    // The beat tracker wanders where there are no drums (a talk, a pad): the
+    // tempo of an intro came out at 162 BPM on a track of 119. When most of
+    // the track holds one tempo, the beats before and after that part follow
+    // it, unless the kicks there say that the tempo really is another one.
+    {
+        std::vector<double> gaps;
+        for (std::size_t i = 0; i + 1 < lines.size(); ++i) {
+            gaps.push_back(lines[i + 1] - lines[i]);
+        }
+        const double usual = medianOf(gaps);
+        int runFrom = 0;
+        int runTo = 0;
+        int from = 0;
+        for (int i = 0; i <= static_cast<int>(gaps.size()); ++i) {
+            if (i == static_cast<int>(gaps.size()) || std::abs(gaps[i] / usual - 1.0) > 0.04) {
+                if (i - from > runTo - runFrom) {
+                    runFrom = from;
+                    runTo = i;
+                }
+                from = i + 1;
+            }
+        }
+        // Kicks on the lines (up to 15 ms away), of all the lines there
+        const auto onKicks = [&](const std::vector<double>& some) {
+            int hits = 0;
+            for (const double line : some) {
+                double start = 0.0;
+                if (measureKick(line, &start) >= strong &&
+                        std::abs(start - line) < 0.015 * sampleRate) {
+                    ++hits;
+                }
+            }
+            return hits / std::max(1.0, static_cast<double>(some.size()));
+        };
+        constexpr int kEdge = 32;
+        if (runTo - runFrom >= std::max<int>(2 * kEdge, gaps.size() * 6 / 10) &&
+                (runFrom > 0 || runTo < static_cast<int>(gaps.size()))) {
+            const std::vector<double> middle(lines.begin() + runFrom, lines.begin() + runTo + 1);
+            std::vector<double> head(lines.begin(), lines.begin() + runFrom);
+            std::vector<double> tail(lines.begin() + runTo + 1, lines.end());
+            if (!head.empty()) {
+                const double step = (middle[kEdge] - middle[0]) / kEdge;
+                std::vector<double> steadyHead;
+                for (double line = middle.front() - step; line >= 0.0; line -= step) {
+                    steadyHead.push_back(line);
+                }
+                std::reverse(steadyHead.begin(), steadyHead.end());
+                if (onKicks(steadyHead) >= onKicks(head)) {
+                    head = std::move(steadyHead);
+                }
+            }
+            if (!tail.empty()) {
+                const double step =
+                        (middle.back() - middle[middle.size() - 1 - kEdge]) / kEdge;
+                std::vector<double> steadyTail;
+                for (double line = middle.back() + step; line <= trackFrames; line += step) {
+                    steadyTail.push_back(line);
+                }
+                if (onKicks(steadyTail) >= onKicks(tail)) {
+                    tail = std::move(steadyTail);
+                }
+            }
+            lines = std::move(head);
+            lines.insert(lines.end(), middle.begin(), middle.end());
+            lines.insert(lines.end(), tail.begin(), tail.end());
+        }
+    }
     const int lineCount = static_cast<int>(lines.size());
     // Start of the kick at each line (NaN where there is no strong kick)
     std::vector<double> starts(lineCount, std::numeric_limits<double>::quiet_NaN());
@@ -641,7 +740,7 @@ mixxx::BeatsPointer AnalyzerBeats::alignToKickOnsets(const mixxx::BeatsPointer& 
         }
     }
     const double maxMiss = 0.0015 * sampleRate; // 1.5 ms
-    // Distance of the lines from the kicks, before and after the fit
+    // Distance of the lines from the kicks
     const auto missOf = [&](const std::vector<double>& grid) {
         std::vector<double> misses;
         for (int i = 0; i < lineCount; ++i) {
@@ -651,13 +750,12 @@ mixxx::BeatsPointer AnalyzerBeats::alignToKickOnsets(const mixxx::BeatsPointer& 
         }
         return medianOf(misses);
     };
-    const double missBefore = missOf(lines);
-
-    std::vector<double> fitted(lines);
-    if (steady) {
-        // Robust straight line through the kicks: least squares, then the
-        // kicks far from the line (fills, ghost notes) are left out and the
-        // line is fitted again
+    // Robust straight line through the kicks: least squares, then the kicks
+    // far from the line (fills, ghost notes) are left out and the line is
+    // fitted again. Only a small tempo correction (up to 0.3 %, 0.37 BPM at
+    // 124): more than that is not a drift but another tempo, left to the
+    // analysis (false: the grid is not touched).
+    const auto fitLine = [&](std::vector<double>* pGrid) {
         std::vector<int> used;
         for (int i = 0; i < lineCount; ++i) {
             if (!std::isnan(starts[i])) {
@@ -701,73 +799,39 @@ mixxx::BeatsPointer AnalyzerBeats::alignToKickOnsets(const mixxx::BeatsPointer& 
                 }
             }
         }
-        // Only a small tempo correction (up to 0.3 %, 0.37 BPM at 124): more
-        // than that is not a drift but another tempo, left to the analysis
         if (used.size() < 32 || std::abs(length / lineLength - 1.0) > 0.003) {
-            return pAligned;
+            return false;
         }
         for (int i = 0; i < lineCount; ++i) {
-            fitted[i] = phase + length * i;
+            (*pGrid)[i] = phase + length * i;
         }
-        const double missAfter = missOf(fitted);
-        if (missAfter >= missBefore) {
-            return pAligned;
-        }
-        const double oldBpm = 60.0 * sampleRate / lineLength;
-        const double newBpm = 60.0 * sampleRate / length;
-        // First line at or after the start of the track
-        const double firstLine = phase + length * std::ceil(-phase / length);
-        mixxx::BeatsPointer pFitted;
-        if (pAligned->hasConstantTempo()) {
-            pFitted = mixxx::Beats::fromConstTempo(m_sampleRate,
-                    mixxx::audio::FramePos(firstLine),
-                    mixxx::Bpm(newBpm),
-                    pAligned->getSubVersion());
-        } else {
-            QVector<mixxx::audio::FramePos> positions;
-            for (double line = firstLine; line <= lines.back() + 0.5 * length; line += length) {
-                positions.append(mixxx::audio::FramePos(line).toNearestFrameBoundary());
-            }
-            pFitted = mixxx::Beats::fromBeatPositions(
-                    m_sampleRate, positions, pAligned->getSubVersion());
-        }
-        if (!pFitted) {
-            return pAligned;
-        }
-        qInfo().noquote() << QStringLiteral(
-                "Grade ajustada nos bumbos: %1 -> %2 BPM, distancia dos bumbos "
-                "%3 -> %4 ms (%5 bumbos)")
-                                     .arg(QString::number(oldBpm, 'f', 3),
-                                             QString::number(newBpm, 'f', 3),
-                                             QString::number(missBefore * 1000.0 / sampleRate, 'f', 1),
-                                             QString::number(missAfter * 1000.0 / sampleRate, 'f', 1),
-                                             QString::number(used.size()));
-        return pFitted;
-    }
+        return true;
+    };
 
-    // Beat map: at every beat a straight line through the kicks of the 8
-    // beats around it (nearer kicks count more), so each beat sits on its
-    // kick while the tempo changes, and a missing or odd kick is bridged by
-    // its neighbours
-    constexpr int kWindow = 8;
-    int moved = 0;
-    for (int i = 0; i < lineCount; ++i) {
+    // Offset of the kicks from the line at beat i: a straight line through the
+    // kicks of the `window` beats on each side (nearer kicks count more), so a
+    // missing or odd kick is bridged by its neighbours. Without the kick of the
+    // beat itself (skipSelf) it says how well the neighbours predict it.
+    const auto localOffset = [&](const std::vector<double>& grid,
+                                     int i,
+                                     int window,
+                                     bool skipSelf) {
         double sumW = 0.0;
         double sumK = 0.0;
         double sumP = 0.0;
         double sumKK = 0.0;
         double sumKP = 0.0;
         int count = 0;
-        for (int j = std::max(0, i - kWindow); j <= std::min(lineCount - 1, i + kWindow); ++j) {
-            if (std::isnan(starts[j])) {
+        for (int j = std::max(0, i - window); j <= std::min(lineCount - 1, i + window); ++j) {
+            if (std::isnan(starts[j]) || (skipSelf && j == i)) {
                 continue;
             }
             // Offset from the line: the tempo of the map itself is followed
-            const double p = starts[j] - lines[j];
-            if (std::abs(p) > 0.03 * sampleRate) {
+            const double p = starts[j] - grid[j];
+            if (std::abs(p) > 0.045 * sampleRate) {
                 continue;
             }
-            const double d = static_cast<double>(std::abs(j - i)) / (kWindow + 1);
+            const double d = static_cast<double>(std::abs(j - i)) / (window + 1);
             const double w = std::pow(1.0 - d * d * d, 3.0);
             const double k = j - i;
             sumW += w;
@@ -777,48 +841,212 @@ mixxx::BeatsPointer AnalyzerBeats::alignToKickOnsets(const mixxx::BeatsPointer& 
             sumKP += w * k * p;
             ++count;
         }
-        if (count < 5 || sumW <= 0.0) {
-            continue;
+        if (count < std::min(5, window + 1) || sumW <= 0.0) {
+            return std::numeric_limits<double>::quiet_NaN();
         }
         const double meanK = sumK / sumW;
         const double meanP = sumP / sumW;
         const double varK = sumKK / sumW - meanK * meanK;
         const double slope = varK > 1e-9 ? (sumKP / sumW - meanK * meanP) / varK : 0.0;
-        const double offset = meanP - slope * meanK;
-        if (std::abs(offset) <= 0.1 * lineLength) {
-            fitted[i] = lines[i] + offset;
-            ++moved;
+        return meanP - slope * meanK;
+    };
+    const auto percentile80 = [](std::vector<double> list) {
+        const auto at = list.begin() + list.size() * 4 / 5;
+        std::nth_element(list.begin(), at, list.end());
+        return *at;
+    };
+    // How many beats to look at is measured on the track itself: the window
+    // whose neighbours predict each kick best. Kicks of a machine whose tempo
+    // moves get a short one (the grid follows every change), kicks played by
+    // hand a long one (the grid does not jump with every hit).
+    const auto bestWindow = [&](const std::vector<double>& grid, double* pError) {
+        int best = 8;
+        *pError = std::numeric_limits<double>::max();
+        for (const int window : {8, 5, 3, 2}) {
+            std::vector<double> errors;
+            for (int i = 0; i < lineCount; ++i) {
+                if (std::isnan(starts[i]) || std::abs(starts[i] - grid[i]) > 0.045 * sampleRate) {
+                    continue;
+                }
+                const double offset = localOffset(grid, i, window, true);
+                if (!std::isnan(offset)) {
+                    errors.push_back(std::abs(starts[i] - grid[i] - offset));
+                }
+            }
+            if (errors.size() < 32) {
+                continue;
+            }
+            const double error = percentile80(std::move(errors));
+            if (error < 0.9 * *pError) {
+                *pError = error;
+                best = window;
+            }
+        }
+        return best;
+    };
+
+    // The kicks around every beat bend the grid onto them
+    const auto fitLocal = [&](std::vector<double>* pGrid) {
+        for (int pass = 0; pass < 3; ++pass) {
+            double error = 0.0;
+            const int window = bestWindow(*pGrid, &error);
+            std::vector<double> next(*pGrid);
+            for (int i = 0; i < lineCount; ++i) {
+                const double offset = localOffset(*pGrid, i, window, false);
+                if (!std::isnan(offset) && std::abs(offset) <= 0.1 * lineLength) {
+                    next[i] = (*pGrid)[i] + offset;
+                }
+            }
+            // The beats stay in order and evenly spaced: a beat closer than
+            // 80 % or further than 125 % of the beat before keeps its place
+            for (int i = 1; i < lineCount; ++i) {
+                const double spacing = next[i] - next[i - 1];
+                const double original = lines[i] - lines[i - 1];
+                if (spacing < 0.8 * original || spacing > 1.25 * original) {
+                    next[i] = lines[i] + (next[i - 1] - lines[i - 1]);
+                }
+            }
+            if (missOf(next) >= missOf(*pGrid)) {
+                break;
+            }
+            *pGrid = std::move(next);
+        }
+    };
+    // The beats without drums (intro, break, outro) follow the ones that have
+    // them, without a step in the tempo
+    const auto bridgeGaps = [&](std::vector<double>* pGrid, const std::vector<double>& base) {
+        int last = -1;
+        for (int i = 0; i < lineCount; ++i) {
+            if (std::isnan(starts[i])) {
+                continue;
+            }
+            const double here = (*pGrid)[i] - base[i];
+            if (last < 0) {
+                for (int k = 0; k < i; ++k) {
+                    (*pGrid)[k] = base[k] + here;
+                }
+            } else if (i - last > 8) {
+                const double there = (*pGrid)[last] - base[last];
+                for (int k = last + 1; k < i; ++k) {
+                    (*pGrid)[k] = base[k] + there + (here - there) * (k - last) / (i - last);
+                }
+            }
+            last = i;
+        }
+        for (int k = last + 1; last >= 0 && k < lineCount; ++k) {
+            (*pGrid)[k] = base[k] + (*pGrid)[last] - base[last];
+        }
+    };
+
+    // First on the bass of the kicks: near enough for the exact measure
+    std::vector<double> fitted(lines);
+    if (steady) {
+        fitLine(&fitted);
+    } else {
+        fitLocal(&fitted);
+    }
+
+    // Then on the whole attack of the drums (click and body): the bass of a
+    // kick can come 15 ms after its click, and two tracks whose grids sit one
+    // on the bass and the other on the click sound out of sync
+    const std::vector<double> highBand(m_attackBand.begin(), m_attackBand.end());
+    const auto measureAttacks = [&](const std::vector<double>& grid) {
+        std::vector<double> places(grid);
+        for (double& place : places) {
+            place /= m_onsetHop;
+        }
+        const auto result = gridattack::measure(envelope, highBand, rate, places);
+        if (result.measured < std::max(32, lineCount / 8)) {
+            return false;
+        }
+        for (int i = 0; i < lineCount; ++i) {
+            starts[i] = result.starts[i] * m_onsetHop;
+        }
+        measured = result.measured;
+        return true;
+    };
+    bool flexible = !steady;
+    const bool attacks = measureAttacks(fitted);
+    const double missBefore = missOf(lines);
+    if (steady) {
+        const std::vector<double> line(fitted);
+        if (!fitLine(&fitted)) {
+            fitted = line;
+        }
+        // Drums that leave the straight line together (a tempo that moves a
+        // little: tape, vinyl, a live set) get a flexible grid; when the
+        // neighbours do not predict them better, the line is the right grid
+        std::vector<double> lineErrors;
+        for (int i = 0; i < lineCount; ++i) {
+            if (!std::isnan(starts[i]) &&
+                    std::abs(starts[i] - fitted[i]) <= 0.045 * sampleRate) {
+                lineErrors.push_back(std::abs(starts[i] - fitted[i]));
+            }
+        }
+        if (attacks && lineErrors.size() >= 32) {
+            const double lineError = percentile80(std::move(lineErrors));
+            double localError = 0.0;
+            bestWindow(fitted, &localError);
+            flexible = lineError > 0.0015 * sampleRate && localError < 0.5 * lineError;
         }
     }
-    // The beats stay in order and evenly spaced: a beat closer than 80 % or
-    // further than 125 % of the beat before keeps its place
-    for (int i = 1; i < lineCount; ++i) {
-        const double before = fitted[i] - fitted[i - 1];
-        const double original = lines[i] - lines[i - 1];
-        if (before < 0.8 * original || before > 1.25 * original) {
-            fitted[i] = lines[i] + (fitted[i - 1] - lines[i - 1]);
+    if (flexible) {
+        for (int pass = 0; pass < 3; ++pass) {
+            const std::vector<double> base(fitted);
+            fitLocal(&fitted);
+            bridgeGaps(&fitted, base);
+            // Measured again from the new lines: closer lines, sharper hits
+            if (!attacks || pass == 2 || !measureAttacks(fitted)) {
+                break;
+            }
         }
     }
     const double missAfter = missOf(fitted);
-    if (moved == 0 || missAfter >= missBefore) {
+    if (missAfter >= missBefore) {
         return pAligned;
     }
-    QVector<mixxx::audio::FramePos> positions;
-    positions.reserve(lineCount);
-    for (const double line : fitted) {
-        positions.append(mixxx::audio::FramePos(line).toNearestFrameBoundary());
+
+    mixxx::BeatsPointer pFitted;
+    const double length = (fitted.back() - fitted.front()) / (lineCount - 1);
+    if (flexible) {
+        QVector<mixxx::audio::FramePos> positions;
+        positions.reserve(lineCount);
+        for (const double line : fitted) {
+            positions.append(mixxx::audio::FramePos(line).toNearestFrameBoundary());
+        }
+        pFitted = mixxx::Beats::fromBeatPositions(
+                m_sampleRate, positions, pAligned->getSubVersion());
+    } else {
+        // First line at or after the start of the track
+        const double phase = fitted.front();
+        const double firstLine = phase + length * std::ceil(-phase / length);
+        if (pAligned->hasConstantTempo()) {
+            pFitted = mixxx::Beats::fromConstTempo(m_sampleRate,
+                    mixxx::audio::FramePos(firstLine),
+                    mixxx::Bpm(60.0 * sampleRate / length),
+                    pAligned->getSubVersion());
+        } else {
+            QVector<mixxx::audio::FramePos> positions;
+            for (double line = firstLine; line <= lines.back() + 0.5 * length; line += length) {
+                positions.append(mixxx::audio::FramePos(line).toNearestFrameBoundary());
+            }
+            pFitted = mixxx::Beats::fromBeatPositions(
+                    m_sampleRate, positions, pAligned->getSubVersion());
+        }
     }
-    const auto pFitted = mixxx::Beats::fromBeatPositions(
-            m_sampleRate, positions, pAligned->getSubVersion());
     if (!pFitted) {
         return pAligned;
     }
     qInfo().noquote() << QStringLiteral(
-            "Mapa de batidas ajustado batida a batida nos bumbos: distancia "
-            "%1 -> %2 ms (%3 de %4 batidas)")
-                                 .arg(QString::number(missBefore * 1000.0 / sampleRate, 'f', 1),
-                                         QString::number(missAfter * 1000.0 / sampleRate, 'f', 1),
-                                         QString::number(moved),
+            "Grade cravada no ataque: %1, %2 -> %3 BPM, distancia da bateria "
+            "%4 -> %5 ms (%6 de %7 batidas)")
+                                 .arg(flexible ? QStringLiteral("flexivel")
+                                               : QStringLiteral("reta"),
+                                         QString::number(60.0 * sampleRate / lineLength, 'f', 3),
+                                         QString::number(60.0 * sampleRate / length, 'f', 3),
+                                         QString::number(missBefore * 1000.0 / sampleRate, 'f', 2),
+                                         QString::number(missAfter * 1000.0 / sampleRate, 'f', 2),
+                                         QString::number(measured),
                                          QString::number(lineCount));
     return pFitted;
 }
@@ -927,20 +1155,21 @@ void AnalyzerBeats::storeGridConfidence(
         return;
     }
 
-    // Grid: a kick starts on the line (its peak within 20 ms of it, clearly
-    // above the level before it) at how many of the 4 beats of each bar
+    // Grid: a kick starts on the line (the peak of its bass from 20 ms before
+    // to 45 ms after it, clearly above the level before it) at how many of the 4 beats of each bar
     const std::vector<double> envelope = kickEnvelope();
     const int reach = std::max(1, static_cast<int>(0.02 * sampleRate / m_onsetHop));
+    const int ahead = std::max(1, static_cast<int>(0.045 * sampleRate / m_onsetHop));
     const int back = std::max(1, static_cast<int>(0.04 * sampleRate / m_onsetHop));
     std::vector<double> peaks(lines.size(), 0.0);
     std::vector<double> found;
     for (std::size_t i = 0; i < lines.size(); ++i) {
         const int center = static_cast<int>(std::lround(lines[i] / m_onsetHop));
-        if (center - reach - back < 0 || center + reach >= values) {
+        if (center - reach - back < 0 || center + ahead >= values) {
             continue;
         }
         int peakAt = center - reach;
-        for (int n = center - reach; n <= center + reach; ++n) {
+        for (int n = center - reach; n <= center + ahead; ++n) {
             if (envelope[n] > envelope[peakAt]) {
                 peakAt = n;
             }

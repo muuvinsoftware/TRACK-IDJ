@@ -507,6 +507,10 @@ void DlgPrefDeck::setupSyncEngineOptions() {
     pGroup->addButton(m_pRadioSyncEngineBpm);
     pGroup->addButton(m_pRadioSyncEngineBeat);
     pGroup->addButton(m_pRadioSyncEnginePhrase);
+    // Works from the click on, also while the decks play, without Apply
+    connect(pGroup, &QButtonGroup::buttonClicked, this, [this] {
+        applySyncEngine();
+    });
     auto* pRow = new QHBoxLayout();
     pRow->addWidget(m_pRadioSyncEngineSmart);
     pRow->addWidget(m_pRadioSyncEngineBpm);
@@ -521,6 +525,22 @@ void DlgPrefDeck::setupSyncEngineOptions() {
     pGrid->addWidget(pLabel, syncRow + 1, 0);
     pGrid->addLayout(pRow, syncRow + 1, 1, 1, 2);
     pGrid->addWidget(pHint, syncRow + 2, 1, 1, 2);
+}
+
+void DlgPrefDeck::applySyncEngine() {
+    if (m_pRadioSyncEngineBeat && m_pRadioSyncEngineBpm && m_pRadioSyncEnginePhrase) {
+        const auto engine = m_pRadioSyncEngineBpm->isChecked()
+                ? BpmControl::SyncEngine::TempoSync
+                : (m_pRadioSyncEngineBeat->isChecked()
+                                  ? BpmControl::SyncEngine::BeatSync
+                                  : (m_pRadioSyncEnginePhrase->isChecked()
+                                                    ? BpmControl::SyncEngine::PhraseSync
+                                                    : BpmControl::SyncEngine::SmartSync));
+        m_pConfig->setValue(ConfigKey(kBpmConfigGroup, QStringLiteral("sync_engine")),
+                static_cast<int>(engine));
+        // Takes effect at once on all decks
+        BpmControl::setSyncEngine(engine);
+    }
 }
 
 void DlgPrefDeck::showSyncEngine(BpmControl::SyncEngine engine) {
@@ -844,19 +864,7 @@ void DlgPrefDeck::slotApply() {
     m_pConfig->setValue(ConfigKey(kControlsGroup, QStringLiteral("SpeedAutoReset")),
             configSPAutoReset);
 
-    if (m_pRadioSyncEngineBeat && m_pRadioSyncEngineBpm && m_pRadioSyncEnginePhrase) {
-        const auto engine = m_pRadioSyncEngineBpm->isChecked()
-                ? BpmControl::SyncEngine::TempoSync
-                : (m_pRadioSyncEngineBeat->isChecked()
-                                  ? BpmControl::SyncEngine::BeatSync
-                                  : (m_pRadioSyncEnginePhrase->isChecked()
-                                                    ? BpmControl::SyncEngine::PhraseSync
-                                                    : BpmControl::SyncEngine::SmartSync));
-        m_pConfig->setValue(ConfigKey(kBpmConfigGroup, QStringLiteral("sync_engine")),
-                static_cast<int>(engine));
-        // Takes effect at once on all decks
-        BpmControl::setSyncEngine(engine);
-    }
+    applySyncEngine();
 
     if (radioButtonSoftLeader->isChecked()) {
         m_pConfig->setValue(ConfigKey(kBpmConfigGroup, kSyncLockAlgorithmConfigKey),

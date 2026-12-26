@@ -99,6 +99,23 @@ class EngineBufferScaleRubberBand final : public EngineBufferScale {
     /// retrieve samples in `retrieveAndDeinterleave()`. See the `reset()`
     /// function for an explanation.
     SINT m_remainingPaddingInOutput = 0;
+
+    /// A new speed is heard only after the audio that is already inside
+    /// Rubber Band (about 46 ms with the R3 engine). Counting the position
+    /// with the new speed at once left the deck off by speed change x delay
+    /// for good: 2.4 ms after a 5 % sync correction, heard as decks not quite
+    /// in sync. So each new speed waits here until its audio comes out.
+    struct RateChange {
+        SINT framesUntilHeard;
+        double rate;
+    };
+    static constexpr int kMaxRateChanges = 64;
+    std::array<RateChange, kMaxRateChanges> m_rateChanges{};
+    int m_rateChangeCount = 0;
+    double m_lastQueuedRate = 0.0;
+    void queueRate(double rate);
+    /// Track frames heard in the next `frames` frames of output
+    double consumeFrames(SINT frames);
     /// Set by `clear()`: `reset()` runs before the next buffer is scaled.
     bool m_resetPending = false;
 

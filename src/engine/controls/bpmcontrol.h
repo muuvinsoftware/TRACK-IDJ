@@ -28,11 +28,11 @@ class BpmControl : public EngineControl {
     /// Sync engine of the app (Preferences > Decks > Sync engine), as in
     /// Traktor: Tempo Sync locks only the tempo (the beats are lined up once,
     /// when sync is engaged, play starts or the deck jumps; after that the DJ
-    /// rides the phase by hand), Beat Sync locks tempo and phase all the time
+    /// rides the phase by hand, only the drift of a moving tempo is taken out), Beat Sync locks tempo and phase all the time
     /// (a nudge, bend or scratch is only temporary: on release the beats snap
     /// back onto the leader's)
     /// Smart Sync is the original engine of the app: the beats are locked,
-    /// the tiny wobble of flexible grids (up to 1/100 beat) is left alone,
+    /// the tiny wobble of flexible grids (up to 1/500 beat) is left alone,
     /// the nudges of the DJ are kept, and a big tempo change while playing
     /// glides in over a few seconds
     enum class SyncEngine : int {

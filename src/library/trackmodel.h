@@ -20,6 +20,8 @@ class TrackModel {
     static constexpr int kDataExportRole = Qt::UserRole + 2;
     // This role provides the tuning frequency in Hz
     static constexpr int kTuningFrequencyRole = Qt::UserRole + 3;
+    // Where a column is placed the first time it is shown (optional)
+    static constexpr int kHeaderPositionRole = Qt::UserRole + 4;
 
     TrackModel(const QSqlDatabase& db,
             const char* settingsNamespace)

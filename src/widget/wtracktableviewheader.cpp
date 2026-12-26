@@ -101,6 +101,7 @@ void HeaderViewState::restoreState(WTrackTableViewHeader* pHeaders) {
                 m_view_state.mutable_header_state(i);
     }
 
+    QList<int> newColumns;
     // First set all sections to be hidden and update logical indexes.
     for (int li = 0; li < pHeaders->count(); ++li) {
         bool hidden = true;
@@ -119,6 +120,7 @@ void HeaderViewState::restoreState(WTrackTableViewHeader* pHeaders) {
                                                  li, Qt::Horizontal, TrackModel::kHeaderNameRole)
                                 .toString(); // internal name
             hidden = false;
+            newColumns.append(li);
         } else {
             it.value()->set_logical_index(li);
         }
@@ -149,6 +151,9 @@ void HeaderViewState::restoreState(WTrackTableViewHeader* pHeaders) {
         if (from != -1) {
             pHeaders->moveSection(from, vi);
         }
+    }
+    for (const int li : std::as_const(newColumns)) {
+        pHeaders->placeNewColumn(li);
     }
     if (m_view_state.sort_indicator_shown()) {
         pHeaders->setSortIndicator(
@@ -327,7 +332,23 @@ void WTrackTableViewHeader::loadDefaultHeaderState() {
         if (header_size > 0) {
             resizeSection(i, header_size);
         }
+        placeNewColumn(i);
     }
+}
+
+void WTrackTableViewHeader::placeNewColumn(int column) {
+    const QVariant position = model()->headerData(
+            column, orientation(), TrackModel::kHeaderPositionRole);
+    if (!position.isValid()) {
+        return;
+    }
+    const int width = model()->headerData(
+                                     column, orientation(), TrackModel::kHeaderWidthRole)
+                              .toInt();
+    if (width > 0) {
+        resizeSection(column, width);
+    }
+    moveSection(visualIndex(column), position.toInt());
 }
 
 bool WTrackTableViewHeader::hasPersistedHeaderState() {

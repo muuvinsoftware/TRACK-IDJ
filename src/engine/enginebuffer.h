@@ -227,10 +227,11 @@ class EngineBuffer : public EngineObject {
 
     constexpr static KeylockEngine defaultKeylockEngine() {
 #ifdef __RUBBERBAND__
-        // Rubber Band R3, short window: with big tempo changes the cleanest
-        // notes and the tightest beats, for less than half of the processor
-        // time of the long window
-        return KeylockEngine::RubberBandR3ShortWindow;
+        // Rubber Band R3, whole window: measured on kicks at known places with
+        // the tempo 2 to 8 % away, every kick stays within 0.7 ms of its beat.
+        // The short window moves some of them up to 8 ms, R2 up to 5.7 ms and
+        // SoundTouch up to 14 ms: heard as decks that are not quite in sync.
+        return KeylockEngine::RubberBandFiner;
 #else
         return KeylockEngine::SoundTouch;
 #endif

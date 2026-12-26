@@ -48,6 +48,10 @@ class OverviewDelegate : public TableItemDelegate {
     void slotOverviewChanged(const TrackId trackId);
 
   protected:
+    /// The track of a cell and the rows of a track
+    virtual TrackId trackIdAt(const QModelIndex& index) const;
+    virtual QList<int> rowsOf(TrackId trackId) const;
+
     TrackModel* const m_pTrackModel;
 
   private:

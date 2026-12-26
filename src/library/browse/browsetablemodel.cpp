@@ -7,6 +7,7 @@
 
 #include "library/browse/browsetablemodel.h"
 #include "library/browse/browsethread.h"
+#include "library/tabledelegates/overviewdelegate.h"
 #include "library/tabledelegates/previewbuttondelegate.h"
 #include "library/trackcollection.h"
 #include "library/trackcollectionmanager.h"
@@ -38,6 +39,42 @@ void listAppendOrReplaceAt(QList<T>* pList, int index, const T& value) {
     }
     pList->append(value);
 }
+
+/// Role of the library track of a file, in COLUMN_OVERVIEW
+constexpr int kTrackIdRole = Qt::UserRole + 5;
+constexpr int kOverviewColumnWidth = 260;
+
+/// The waveform of the files that are in the library. Works on the view, which
+/// shows the rows sorted and filtered, and never adds a file to the library.
+class BrowseOverviewDelegate final : public OverviewDelegate {
+  public:
+    explicit BrowseOverviewDelegate(QTableView* pTableView)
+            : OverviewDelegate(pTableView),
+              m_pView(pTableView) {
+    }
+
+  protected:
+    TrackId trackIdAt(const QModelIndex& index) const override {
+        return index.data(kTrackIdRole).value<TrackId>();
+    }
+
+    QList<int> rowsOf(TrackId trackId) const override {
+        QList<int> rows;
+        const QAbstractItemModel* pModel = m_pView->model();
+        if (!pModel || !trackId.isValid()) {
+            return rows;
+        }
+        for (int row = 0; row < pModel->rowCount(); ++row) {
+            if (trackIdAt(pModel->index(row, COLUMN_OVERVIEW)) == trackId) {
+                rows.append(row);
+            }
+        }
+        return rows;
+    }
+
+  private:
+    QTableView* const m_pView;
+};
 
 } // anonymous namespace
 
@@ -75,6 +112,7 @@ BrowseTableModel::BrowseTableModel(QObject* parent,
     listAppendOrReplaceAt(&headerLabels, COLUMN_FILE_MODIFIED_TIME, tr("File Modified"));
     listAppendOrReplaceAt(&headerLabels, COLUMN_FILE_CREATION_TIME, tr("File Created"));
     listAppendOrReplaceAt(&headerLabels, COLUMN_REPLAYGAIN, tr("ReplayGain"));
+    listAppendOrReplaceAt(&headerLabels, COLUMN_OVERVIEW, tr("Overview"));
 
     m_searchColumns = {
             COLUMN_FILENAME,
@@ -155,6 +193,13 @@ BrowseTableModel::BrowseTableModel(QObject* parent,
     }
 
     setHorizontalHeaderLabels(headerLabels);
+    // The view keeps width, order and visibility of the columns by name
+    for (int i = 0; i < NUM_COLUMNS; ++i) {
+        setHeaderData(i, Qt::Horizontal, QStringLiteral("browse_%1").arg(i), kHeaderNameRole);
+    }
+    setHeaderData(COLUMN_OVERVIEW, Qt::Horizontal, kOverviewColumnWidth, kHeaderWidthRole);
+    // Next to the preview button, where it is seen without scrolling
+    setHeaderData(COLUMN_OVERVIEW, Qt::Horizontal, 1, kHeaderPositionRole);
     // register the QList<T> as a metatype since we use QueuedConnection below
     qRegisterMetaType<QList<QList<QStandardItem*>>>(
             "QList< QList<QStandardItem*>>");
@@ -172,6 +217,11 @@ BrowseTableModel::BrowseTableModel(QObject* parent,
             this,
             &BrowseTableModel::slotInsert,
             Qt::QueuedConnection);
+
+    connect(&m_pTrackCollectionManager->internalCollection()->getTrackDAO(),
+            &TrackDAO::tracksAdded,
+            this,
+            &BrowseTableModel::slotTracksAdded);
 
     connect(&PlayerInfo::instance(),
             &PlayerInfo::trackChanged,
@@ -376,8 +426,32 @@ void BrowseTableModel::slotInsert(const BrowseTableItems& rows,
         //qDebug() << "BrowseTableModel::slotInsert";
         for (int i = 0; i < rows.size(); ++i) {
             appendRow(rows.at(i));
+            updateOverviewTrackId(rowCount() - 1);
         }
         emit restoreModelState();
+    }
+}
+
+void BrowseTableModel::updateOverviewTrackId(int row) {
+    QStandardItem* pItem = item(row, COLUMN_OVERVIEW);
+    if (!pItem) {
+        return;
+    }
+    const TrackId trackId = m_pTrackCollectionManager->internalCollection()
+                                    ->getTrackDAO()
+                                    .getTrackIdByLocation(getTrackLocation(index(row, 0)));
+    if (trackId.isValid()) {
+        pItem->setData(QVariant::fromValue(trackId), kTrackIdRole);
+    }
+}
+
+void BrowseTableModel::slotTracksAdded(const QSet<TrackId>& trackIds) {
+    Q_UNUSED(trackIds);
+    for (int row = 0; row < rowCount(); ++row) {
+        const QStandardItem* pItem = item(row, COLUMN_OVERVIEW);
+        if (pItem && !pItem->data(kTrackIdRole).isValid()) {
+            updateOverviewTrackId(row);
+        }
     }
 }
 
@@ -427,6 +501,7 @@ Qt::ItemFlags BrowseTableModel::flags(const QModelIndex& index) const {
     case COLUMN_FILE_MODIFIED_TIME:
     case COLUMN_FILE_CREATION_TIME:
     case COLUMN_REPLAYGAIN:
+    case COLUMN_OVERVIEW:
         // read-only
         return defaultFlags;
     default:
@@ -536,7 +611,7 @@ void BrowseTableModel::trackChanged(
 }
 
 bool BrowseTableModel::isColumnSortable(int column) const {
-    return COLUMN_PREVIEW != column;
+    return COLUMN_PREVIEW != column && COLUMN_OVERVIEW != column;
 }
 
 QAbstractItemDelegate* BrowseTableModel::delegateForColumn(const int i, QObject* pParent) {
@@ -544,6 +619,20 @@ QAbstractItemDelegate* BrowseTableModel::delegateForColumn(const int i, QObject*
     DEBUG_ASSERT(pTableView);
     if (PlayerInfo::instance().numPreviewDecks() > 0 && i == COLUMN_PREVIEW) {
         return new PreviewButtonDelegate(pTableView, i);
+    }
+    if (i == COLUMN_OVERVIEW) {
+        auto* pDelegate = new BrowseOverviewDelegate(pTableView);
+        connect(pDelegate,
+                &OverviewDelegate::overviewRowsChanged,
+                pTableView,
+                [pTableView] {
+                    pTableView->viewport()->update();
+                });
+        connect(pTableView,
+                &WLibraryTableView::onlyCachedCoversAndOverviews,
+                pDelegate,
+                &OverviewDelegate::slotInhibitLazyLoading);
+        return pDelegate;
     }
     return nullptr;
 }

@@ -64,6 +64,10 @@ class WTrackTableViewHeader : public QHeaderView {
     void saveHeaderState();
     void restoreHeaderState();
     void loadDefaultHeaderState();
+
+    /// Width and place of a column that is shown for the first time, if its
+    /// model asks for them
+    void placeNewColumn(int column);
     // Returns false if the header state is not stored in the database (on first time usage)
     bool hasPersistedHeaderState();
 

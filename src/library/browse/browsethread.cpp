@@ -306,6 +306,9 @@ void BrowseThread::populateModel() {
             item->setToolTip(item->text());
             item->setData(replayGain.getRatio(), Qt::UserRole);
             row_data.insert(COLUMN_REPLAYGAIN, item);
+
+            // Filled in by the model, which knows the library
+            row_data.insert(COLUMN_OVERVIEW, new QStandardItem());
         }
 
         rows.append(row_data);

@@ -828,11 +828,12 @@ double BpmControl::calcSyncAdjustment(bool userTweakingSync) {
         m_dUserOffset.setValue(offset);
     } else {
         // Phase lock with hysteresis: start correcting when the phase is off
-        // by more than kErrorThreshold of a beat (~2 ms at 125 BPM) and keep
-        // correcting until it is within kErrorSettled (~0.5 ms), so the
-        // decks stay tightly locked without the tempo hunting around.
-        constexpr double kErrorThreshold = 0.004;
-        constexpr double kErrorSettled = 0.001;
+        // by more than kErrorThreshold of a beat (~0.4 ms at 125 BPM) and
+        // keep correcting until it is within kErrorSettled (~0.1 ms). The
+        // correction is proportional: this close to the beat it changes the
+        // tempo by less than 0.1 %, which nobody hears.
+        constexpr double kErrorThreshold = 0.0008;
+        constexpr double kErrorSettled = 0.0002;
         const double activeThreshold =
                 m_bSyncPhaseCorrecting ? kErrorSettled : kErrorThreshold;
         // Threshold above which sync is really, really bad, so much so that we
@@ -844,19 +845,23 @@ double BpmControl::calcSyncAdjustment(bool userTweakingSync) {
             m_maxSyncPhaseError.store(fabs(error), std::memory_order_relaxed);
         }
         // Tempo Sync: once the beats were lined up (sync engaged, play, a
-        // jump) only the tempo stays locked; the phase belongs to the DJ, so
-        // nudges and drift are never pulled back
-        if (engine == SyncEngine::TempoSync && m_bSyncPhaseHeld) {
+        // jump) the phase belongs to the DJ: nudges are kept (they are the
+        // user offset) and a phase that is clearly somewhere else is not
+        // pulled back. Only the slow drift of a track whose tempo moves is
+        // taken out, so the beats stay where the DJ left them.
+        constexpr double kTempoSyncDrift = 0.03; // 15 ms at 125 BPM
+        if (engine == SyncEngine::TempoSync && m_bSyncPhaseHeld &&
+                fabs(error) > kTempoSyncDrift) {
             m_bSyncPhaseCorrecting = false;
             m_dLastSyncAdjustment = 1.0;
             return 1.0;
         }
         // Smart Sync: once lined up, the tiny wobble of the beats of a
-        // track (beat maps, played drums) is left alone up to 1/100 of a beat
-        // (5 ms at 125 BPM, below what the ear hears as a flam); more than
+        // track (beat maps, played drums) is left alone up to 1/500 of a beat
+        // (1 ms at 125 BPM, far below what the ear hears); more than
         // that and the phase is locked again at once. The nudges of the DJ
         // stay: they are kept as the user offset of the phase.
-        constexpr double kFlexibleRelock = 0.01;
+        constexpr double kFlexibleRelock = 0.002;
         if (engine == SyncEngine::SmartSync && m_bSyncPhaseHeld) {
             if (fabs(error) <= kFlexibleRelock) {
                 m_dLastSyncAdjustment = 1.0;

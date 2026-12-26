@@ -72,6 +72,7 @@ class DlgPrefDeck : public DlgPreferencePage, public Ui::DlgPrefDeckDlg  {
     // Sync engine (Traktor style): BPM Sync or Beat Sync
     void setupSyncEngineOptions();
     void showSyncEngine(BpmControl::SyncEngine engine);
+    void applySyncEngine();
     QRadioButton* m_pRadioSyncEngineSmart = nullptr;
     QRadioButton* m_pRadioSyncEngineBpm = nullptr;
     QRadioButton* m_pRadioSyncEngineBeat = nullptr;

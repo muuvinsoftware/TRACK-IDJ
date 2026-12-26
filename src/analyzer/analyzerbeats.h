@@ -47,6 +47,7 @@ class AnalyzerBeats : public Analyzer {
         double b0 = 1.0, b1 = 0.0, b2 = 0.0, a1 = 0.0, a2 = 0.0;
         double z1 = 0.0, z2 = 0.0;
         void setLowPass(double cutoff, double q, double sampleRate);
+        void setHighPass(double cutoff, double sampleRate);
         double process(double in) {
             const double out = b0 * in + z1;
             z1 = b1 * in - a1 * out + z2;
@@ -79,6 +80,10 @@ class AnalyzerBeats : public Analyzer {
     // of the kicks from it after the analysis
     std::vector<float> m_kickBand;
     std::array<Biquad, 2> m_kickFilter;
+    // Loudness of the audio above the bass, one value for every hop
+    std::vector<float> m_attackBand;
+    Biquad m_attackFilter;
+    double m_attackEnergy = 0.0;
     SINT m_onsetHop = 16;
     SINT m_onsetFrame = 0;
 };

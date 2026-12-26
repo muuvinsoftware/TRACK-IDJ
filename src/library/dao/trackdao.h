@@ -57,6 +57,10 @@ class TrackDAO : public QObject, public virtual DAO, public virtual GlobalTrackC
             const QList<mixxx::FileInfo>& fileInfos,
             ResolveTrackIdFlags flags = ResolveTrackIdFlag::ResolveOnly);
 
+    /// Invalid when the file is not in the library
+    TrackId getTrackIdByLocation(
+            const QString& location) const;
+
     QList<TrackRef> getAllTrackRefs(
             const QDir& rootDir) const;
 
@@ -148,8 +152,6 @@ class TrackDAO : public QObject, public virtual DAO, public virtual GlobalTrackC
             const QStringList& pathList,
             ResolveTrackIdFlags flags = ResolveTrackIdFlag::ResolveOnly);
 
-    TrackId getTrackIdByLocation(
-            const QString& location) const;
     TrackPointer getTrackById(
             TrackId trackId) const;
 

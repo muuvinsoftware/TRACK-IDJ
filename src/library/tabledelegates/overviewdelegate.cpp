@@ -81,6 +81,14 @@ void OverviewDelegate::slotTypeControlChanged(double v) {
     m_pTableView->update();
 }
 
+TrackId OverviewDelegate::trackIdAt(const QModelIndex& index) const {
+    return m_pTrackModel->getTrackId(index);
+}
+
+QList<int> OverviewDelegate::rowsOf(TrackId trackId) const {
+    return m_pTrackModel->getTrackRows(trackId);
+}
+
 void OverviewDelegate::emitOverviewRowsChanged(QSet<TrackId>&& trackIds) {
     if (trackIds.isEmpty()) {
         return;
@@ -88,7 +96,7 @@ void OverviewDelegate::emitOverviewRowsChanged(QSet<TrackId>&& trackIds) {
 
     QList<int> rows;
     for (auto id : trackIds) {
-        const QList<int> idRows = m_pTrackModel->getTrackRows(id);
+        const QList<int> idRows = rowsOf(id);
         rows.append(idRows);
     }
     if (rows.isEmpty()) {
@@ -143,7 +151,7 @@ void OverviewDelegate::slotOverviewChanged(const TrackId trackId) {
 void OverviewDelegate::paintItem(QPainter* painter,
         const QStyleOptionViewItem& option,
         const QModelIndex& index) const {
-    const TrackId trackId(m_pTrackModel->getTrackId(index));
+    const TrackId trackId = trackIdAt(index);
     const double scaleFactor = m_pTableView->devicePixelRatioF();
     QPixmap pixmap = m_pCache->requestCachedOverview(m_type,
             trackId,
@@ -155,7 +163,9 @@ void OverviewDelegate::paintItem(QPainter* painter,
             // We are requesting cache-only covers and got a cache
             // miss. Record this row so that when we switch to requesting
             // non-cache we can request an update.
-            m_cacheMissIds.insert(trackId);
+            if (trackId.isValid()) {
+                m_cacheMissIds.insert(trackId);
+            }
         } else {
             pixmap = m_pCache->requestUncachedOverview(m_type,
                     m_signalColors,
