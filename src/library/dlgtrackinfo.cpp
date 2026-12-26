@@ -1009,7 +1009,7 @@ void DlgTrackInfo::slotImportMetadataFromMusicBrainz() {
         DEBUG_ASSERT(m_pLoadedTrack);
         m_pDlgTagFetcher->loadTrack(m_pLoadedTrack);
     }
-    m_pDlgTagFetcher->show();
+    mixxx::widgethelper::showOverApplication(m_pDlgTagFetcher.get());
 }
 void DlgTrackInfo::showEvent(QShowEvent* pEvent) {
     QDialog::showEvent(pEvent);

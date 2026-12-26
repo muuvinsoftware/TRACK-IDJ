@@ -3242,7 +3242,7 @@ void WTrackMenu::slotShowDlgTrackInfo() {
             // Skip unavailable tracks
         }
         m_pDlgTrackInfoMulti->loadTracks(tracks);
-        m_pDlgTrackInfoMulti->show();
+        mixxx::widgethelper::showOverApplication(m_pDlgTrackInfoMulti.get());
         m_pDlgTrackInfoMulti->focusField(m_trackProperty);
     } else {
         // Use the single-track editor with Next/Prev buttons and DlgTagFetcher.
@@ -3270,7 +3270,7 @@ void WTrackMenu::slotShowDlgTrackInfo() {
         } else {
             m_pDlgTrackInfo->loadTrack(m_pTrack);
         }
-        m_pDlgTrackInfo->show();
+        mixxx::widgethelper::showOverApplication(m_pDlgTrackInfo.get());
         m_pDlgTrackInfo->focusField(m_trackProperty);
     }
 }
@@ -3296,7 +3296,7 @@ void WTrackMenu::slotShowDlgTagFetcher() {
     } else {
         m_pDlgTagFetcher->loadTrack(m_pTrack);
     }
-    m_pDlgTagFetcher->show();
+    mixxx::widgethelper::showOverApplication(m_pDlgTagFetcher.get());
 }
 
 void WTrackMenu::slotAddToAutoDJBottom() {

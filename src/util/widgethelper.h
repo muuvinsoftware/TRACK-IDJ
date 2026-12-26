@@ -58,6 +58,15 @@ inline QScreen* getScreen(
 QScreen* getScreenForWidgetOrApplication(
         const QWidget& widget);
 
+/// Shows a top-level dialog that has no parent widget over the main window.
+///
+/// The main window of the QML skins is not a QWidget, so such a dialog had no
+/// owner: a click on the library put it behind the maximized application,
+/// where it looked gone. It could also open with its lower row of buttons
+/// behind the taskbar. Here the main window owns it, and it is moved into the
+/// free area of the screen once the window system has placed it.
+void showOverApplication(QWidget* pDialog);
+
 /// QSize for stretching a list widget attempting to show entire column
 void growListWidget(QListWidget& listWidget, const QWidget& parent);
 

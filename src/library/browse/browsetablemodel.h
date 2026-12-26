@@ -74,6 +74,7 @@ class BrowseTableModel final : public QStandardItemModel, public virtual TrackMo
 
     QString getTrackLocation(const QModelIndex& index) const override;
     TrackId getTrackId(const QModelIndex& index) const override;
+    double getListedDuration(const QModelIndex& index) const override;
     QUrl getTrackUrl(const QModelIndex& index) const final;
     CoverInfo getCoverInfo(const QModelIndex& index) const override;
     const QVector<int> getTrackRows(TrackId trackId) const override;
@@ -118,11 +119,18 @@ class BrowseTableModel final : public QStandardItemModel, public virtual TrackMo
   private slots:
     /// Files that were not in the library when the folder was opened
     void slotTracksAdded(const QSet<TrackId>& trackIds);
+    /// Tracks that were edited, e.g. in the track properties
+    void slotTracksChanged(const QSet<TrackId>& trackIds);
 
   private:
     /// Finds the file of the row in the library, for its waveform. The file
     /// is not added to the library.
     void updateOverviewTrackId(int row);
+
+    /// Shows what the library knows about the file of the row instead of its
+    /// tags. Edits are only written to the files if the user asks for it in
+    /// the preferences, so the list kept showing the old title and artist.
+    void showLibraryMetadata(int row);
 
     TrackCollectionManager* const m_pTrackCollectionManager;
 

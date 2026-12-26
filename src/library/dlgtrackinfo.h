@@ -124,7 +124,8 @@ class DlgTrackInfo : public QDialog, public Ui::DlgTrackInfo {
     const TrackModel* const m_pTrackModel;
 
     TrackPointer m_pLoadedTrack;
-    QModelIndex m_currentTrackIndex;
+    /// Persistent: an edit may move the track in a sorted list
+    QPersistentModelIndex m_currentTrackIndex;
     mixxx::TrackRecord m_trackRecord;
 
     mixxx::BeatsPointer m_pBeatsClone;

@@ -449,7 +449,9 @@ DlgPrefDeck::~DlgPrefDeck() {
 }
 
 void DlgPrefDeck::setupSyncEngineOptions() {
-    auto* pGrid = qobject_cast<QGridLayout*>(labelSyncMode->parentWidget()->layout());
+    // The grid of the options, not the one of the box around it: there the
+    // choices were put to the right of everything, with Phrase Sync cut off
+    auto* pGrid = GridLayoutSpeedOptions;
     VERIFY_OR_DEBUG_ASSERT(pGrid) {
         return;
     }
@@ -522,6 +524,7 @@ void DlgPrefDeck::setupSyncEngineOptions() {
                                 "Phrase: beats + sections."),
             this);
     pHint->setEnabled(false);
+    pHint->setWordWrap(true);
     pGrid->addWidget(pLabel, syncRow + 1, 0);
     pGrid->addLayout(pRow, syncRow + 1, 1, 1, 2);
     pGrid->addWidget(pHint, syncRow + 2, 1, 1, 2);

@@ -289,7 +289,16 @@ void QmlLibraryProxy::updateViewSummary() {
         QStringList ids;
         ids.reserve(count);
         for (int row = 0; row < count; ++row) {
-            const TrackId trackId = pTrackModel->getTrackId(m_pViewModel->index(row, 0));
+            const QModelIndex index = m_pViewModel->index(row, 0);
+            // The folders of the computer: asking for the id would open each
+            // file here, freeze the window meanwhile and add all of them to
+            // the library
+            const double listed = pTrackModel->getListedDuration(index);
+            if (listed >= 0) {
+                seconds += listed;
+                continue;
+            }
+            const TrackId trackId = pTrackModel->getTrackId(index);
             if (trackId.isValid()) {
                 ids.append(trackId.toString());
             }
@@ -299,7 +308,7 @@ void QmlLibraryProxy::updateViewSummary() {
             if (query.exec(QStringLiteral("SELECT SUM(duration) FROM library WHERE id IN (%1)")
                                    .arg(ids.join(QChar(',')))) &&
                     query.next()) {
-                seconds = query.value(0).toDouble();
+                seconds += query.value(0).toDouble();
             }
         }
     }

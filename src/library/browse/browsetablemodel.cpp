@@ -2,6 +2,7 @@
 
 #include <QMessageBox>
 #include <QMimeData>
+#include <QSqlQuery>
 #include <QStringList>
 #include <QUrl>
 
@@ -15,8 +16,11 @@
 #include "mixer/playermanager.h"
 #include "moc_browsetablemodel.cpp"
 #include "recording/recordingmanager.h"
+#include "track/globaltrackcache.h"
 #include "track/track.h"
+#include "track/trackmetadata.h"
 #include "util/clipboard.h"
+#include "util/math.h"
 #include "widget/wlibrarytableview.h"
 
 namespace {
@@ -222,6 +226,10 @@ BrowseTableModel::BrowseTableModel(QObject* parent,
             &TrackDAO::tracksAdded,
             this,
             &BrowseTableModel::slotTracksAdded);
+    connect(&m_pTrackCollectionManager->internalCollection()->getTrackDAO(),
+            &TrackDAO::tracksChanged,
+            this,
+            &BrowseTableModel::slotTracksChanged);
 
     connect(&PlayerInfo::instance(),
             &PlayerInfo::trackChanged,
@@ -311,6 +319,11 @@ TrackId BrowseTableModel::getTrackId(const QModelIndex& index) const {
                 << getTrackUrl(index);
         return TrackId();
     }
+}
+
+double BrowseTableModel::getListedDuration(const QModelIndex& index) const {
+    return math_max(0.0,
+            this->index(index.row(), COLUMN_DURATION).data(Qt::UserRole).toDouble());
 }
 
 QUrl BrowseTableModel::getTrackUrl(const QModelIndex& index) const {
@@ -427,6 +440,7 @@ void BrowseTableModel::slotInsert(const BrowseTableItems& rows,
         for (int i = 0; i < rows.size(); ++i) {
             appendRow(rows.at(i));
             updateOverviewTrackId(rowCount() - 1);
+            showLibraryMetadata(rowCount() - 1);
         }
         emit restoreModelState();
     }
@@ -452,6 +466,92 @@ void BrowseTableModel::slotTracksAdded(const QSet<TrackId>& trackIds) {
         if (pItem && !pItem->data(kTrackIdRole).isValid()) {
             updateOverviewTrackId(row);
         }
+    }
+}
+
+void BrowseTableModel::slotTracksChanged(const QSet<TrackId>& trackIds) {
+    for (int row = 0; row < rowCount(); ++row) {
+        const QStandardItem* pItem = item(row, COLUMN_OVERVIEW);
+        if (pItem && trackIds.contains(pItem->data(kTrackIdRole).value<TrackId>())) {
+            showLibraryMetadata(row);
+        }
+    }
+}
+
+void BrowseTableModel::showLibraryMetadata(int row) {
+    const QStandardItem* pIdItem = item(row, COLUMN_OVERVIEW);
+    if (!pIdItem) {
+        return;
+    }
+    const TrackId trackId = pIdItem->data(kTrackIdRole).value<TrackId>();
+    if (!trackId.isValid()) {
+        return;
+    }
+
+    QString artist, title, album, albumArtist, genre, composer, grouping, year, number, comment;
+    double bpm = 0;
+    // A track in use may have changes that are not in the database yet
+    const TrackPointer pTrack = GlobalTrackCacheLocker().lookupTrackById(trackId);
+    if (pTrack) {
+        const mixxx::TrackMetadata metadata = pTrack->getMetadata();
+        const auto& trackInfo = metadata.getTrackInfo();
+        artist = trackInfo.getArtist();
+        title = trackInfo.getTitle();
+        album = metadata.getAlbumInfo().getTitle();
+        albumArtist = metadata.getAlbumInfo().getArtist();
+        genre = trackInfo.getGenre();
+        composer = trackInfo.getComposer();
+        grouping = trackInfo.getGrouping();
+        year = trackInfo.getYear();
+        number = trackInfo.getTrackNumber();
+        comment = trackInfo.getComment();
+        bpm = pTrack->getBpm();
+    } else {
+        QSqlQuery query(m_pTrackCollectionManager->internalCollection()->database());
+        query.prepare(QStringLiteral(
+                "SELECT artist,title,album,album_artist,genre,composer,grouping,"
+                "year,tracknumber,comment,bpm FROM library WHERE id=:id"));
+        query.bindValue(QStringLiteral(":id"), trackId.toVariant());
+        if (!query.exec() || !query.next()) {
+            return;
+        }
+        artist = query.value(0).toString();
+        title = query.value(1).toString();
+        album = query.value(2).toString();
+        albumArtist = query.value(3).toString();
+        genre = query.value(4).toString();
+        composer = query.value(5).toString();
+        grouping = query.value(6).toString();
+        year = query.value(7).toString();
+        number = query.value(8).toString();
+        comment = query.value(9).toString();
+        bpm = query.value(10).toDouble();
+    }
+
+    const auto show = [this, row](int column, const QString& text, const QVariant& sortValue) {
+        QStandardItem* pItem = item(row, column);
+        if (!pItem || (pItem->text() == text && pItem->data(Qt::UserRole) == sortValue)) {
+            return;
+        }
+        pItem->setText(text);
+        pItem->setToolTip(text);
+        pItem->setData(sortValue, Qt::UserRole);
+    };
+    // Without both the list shows what the name of the file tells
+    if (!artist.isEmpty() || !title.isEmpty()) {
+        show(COLUMN_ARTIST, artist, artist);
+        show(COLUMN_TITLE, title, title);
+    }
+    show(COLUMN_ALBUM, album, album);
+    show(COLUMN_ALBUMARTIST, albumArtist, albumArtist);
+    show(COLUMN_GENRE, genre, genre);
+    show(COLUMN_COMPOSER, composer, composer);
+    show(COLUMN_GROUPING, grouping, grouping);
+    show(COLUMN_YEAR, year, mixxx::TrackMetadata::parseCalendarYear(year));
+    show(COLUMN_TRACK_NUMBER, number, number.toInt());
+    show(COLUMN_COMMENT, comment, comment);
+    if (bpm > 0) {
+        show(COLUMN_BPM, QString::number(bpm, 'f', 1), bpm);
     }
 }
 

@@ -4,6 +4,7 @@
 #include <QGuiApplication>
 #include <QScreen>
 #include <QStyle>
+#include <QTimer>
 #include <QWindow>
 
 #include "util/math.h"
@@ -113,6 +114,56 @@ QScreen* getScreenForWidgetOrApplication(
                   "Using primary screen"
                << pScreen->name();
     return pScreen;
+}
+
+void showOverApplication(QWidget* pDialog) {
+    VERIFY_OR_DEBUG_ASSERT(pDialog && qGuiApp) {
+        return;
+    }
+    if (!pDialog->parentWidget()) {
+        // Creates the native window, which has to exist to get an owner
+        pDialog->winId();
+        QWindow* pOwner = nullptr;
+        const QWindowList topLevelWindows = qGuiApp->topLevelWindows();
+        for (QWindow* pWindow : topLevelWindows) {
+            if (!pWindow->inherits("QQuickWindow") || !screenForVisibleWindow(pWindow)) {
+                continue;
+            }
+            // The main window is the biggest one
+            if (!pOwner || pWindow->width() * pWindow->height() >
+                            pOwner->width() * pOwner->height()) {
+                pOwner = pWindow;
+            }
+        }
+        if (pOwner && pDialog->windowHandle()) {
+            pDialog->windowHandle()->setTransientParent(pOwner);
+        }
+    }
+    pDialog->show();
+    pDialog->raise();
+    pDialog->activateWindow();
+    // The final place and frame are only known after the window was shown
+    QTimer::singleShot(0, pDialog, [pDialog] {
+        const QScreen* pScreen = getScreen(*pDialog);
+        if (!pScreen || !pDialog->isVisible()) {
+            return;
+        }
+        QRect available = pScreen->availableGeometry();
+        // A taskbar that hides itself takes no room, but comes back over
+        // the lower edge
+        constexpr int kHiddenTaskbarHeight = 56;
+        if (available.bottom() == pScreen->geometry().bottom()) {
+            available.setBottom(available.bottom() - kHiddenTaskbarHeight);
+        }
+        const QRect frame = pDialog->frameGeometry();
+        const int x = math_max(available.left(),
+                math_min(frame.left(), available.right() + 1 - frame.width()));
+        const int y = math_max(available.top(),
+                math_min(frame.top(), available.bottom() + 1 - frame.height()));
+        if (QPoint(x, y) != frame.topLeft()) {
+            pDialog->move(x, y);
+        }
+    });
 }
 
 void growListWidget(QListWidget& listWidget, const QWidget& parent) {

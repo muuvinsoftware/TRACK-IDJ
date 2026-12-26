@@ -130,6 +130,14 @@ class TrackModel {
     // Gets the track ID of the track at the given QModelIndex
     virtual TrackId getTrackId(const QModelIndex& index) const = 0;
 
+    /// Length in seconds as far as the list itself knows it, negative if the
+    /// library has to be asked. The folder view knows it from the file, where
+    /// getTrackId() would open every file and add it to the library.
+    virtual double getListedDuration(const QModelIndex& index) const {
+        Q_UNUSED(index);
+        return -1.0;
+    }
+
     virtual CoverInfo getCoverInfo(const QModelIndex& index) const = 0;
 
     // Gets the rows of the track in the current result set. Returns an
