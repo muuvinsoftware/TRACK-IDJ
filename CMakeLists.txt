@@ -1551,6 +1551,8 @@ add_library(
   src/mixer/deck.cpp
   src/mixer/microphone.cpp
   src/mixer/playerinfo.cpp
+  src/mixer/mixassistant.cpp
+  src/mixer/mixpreviewrenderer.cpp
   src/mixer/playermanager.cpp
   src/mixer/previewdeck.cpp
   src/mixer/sampler.cpp
@@ -4089,13 +4091,13 @@ if(QML)
       src/qml/qmlkeyutils.cpp
       src/qml/qmllegacylibraryitem.cpp
       src/qml/qmllibraryproxy.cpp
-      src/qml/qmlredgrid.cpp
       src/qml/qmllibrarysource.cpp
       src/qml/qmllibrarysourcetree.cpp
       src/qml/qmllibrarytracklistmodel.cpp
       src/qml/qmlmixxxcontrollerscreen.cpp
       src/qml/qmlplayermanagerproxy.cpp
       src/qml/qmlplayerproxy.cpp
+      src/qml/qmlmixassistant.cpp
       src/qml/qmlrecordingproxy.cpp
       src/qml/qmlsidebarmodelproxy.cpp
       src/qml/qmllibrarytracklistcolumn.cpp

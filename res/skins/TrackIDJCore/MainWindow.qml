@@ -283,9 +283,9 @@ Rectangle {
         }
     }
 
-    // REDGRID by Muuvin Software: tab on the top bar and the module over the
-    // decks and the library, in the colors of this skin
-    Skin.RedgridModule {
+    // SMART MIX: its key on the top bar and its panel over the library, in
+    // the colors of this skin
+    Skin.SmartMix {
         skinTheme: Theme
         topBar: topBar
         s: topBar.s

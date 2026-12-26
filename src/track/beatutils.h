@@ -1,5 +1,6 @@
 #pragma once
 
+#include <vector>
 #include <QHash>
 #include <QSharedPointer>
 #include <QVector>
@@ -52,11 +53,26 @@ class BeatUtils {
     /// cues of an older analysis. Returns false while the beats or the
     /// waveform are not ready.
     /// Version of the smart cue analysis: the cues of an older one are redone
-    static constexpr int kSmartCueVersion = 8;
+    static constexpr int kSmartCueVersion = 9;
     static bool placeSmartCues(const TrackPointer& pTrack,
             const QString& label,
             bool redoSmartCues,
             SmartStructure* pStructure = nullptr);
+
+    /// The smart cues placed on the start of their kicks, to the sample,
+    /// measured on the audio of the track (the waveform has only a point
+    /// every few milliseconds). measureSmartCues reads the file, so it runs
+    /// in a worker thread; applyExactCues moves the cues, only those still
+    /// where they were measured.
+    struct ExactCue {
+        int hotcue = -1;
+        double from = 0.0;
+        double to = 0.0;
+    };
+    static std::vector<ExactCue> measureSmartCues(const TrackPointer& pTrack);
+    static void applyExactCues(const TrackPointer& pTrack,
+            const std::vector<ExactCue>& cues,
+            const QString& label);
 
     /// Energy level of a track from 1 to 10 (like the energy of Mixed In
     /// Key or Rekordbox), from its waveform: how loud the body of the track

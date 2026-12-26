@@ -20,6 +20,7 @@ class APerformanceHintSession;
 #endif
 
 namespace mixxx {
+class MixAssistant;
 namespace qml {
 
 class QmlApplication : public QObject {
@@ -51,6 +52,7 @@ class QmlApplication : public QObject {
     void updateSpinnyCoverControls();
 
     std::shared_ptr<CoreServices> m_pCoreServices;
+    std::unique_ptr<MixAssistant> m_pMixAssistant;
     std::unique_ptr<::VisualsManager> m_visualsManager;
     std::unique_ptr<GuiTick> m_pGuiTick;
     QTimer m_guiTickTimer;

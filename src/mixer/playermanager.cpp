@@ -758,6 +758,10 @@ void PlayerManager::slotAnalyzeTrack(TrackPointer track) {
     VERIFY_OR_DEBUG_ASSERT(track) {
         return;
     }
+    if (!track->getId().isValid()) {
+        // Not in the library (the Mix Preview): nothing to analyze or save
+        return;
+    }
     if (m_pLibrary) {
         m_pLibrary->saveCuesOnChange(track);
     }

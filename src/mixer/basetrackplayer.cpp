@@ -1,5 +1,6 @@
 #include "mixer/basetrackplayer.h"
 
+#include <QtConcurrentRun>
 #include <QMessageBox>
 #include <QMetaMethod>
 #include <QTimer>
@@ -364,6 +365,29 @@ BaseTrackPlayerImpl::BaseTrackPlayerImpl(
     m_phraseWaitLastBeat = 0.0;
     m_pPhraseAnchor = std::make_unique<ControlObject>(ConfigKey(getGroup(), "phrase_anchor"));
     m_pPhraseAnchor->set(-1.0);
+    connect(mixxx::TrackStructure::instance(),
+            &mixxx::TrackStructure::changed,
+            this,
+            [this](TrackId trackId) {
+                if (m_pLoadedTrack && m_pLoadedTrack->getId() == trackId) {
+                    updatePhraseMarks();
+                }
+            });
+    // Moves the alignment of the phrases one bar back or forward
+    m_pPhraseNudgeBack = std::make_unique<ControlPushButton>(
+            ConfigKey(getGroup(), "phrase_nudge_backward"));
+    connect(m_pPhraseNudgeBack.get(), &ControlObject::valueChanged, this, [this](double v) {
+        if (v > 0) {
+            ControlObject::set(ConfigKey(getGroup(), QStringLiteral("beatjump")), -4.0);
+        }
+    });
+    m_pPhraseNudgeForward = std::make_unique<ControlPushButton>(
+            ConfigKey(getGroup(), "phrase_nudge_forward"));
+    connect(m_pPhraseNudgeForward.get(), &ControlObject::valueChanged, this, [this](double v) {
+        if (v > 0) {
+            ControlObject::set(ConfigKey(getGroup(), QStringLiteral("beatjump")), 4.0);
+        }
+    });
     m_pPhraseBar = std::make_unique<ControlObject>(ConfigKey(getGroup(), "phrase_bar"));
     m_pMixLink = std::make_unique<ControlPushButton>(ConfigKey(getGroup(), "mix_link"));
     m_pMixLink->setButtonMode(mixxx::control::ButtonMode::Toggle);
@@ -624,6 +648,7 @@ void BaseTrackPlayerImpl::disconnectLoadedTrack() {
     m_smartCueBeats.clear();
     m_smartCueGrid.reset();
     m_pPhraseAnchor->set(-1.0);
+    updatePhraseMarks();
     m_pPhraseBar->set(0.0);
     // LINK and FRASE stay on with the next track: only a click turns them off
     m_mixLinkFired = false;
@@ -934,12 +959,31 @@ void BaseTrackPlayerImpl::scheduleSmartCues(TrackPointer pTrack, int attempt) {
             }
             if (redo) {
                 m_pConfig->setValue(versionKey, kSmartCueVersion);
+                // Onto the start of the kicks, measured on the audio in
+                // another thread: the screen and the sound never wait. The
+                // track comes back with the result, so its last reference
+                // is not dropped there.
+                struct Measured {
+                    TrackPointer pTrack;
+                    std::vector<BeatUtils::ExactCue> cues;
+                };
+                QtConcurrent::run([pTrack]() mutable {
+                    auto cues = BeatUtils::measureSmartCues(pTrack);
+                    return std::make_shared<Measured>(
+                            Measured{std::move(pTrack), std::move(cues)});
+                }).then(this, [this](std::shared_ptr<Measured> pMeasured) {
+                    BeatUtils::applyExactCues(pMeasured->pTrack, pMeasured->cues, getGroup());
+                    if (pMeasured->pTrack == m_pLoadedTrack) {
+                        m_smartCueBeats = BeatUtils::smartCueBeats(pMeasured->pTrack);
+                    }
+                });
             }
             // The cues just placed (and the grid pinned on the 1) follow
             // the next corrections of the grid
             m_smartCueGrid = pTrack->getBeats();
             m_smartCueBeats = BeatUtils::smartCueBeats(pTrack);
             m_pPhraseAnchor->set(structure.phraseAnchor);
+            updatePhraseMarks();
         }
     });
 }
@@ -1307,28 +1351,27 @@ void BaseTrackPlayerImpl::slotPhraseSync(double value) {
         updateMixTimer();
         return;
     }
-    const double frame = deckFrame(getGroup());
-    const double position = phrasePosition(BeatUtils::beatNumberAt(pBeats, frame), *start);
-    const double leaderPosition = phrasePosition(
-            BeatUtils::beatNumberAt(pLeaderBeats, deckFrame(leader)), *leaderStart);
-    double shift = leaderPosition - position;
-    if (shift >= kPhraseBeats / 2) {
-        shift -= kPhraseBeats;
-    } else if (shift < -kPhraseBeats / 2) {
-        shift += kPhraseBeats;
-    }
-    // Whole beats: the phase within the beat is the job of sync, which
-    // would pull a fraction back again
-    shift = std::round(shift);
-    if (shift == 0.0) {
-        ControlObject::set(ConfigKey(getGroup(), QStringLiteral("sync_enabled")), 1.0);
-        qInfo() << "Phrase Sync:" << getGroup() << "ja esta na frase de" << leader;
-        return;
-    }
-    seekDeckToFrame(getGroup(), frame + shift * beatLengthAt(pBeats, frame));
+    // The audio engine moves the deck: tempo, beat, bar and section in one
+    // step, exact to the sample
     ControlObject::set(ConfigKey(getGroup(), QStringLiteral("sync_enabled")), 1.0);
-    qInfo() << "Phrase Sync:" << getGroup() << "deslocado" << shift
-            << "batidas para a frase de" << leader;
+    m_pChannel->getEngineBuffer()->requestPhraseMatch(true);
+    qInfo() << "Phrase Sync:" << getGroup() << "secoes alinhadas com" << leader;
+}
+
+void BaseTrackPlayerImpl::updatePhraseMarks() {
+    phrasematch::Marks marks;
+    marks.anchor = m_pPhraseAnchor->get();
+    if (m_pLoadedTrack) {
+        const std::vector<mixxx::StructurePart> parts =
+                mixxx::TrackStructure::instance()->get(m_pLoadedTrack->getId());
+        for (const mixxx::StructurePart& part : parts) {
+            if (marks.count >= phrasematch::Marks::kMaxSections) {
+                break;
+            }
+            marks.frames[marks.count++] = part.startFrame;
+        }
+    }
+    m_pChannel->getEngineBuffer()->setPhraseMarks(marks);
 }
 
 void BaseTrackPlayerImpl::slotPhraseLoop(double value) {
@@ -1392,16 +1435,8 @@ void BaseTrackPlayerImpl::slotMixTick() {
         } else {
             const double leaderBeat = BeatUtils::beatNumberAt(pLeaderBeats, deckFrame(leader));
             if (std::floor(leaderBeat / 4.0) != std::floor(m_phraseWaitLastBeat / 4.0)) {
-                // The 1 of the phrase nearest the cue of this deck, plus
-                // where the leader is in its phrase
-                const double beat = BeatUtils::beatNumberAt(pBeats, frame);
-                double phraseOne = beat - phrasePosition(beat, *start);
-                if (beat - phraseOne > kPhraseBeats / 2) {
-                    phraseOne += kPhraseBeats;
-                }
-                const double target = phraseOne + phrasePosition(leaderBeat, *leaderStart);
-                seekDeckToFrame(getGroup(), frameAtBeatNumber(pBeats, target));
                 ControlObject::set(ConfigKey(getGroup(), QStringLiteral("sync_enabled")), 1.0);
+                m_pChannel->getEngineBuffer()->requestPhraseMatch(true);
                 m_pPlay->set(1.0);
                 m_phraseWaitLeader.clear();
                 qInfo() << "Phrase Sync:" << getGroup() << "entrou na frase de" << leader;

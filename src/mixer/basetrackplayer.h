@@ -172,6 +172,8 @@ class BaseTrackPlayerImpl : public BaseTrackPlayer {
     void slotMixTick();
     void slotMixLink(double value);
     void slotPhraseSync(double value);
+    // Gives the sections of the loaded track to the audio engine
+    void updatePhraseMarks();
     void slotPhraseLoop(double value);
     // Phrase map (Intro, Verse, Build, Drop, Break, Outro of the analysis):
     // jumps to the next or previous part or to the next drop, keeping the
@@ -192,6 +194,8 @@ class BaseTrackPlayerImpl : public BaseTrackPlayer {
     std::unique_ptr<ControlObject> m_pPhraseBar;
     std::unique_ptr<ControlPushButton> m_pMixLink;
     std::unique_ptr<ControlPushButton> m_pPhraseSync;
+    std::unique_ptr<ControlPushButton> m_pPhraseNudgeBack;
+    std::unique_ptr<ControlPushButton> m_pPhraseNudgeForward;
     std::unique_ptr<ControlPushButton> m_pPhraseLock;
     std::unique_ptr<ControlPushButton> m_pPhraseLoop;
     QTimer m_mixTimer;

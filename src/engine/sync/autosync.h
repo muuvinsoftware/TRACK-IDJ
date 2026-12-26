@@ -9,13 +9,8 @@
 namespace mixxx {
 namespace autosync {
 
-/// Largest tempo change sync makes to fit a track: at most 8 % faster or
-/// slower in the same tempo (like a pitch range of 8 %); in a ratio (3:2,
-/// 2:3, 4:3, 3:4, 1:2, 2:1) the track can also be slowed down to 15 %, never
-/// made faster than 8 % (a slower track is not pushed up to the faster one).
-/// Farther than that no ratio fits: the track keeps its own tempo
+/// Up to 8 % apart, two tracks simply play at the same tempo
 constexpr double kSyncMaxChange = 0.08;
-constexpr double kSyncMaxSlowDownInRatio = 0.15;
 /// Tempo change from which sync turns keylock on by itself, so the track
 /// keeps its key however far its tempo goes (90 -> 127 BPM). Any tempo
 /// change counts, even a small one: in every sync mode the track keeps its
@@ -27,34 +22,40 @@ constexpr double kAutoKeylockChange = 0.0;
 inline constexpr const char* kSyncByAppKey = "sync_by_app";
 
 /// Factor sync applies to the other deck's tempo to follow it (beats of
-/// this track per beat of the other):
-/// - 1 when both tempos are within 8 % (normal sync, like Traktor);
-/// - 0.5 or 2 (same tempo detected at half or double, 64 against 128),
-///   2/3 or 3/2 (3 beats against 2: 90 against 128 plays at 85.3) or 3/4 or
-///   4/3 when that ratio fits (at most 8 % faster or 15 % slower);
-/// - 0 when no ratio fits (115 against 128): the track keeps its own tempo
-///   and only starts on the beat
+/// this track per beat of the other). Every track fits every other one, of
+/// any style: keylock keeps its key and the factor is the one that changes
+/// the speed of the track the least:
+/// - 1 when both tempos are within 8 % (normal sync, like Traktor), or
+///   when it is still the most natural fit (115 against 128);
+/// - 0.5 or 2 (64 against 128, 87 against 174);
+/// - 2/3, 3/2 (3 beats against 2: 90 against 128 plays at 85.3), 3/4 or 4/3.
+/// A faster track is heard sooner than a slower one, and beats that all fall
+/// together sound better than 3 against 4: both count in the choice.
 inline double followFactor(double ownBpm, double leaderBpm) {
-    if (ownBpm <= 0 || leaderBpm <= 0) {
+    if (ownBpm <= 0 || leaderBpm <= 0 ||
+            std::abs(std::log(leaderBpm / ownBpm)) <= std::log1p(kSyncMaxChange)) {
         return 1.0;
     }
-    const double maxChange = std::log1p(kSyncMaxChange);
-    if (std::abs(std::log(leaderBpm / ownBpm)) <= maxChange) {
-        return 1.0;
-    }
-    const double maxSlowDown = -std::log1p(-kSyncMaxSlowDownInRatio);
-    constexpr double kRatios[] = {0.5, 2.0, 2.0 / 3.0, 1.5, 3.0 / 4.0, 4.0 / 3.0};
-    double best = 0.0;
-    double bestChange = 1e9;
-    for (const double ratio : kRatios) {
-        // Above 0: the track would play faster, below 0: slower
-        const double change = std::log(leaderBpm * ratio / ownBpm);
-        if (change > maxChange || -change > maxSlowDown) {
-            continue;
-        }
-        if (std::abs(change) < bestChange) {
-            bestChange = std::abs(change);
-            best = ratio;
+    constexpr double kFasterCost = 1.5;
+    struct Ratio {
+        double factor;
+        double cost;
+    };
+    constexpr Ratio kRatios[] = {{1.0, 0.0},
+            {0.5, 0.02},
+            {2.0, 0.02},
+            {2.0 / 3.0, 0.06},
+            {1.5, 0.06},
+            {3.0 / 4.0, 0.10},
+            {4.0 / 3.0, 0.10}};
+    double best = 1.0;
+    double bestCost = 1e9;
+    for (const Ratio& ratio : kRatios) {
+        const double change = std::log(leaderBpm * ratio.factor / ownBpm);
+        const double cost = (change > 0 ? change * kFasterCost : -change) + ratio.cost;
+        if (cost < bestCost) {
+            bestCost = cost;
+            best = ratio.factor;
         }
     }
     return best;

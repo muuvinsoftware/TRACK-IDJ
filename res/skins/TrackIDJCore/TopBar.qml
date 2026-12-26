@@ -782,10 +782,10 @@ Rectangle {
             }
         }
     }
-    // Marcador sem largura depois da grade: a aba REDGRID
-    // (res/qml/RedgridModule.qml) procura o texto "FULL LIST" e se encaixa
-    // logo depois dele. A posicao e fixa (soma das teclas da esquerda) porque
-    // a aba se posiciona antes de a fileira medir as teclas.
+
+    // Marcador sem largura depois da grade: a tecla SMART MIX
+    // (res/qml/SmartMix.qml) procura o texto "FULL LIST" e se encaixa logo
+    // depois dele. Posicao fixa: a soma das teclas da esquerda.
     Item {
         readonly property string text: "FULL LIST"
 

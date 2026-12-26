@@ -75,6 +75,7 @@ class DlgPrefDeck : public DlgPreferencePage, public Ui::DlgPrefDeckDlg  {
     QRadioButton* m_pRadioSyncEngineSmart = nullptr;
     QRadioButton* m_pRadioSyncEngineBpm = nullptr;
     QRadioButton* m_pRadioSyncEngineBeat = nullptr;
+    QRadioButton* m_pRadioSyncEnginePhrase = nullptr;
 
     // Because the CueDefault list is out of order, we have to set the combo
     // box using the user data, not the index.  Returns the index of the item

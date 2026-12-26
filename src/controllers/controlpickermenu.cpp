@@ -1336,6 +1336,14 @@ ControlPickerMenu::ControlPickerMenu(QWidget* pParent)
                 tr("Phrase Sync"),
                 tr("Puts the deck on the phrase of the deck playing"),
                 pPhraseMenu);
+        addDeckControl(QStringLiteral("phrase_nudge_backward"),
+                tr("Phrase Nudge Backward"),
+                tr("Moves the alignment of the phrases one bar back"),
+                pPhraseMenu);
+        addDeckControl(QStringLiteral("phrase_nudge_forward"),
+                tr("Phrase Nudge Forward"),
+                tr("Moves the alignment of the phrases one bar forward"),
+                pPhraseMenu);
         addDeckControl(QStringLiteral("phrase_loop"),
                 tr("Phrase Loop"),
                 tr("Loops the 8 bars of the phrase playing"),

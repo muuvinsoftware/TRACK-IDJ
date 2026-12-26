@@ -382,6 +382,9 @@ void AnalyzerThread::placeMagicCues(const TrackPointer& pTrack) const {
         return;
     }
     if (BeatUtils::placeSmartCues(pTrack, QStringLiteral("Magic Cues"), redo)) {
+        BeatUtils::applyExactCues(pTrack,
+                BeatUtils::measureSmartCues(pTrack),
+                QStringLiteral("Magic Cues"));
         m_pConfig->setValue(versionKey, BeatUtils::kSmartCueVersion);
     }
 }

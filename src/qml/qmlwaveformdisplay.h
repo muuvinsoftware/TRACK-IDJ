@@ -168,6 +168,9 @@ class QmlWaveformDisplay : public QQuickItem, VSyncTimeProvider, public Waveform
     /// called on the scene graph thread while the GUI thread is blocked.
     void applyRequestedTrack();
     void requestUpdateAtFrameRate();
+    /// Whether the waveform moved, was zoomed or got another track lately.
+    /// A still one does not have to be drawn at every refresh of the screen
+    bool isMoving();
 
     // Properties
     QPointer<QmlPlayerProxy> m_pPlayer;
@@ -176,6 +179,12 @@ class QmlWaveformDisplay : public QQuickItem, VSyncTimeProvider, public Waveform
     PerformanceTimer m_timer;
     QElapsedTimer m_frameRequestTimer;
     QTimer m_frameRateTimer;
+    // What was seen by isMoving()
+    QElapsedTimer m_movedTimer;
+    QElapsedTimer m_stillFrameTimer;
+    double m_seenPosition{-1.0};
+    double m_seenZoom{0.0};
+    const void* m_pSeenTrack{nullptr};
     QmlTrackProxy* m_pTrack;
     QSharedPointer<VisualPlayPosition> m_visualPlayPosition;
     // The track of the GUI thread. The renderers (marks, sections) live on the

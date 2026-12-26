@@ -679,6 +679,11 @@ void SyncControl::slotSyncEnabledChangeRequest(double enabled) {
         return;
     }
     m_pChannel->getEngineBuffer()->requestEnableSync(bEnabled);
+    if (bEnabled && isPlaying() &&
+            BpmControl::syncEngine() == BpmControl::SyncEngine::PhraseSync) {
+        // Lines up the sections as well, once sync is on
+        m_pChannel->getEngineBuffer()->requestPhraseMatch(false);
+    }
 }
 
 void SyncControl::setLocalBpm(mixxx::Bpm localBpm) {

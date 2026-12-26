@@ -192,6 +192,10 @@ class HotcueControl : public QObject {
 class CueControl : public EngineControl {
     Q_OBJECT
   public:
+    /// A cue is played only while its button is held
+    bool isPreviewing() const {
+        return m_currentlyPreviewingIndex != Cue::kNoHotCue;
+    }
     CueControl(const QString& group,
             UserSettingsPointer pConfig);
     ~CueControl() override;

@@ -18309,4 +18309,202 @@ Please select an input device in the sound hardware preferences first.</source>
         <translation type="unfinished"/>
     </message>
 </context>
+<context>
+    <name>SmartMix</name>
+    <message>
+        <source>LOOP: EXIT</source>
+        <translation>LOOP: SAIR</translation>
+    </message>
+    <message>
+        <source>VOCAL CLASH</source>
+        <translation>VOCAIS JUNTOS</translation>
+    </message>
+    <message>
+        <source>VOCALS SOON</source>
+        <translation>VOCAL VINDO</translation>
+    </message>
+    <message>
+        <source>MIX IN %1</source>
+        <translation>MIX EM %1</translation>
+    </message>
+    <message>
+        <source>NEXT</source>
+        <translation>PRÓXIMA</translation>
+    </message>
+    <message>
+        <source>ENERGY</source>
+        <translation>ENERGIA</translation>
+    </message>
+    <message>
+        <source>REPORT</source>
+        <translation>RELATÓRIO</translation>
+    </message>
+    <message>
+        <source>OFF</source>
+        <translation>DESLIGADO</translation>
+    </message>
+    <message>
+        <source>WARN</source>
+        <translation>AVISAR</translation>
+    </message>
+    <message>
+        <source>AUTO</source>
+        <translation>AUTO</translation>
+    </message>
+    <message>
+        <source>Lowering a vocal</source>
+        <translation>Baixando um vocal</translation>
+    </message>
+    <message>
+        <source>Vocals ready: %1 of %2</source>
+        <translation>Vocais prontos: %1 de %2</translation>
+    </message>
+    <message>
+        <source>PREPARING...</source>
+        <translation>PREPARANDO...</translation>
+    </message>
+    <message>
+        <source>STOP PREVIEW</source>
+        <translation>PARAR PRÉVIA</translation>
+    </message>
+    <message>
+        <source>PREVIEW SELECTED TRACK</source>
+        <translation>OUVIR VIRADA NO FONE</translation>
+    </message>
+    <message>
+        <source>♥ MIX SAVED</source>
+        <translation>♥ VIRADA SALVA</translation>
+    </message>
+    <message>
+        <source>♥ SAVE LAST MIX</source>
+        <translation>♥ SALVAR ÚLTIMA VIRADA</translation>
+    </message>
+    <message>
+        <source>Play an analyzed track to see what to play next</source>
+        <translation>Toque uma música analisada para ver o que tocar depois</translation>
+    </message>
+    <message>
+        <source>Your mix memory</source>
+        <translation>Viradas que você salvou</translation>
+    </message>
+    <message>
+        <source>Energy up</source>
+        <translation>Subir a energia</translation>
+    </message>
+    <message>
+        <source>Hold the energy</source>
+        <translation>Segurar a energia</translation>
+    </message>
+    <message>
+        <source>Let it breathe</source>
+        <translation>Dar uma respirada</translation>
+    </message>
+    <message>
+        <source>PREVIEW</source>
+        <translation>OUVIR</translation>
+    </message>
+    <message>
+        <source>LOAD</source>
+        <translation>CARREGAR</translation>
+    </message>
+    <message>
+        <source>The energy of your set appears here as you play</source>
+        <translation>A energia do seu set aparece aqui enquanto você toca</translation>
+    </message>
+    <message>
+        <source>%1 tracks, %2 minutes, %3 mixes</source>
+        <translation>%1 músicas, %2 minutos, %3 viradas</translation>
+    </message>
+    <message>
+        <source>OPEN FULL REPORT</source>
+        <translation>ABRIR RELATÓRIO</translation>
+    </message>
+    <message>
+        <source>NEW SET</source>
+        <translation>NOVO SET</translation>
+    </message>
+    <message>
+        <source>Best mixes</source>
+        <translation>Melhores viradas</translation>
+    </message>
+    <message>
+        <source>No mixes yet</source>
+        <translation>Nenhuma virada ainda</translation>
+    </message>
+    <message>
+        <source>Where the beat slipped</source>
+        <translation>Onde a batida escapou</translation>
+    </message>
+    <message>
+        <source>Nowhere: all mixes on the beat</source>
+        <translation>Em nenhum lugar: todas as viradas na batida</translation>
+    </message>
+</context>
+<context>
+    <name>mixxx::MixAssistant</name>
+    <message>
+        <source>No mix yet: mix two tracks first</source>
+        <translation>Nenhuma virada ainda: mixe duas músicas primeiro</translation>
+    </message>
+    <message>
+        <source>Mix saved in your memory</source>
+        <translation>Virada salva na sua memória</translation>
+    </message>
+    <message>
+        <source>Play a track first</source>
+        <translation>Toque uma música primeiro</translation>
+    </message>
+    <message>
+        <source>Choose the next track in the library</source>
+        <translation>Escolha a próxima música na biblioteca</translation>
+    </message>
+    <message>
+        <source>This track was not analyzed yet: load it into a deck first</source>
+        <translation>Esta música ainda não foi analisada: carregue num deck primeiro</translation>
+    </message>
+    <message>
+        <source>The preview could not be made</source>
+        <translation>Não foi possível fazer a prévia</translation>
+    </message>
+    <message>
+        <source>Both decks are playing</source>
+        <translation>Os dois decks estão tocando</translation>
+    </message>
+    <message>
+        <source>No tracks played yet</source>
+        <translation>Nenhuma música tocada ainda</translation>
+    </message>
+    <message>
+        <source>The report could not be saved</source>
+        <translation>Não foi possível salvar o relatório</translation>
+    </message>
+    <message>
+        <source>Tracks</source>
+        <translation>Músicas</translation>
+    </message>
+    <message>
+        <source>Energy %1</source>
+        <translation>Energia %1</translation>
+    </message>
+    <message>
+        <source>%1 bars</source>
+        <translation>%1 compassos</translation>
+    </message>
+    <message>
+        <source>%1 tracks, %2 minutes, %3 mixes</source>
+        <translation>%1 músicas, %2 minutos, %3 viradas</translation>
+    </message>
+    <message>
+        <source>Best mixes</source>
+        <translation>Melhores viradas</translation>
+    </message>
+    <message>
+        <source>Where the beat slipped</source>
+        <translation>Onde a batida escapou</translation>
+    </message>
+    <message>
+        <source>Nowhere: all mixes on the beat</source>
+        <translation>Em nenhum lugar: todas as viradas na batida</translation>
+    </message>
+</context>
 </TS>

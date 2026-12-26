@@ -43,6 +43,18 @@ void EngineSync::requestSyncMode(Syncable* pSyncable, SyncMode mode) {
     // the pSyncable's new mode (it may not be the one they requested),
     // and activating the appropriate modes in it as well as possibly other
     // decks that need to change as a result.
+    if (mode == SyncMode::Follower && pSyncable != m_pInternalClock &&
+            !pSyncable->isSynchronized() && !syncDeckExists()) {
+        // SYNC on a deck while the other one plays without sync: the one
+        // playing becomes the tempo master and keeps its tempo. Without a
+        // master the tempo was only copied once and both slowly drifted apart.
+        Syncable* pTarget = pickNonSyncSyncTarget(pSyncable->getChannel());
+        if (pTarget && pTarget != pSyncable && pTarget->isPlaying() &&
+                pTarget->getBaseBpm().isValid()) {
+            activateLeader(pTarget, SyncMode::LeaderSoft);
+            reinitLeaderParams(pTarget);
+        }
+    }
     Syncable* oldLeader = m_pLeaderSyncable;
     switch (mode) {
     case SyncMode::LeaderExplicit: {

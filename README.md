@@ -32,7 +32,7 @@
 >
 > - 🐞 **Bugs**: anything that crashes, freezes, sounds wrong or does not work as expected.
 > - 🎮 **Controllers**: whether your controller was detected and works, and what is missing.
-> - 💡 **Ideas**: features you would like to see, in TRACK IDJ, REDGRID or the skins.
+> - 💡 **Ideas**: features you would like to see, in TRACK IDJ or the skins.
 > - 🎨 **Skins and usability**: what is easy, what is confusing, what could look better.
 >
 > 👉 Open an **[issue](../../issues)** or write to **[muuvinsoftware@gmail.com](mailto:muuvinsoftware@gmail.com)**. ⭐ If you like TRACK IDJ, a star on this repository really helps.
@@ -82,35 +82,18 @@ The numbers are explained, element by element, in the [User Guide](manuals/TRACK
 
 ---
 
-## 🔴 REDGRID: the preparation module
+## 🧠 SMART MIX: help that listens to your set
 
-**REDGRID** is the preparation workspace of TRACK IDJ: the place to get your tracks ready before the gig, **similar to the _Preparation_ view of rekordbox**. Click the red **REDGRID** tab on the top bar and it opens inside the window, in the colors of your skin. Click it again to go back to the decks.
+Press **SMART MIX** on the top bar and the panel opens over the library, in the colors of your skin.
 
-Everything you adjust in REDGRID (beat grids, cues, loops, key, grid lock, playlists) goes straight into the TRACK IDJ library, even for a track already loaded on a deck.
+![SMART MIX panel](images/smart_mix.png)
 
-![REDGRID inside TRACK IDJ](images/redgrid_full.png)
-
-### ⚡ Automatic analysis, 10 tracks at a time
-
-Pick a music folder and a BPM range, choose the **flexible grid** mode (Off, Automatic or Always) and press **START**. REDGRID analyzes **up to 10 tracks at the same time** and finds the **beat grid** (fixed or flexible), the **BPM** and the **key** of each one, with a **confidence score** and the **accuracy in milliseconds**. Tracks that need a look are listed under **Review**. It also places **automatic cues and loops** at the sections of the music (intro, break, drop, outro). Your own cues and keys are never replaced.
-
-![Analysis lanes](images/redgrid_lanes.png)
-
-### 🎚️ Waveform and grid editor
-
-- RGB waveform with zoom from **x2 to x256**, a player and a **metronome** to check the grid by ear.
-- Grid tools: move the grid, BPM − / +, **Align**, **1 here** (downbeat at this point), ÷2 / ×2, add or remove **flexible grid markers**, **lock** the grid and **Snap**.
-- **CUE 1 to CUE 8** to place hot cues by hand.
-
-![Waveform editor](images/redgrid_editor.png)
-
-### 🏷️ Tags and library health
-
-- **Tag editor**: title, artist, remixer, album, label, genre, year, key, rating, comment and cover art.
-- **Collection check**: finds missing files, duplicates and tracks without a grid, and builds playlists by BPM and by key.
-- Your music files always stay where they are. REDGRID never moves or deletes them, and grids edited in REDGRID are never overwritten by the automatic analysis.
-
-> 🔄 **REDGRID is under constant development.** New tools and improvements arrive with every TRACK IDJ update.
+- 🎧 **Mix Preview**: pick the next track and hear in your headphones how the transition will sound, before you play it. The decks and the audience hear nothing.
+- ❤️ **Mix Memory**: save a transition you liked with one click. When that track plays again, TRACK IDJ suggests the same mix and brings the next track to the same point.
+- 🎙️ **Vocal Guard**: warns when two vocals are about to sing over each other. In **AUTO** it lowers the vocal of the track coming in and brings it back afterwards. It needs the [stems](#-stems-how-they-work) of both tracks.
+- 📈 **Energy Path**: draws the energy of your set and suggests tracks to go up, hold or let it breathe, matching in tempo and key.
+- 🛟 **Save My Mix**: when a track is ending and nothing else is playing, it holds the last 4 bars in a clean loop, on the beat, until you are ready.
+- 📋 **Set Report**: the tracks with their times, your best mixes and where the beat slipped, saved as a page you can open and share.
 
 ---
 
@@ -136,18 +119,19 @@ Stems are the separate parts of a track. TRACK IDJ splits every track into four:
 ## ✨ Features
 
 ### 🎚️ Decks and sync
-- Two decks with **key lock** (high quality time-stretch), key shift and **sync key**, slip, reverse, brake, vinyl mode and repeat.
-- **Three sync engines**: **Beat Sync** (tempo and phase), **BPM Sync** (tempo only) and **Smart Sync**.
+- Two decks with key shift and **sync key**, slip, reverse, brake, vinyl mode and repeat.
+- **Master Tempo** (key lock) for mixing different styles: the track keeps its original key, and sync picks the relation that changes its speed the least (1:1, half or double time, 3:2, 4:3).
+- **Four sync engines**: **BPM Sync** (tempo only), **Beat Sync** (tempo and phase), **Phrase Sync** and **Smart Sync**.
+- **Phrase Sync** also lines up the sections (Intro, Verse, Build, Drop, Break, Outro), so both tracks reach their next section together.
 - **Your phase is kept**: with sync on, nudge with the edge of the jog wheel or move the tempo fader, and TRACK IDJ keeps the position you set, in Beat Sync and BPM Sync.
 
-### 📐 Beat grid and REDGRID
+### 📐 Beat grid
 - Automatic analysis of BPM, key (Camelot) and beat grid, with a **flexible beat grid** for tracks with a variable tempo.
 - Beat grid row on every deck: move, BPM −/+, SET, MATCH, ½, ×2, TAP and LOCK. The grid is drawn in white in every skin, easy to see.
-- **REDGRID**: the preparation module, similar to rekordbox Preparation (see [REDGRID](#-redgrid-the-preparation-module)).
 
 ### 🎯 Cues
 - **8 hot cues** per track, each with its own color.
-- **Intelligent cues**: up to 8 colored hot cues placed automatically at the sections of the music (intro, build-ups, drops, breaks, outro), only on tracks that have no cues yet.
+- **Intelligent cues**: up to 8 colored hot cues placed automatically at the sections of the music (intro, build-ups, drops, breaks, outro), only on tracks that have no cues yet. They are placed on the start of the kick, measured on the audio itself.
 - **Smart Cue**: the hot cue you play becomes the main CUE point.
 
 ### 🥁 Pads, loops and stems

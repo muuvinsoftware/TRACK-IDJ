@@ -36,6 +36,7 @@
 #include "qml/qmlconfigproxy.h"
 #include "qml/qmlcoreservices.h"
 #include "qml/qmldlgpreferencesproxy.h"
+#include "qml/qmlmixassistant.h"
 #include "qml/qmlrecordingproxy.h"
 #include "soundio/soundmanager.h"
 #include "util/versionstore.h"
@@ -390,6 +391,13 @@ QmlApplication::QmlApplication(
     QmlDlgPreferencesProxy::s_pInstance =
             std::make_unique<QmlDlgPreferencesProxy>(pDlgPreferences, this);
     QmlRecordingProxy::s_pRecordingManager = m_pCoreServices->getRecordingManager();
+    // SMART MIX: one for the whole session, whatever the skin
+    m_pMixAssistant = std::make_unique<MixAssistant>(m_pCoreServices->getSettings(),
+            m_pCoreServices->getPlayerManager(),
+            m_pCoreServices->getTrackCollectionManager(),
+            m_pCoreServices->getLibrary(),
+            m_pCoreServices->getRecordingManager());
+    QmlMixAssistant::s_pAssistant = m_pMixAssistant.get();
     QmlApplicationProxy::registerReloadCallback([this]() {
         QTimer::singleShot(0, this, [this]() {
             loadQml(m_mainFilePath);
@@ -570,6 +578,7 @@ QmlApplication::~QmlApplication() {
     // factory while the engine is tearing down its object tree.
     m_pAppEngine.reset();
     // Delete all the QML singletons in order to prevent leak detection in CoreService
+    m_pMixAssistant.reset();
     QmlRecordingProxy::s_pRecordingManager.reset();
     QmlDlgPreferencesProxy::s_pInstance.reset();
     if (m_ownsWaveformWidgetFactory) {

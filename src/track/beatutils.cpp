@@ -8,12 +8,16 @@
 #include <utility>
 #include <vector>
 
+#include "sources/audiosourcestereoproxy.h"
+#include "sources/soundsourceproxy.h"
 #include "track/beats.h"
 #include "track/cue.h"
+#include "track/kickonset.h"
 #include "track/track.h"
 #include "track/tracksense.h"
 #include "track/trackstructure.h"
 #include "util/math.h"
+#include "util/samplebuffer.h"
 #include "util/color/predefinedcolorpalettes.h"
 #include "waveform/waveform.h"
 
@@ -1714,6 +1718,145 @@ bool BeatUtils::placeSmartCues(const TrackPointer& pTrack,
                                                   : QStringLiteral("nenhuma"),
                                          summary.join(QStringLiteral(", ")));
     return true;
+}
+
+// static
+std::vector<BeatUtils::ExactCue> BeatUtils::measureSmartCues(const TrackPointer& pTrack) {
+    std::vector<ExactCue> cues;
+    const mixxx::BeatsPointer pBeats = pTrack->getBeats();
+    if (!pBeats) {
+        return cues;
+    }
+    for (const CuePointer& pCue : pTrack->getCuePoints()) {
+        if (isSmartCue(pCue) && pCue->getPosition().isValid()) {
+            const double position = pCue->getPosition().value();
+            cues.push_back({pCue->getHotCue(), position, position});
+        }
+    }
+    if (cues.empty()) {
+        return cues;
+    }
+    std::sort(cues.begin(), cues.end(), [](const ExactCue& a, const ExactCue& b) {
+        return a.from < b.from;
+    });
+    constexpr SINT kChunkFrames = 8192;
+    mixxx::AudioSource::OpenParams params;
+    params.setChannelCount(mixxx::audio::ChannelCount::stereo());
+    mixxx::AudioSourcePointer pAudioSource = SoundSourceProxy(pTrack).openAudioSource(params);
+    if (pAudioSource && pAudioSource->getSignalInfo().getChannelCount() != 2) {
+        pAudioSource = mixxx::AudioSourceStereoProxy::create(pAudioSource, kChunkFrames);
+    }
+    if (!pAudioSource) {
+        return {};
+    }
+    const double sampleRate = pAudioSource->getSignalInfo().getSampleRate().toDouble();
+    const double trackRate = pTrack->getSampleRate().toDouble();
+    if (sampleRate <= 0 || std::abs(sampleRate - trackRate) > 0.5) {
+        return {};
+    }
+    mixxx::SampleBuffer buffer(kChunkFrames * 2);
+    const auto readMono = [&](SINT start, SINT count) {
+        std::vector<float> mono;
+        mixxx::IndexRange remaining = mixxx::IndexRange::forward(start, count);
+        if (intersect(remaining, pAudioSource->frameIndexRange()).length() != count) {
+            return mono;
+        }
+        mono.reserve(static_cast<std::size_t>(count));
+        while (!remaining.empty()) {
+            const auto chunk = remaining.splitAndShrinkFront(
+                    std::min(kChunkFrames, remaining.length()));
+            const auto frames = pAudioSource->readSampleFrames(mixxx::WritableSampleFrames(
+                    chunk, mixxx::SampleBuffer::WritableSlice(buffer)));
+            if (frames.frameIndexRange() != chunk) {
+                return std::vector<float>();
+            }
+            for (SINT i = 0; i < chunk.length(); ++i) {
+                mono.push_back(0.5f *
+                        (frames.readableData()[2 * i] + frames.readableData()[2 * i + 1]));
+            }
+        }
+        return mono;
+    };
+    // How far the kick of a beat starts from the grid line, in frames
+    const double margin = 0.1 * sampleRate;
+    const double reach = 0.03 * sampleRate;
+    const auto kickOffset = [&](double beatFrame) -> std::optional<double> {
+        const SINT start = static_cast<SINT>(std::floor(beatFrame - margin));
+        const std::vector<float> mono = readMono(start, static_cast<SINT>(2 * margin) + 1);
+        const auto kick = kickonset::find(mono, beatFrame - start, reach, sampleRate);
+        return kick ? std::optional<double>(start + *kick - beatFrame) : std::nullopt;
+    };
+    const double agree = 0.004 * sampleRate;
+    std::vector<double> all;
+    std::vector<bool> exact(cues.size(), false);
+    for (std::size_t i = 0; i < cues.size(); ++i) {
+        const auto own = kickOffset(cues[i].from);
+        // The kicks of the 3 beats after it: a hit that is not a kick (a
+        // tom, a loud bass note) does not agree with them
+        std::vector<double> next;
+        auto beat = pBeats->iteratorFrom(mixxx::audio::FramePos(cues[i].from + reach));
+        for (int count = 0; count < 3; ++count, ++beat) {
+            if (const auto offset = kickOffset(beat->value())) {
+                next.push_back(*offset);
+            }
+        }
+        if (next.size() < 2) {
+            continue;
+        }
+        std::sort(next.begin(), next.end());
+        const double median = next[next.size() / 2];
+        if (next.back() - next.front() > 2 * agree && next.size() < 3) {
+            continue;
+        }
+        all.push_back(median);
+        if (own) {
+            cues[i].to = cues[i].from + (std::abs(*own - median) <= agree ? *own : median);
+            exact[i] = true;
+        }
+    }
+    // A cue without drums (a break, a melody): on the same line as the
+    // kicks of the track, when they agree on where it is
+    if (all.size() >= 3) {
+        std::sort(all.begin(), all.end());
+        const double low = all[all.size() / 4];
+        const double high = all[all.size() * 3 / 4];
+        if (high - low <= agree) {
+            for (std::size_t i = 0; i < cues.size(); ++i) {
+                if (!exact[i]) {
+                    cues[i].to = cues[i].from + all[all.size() / 2];
+                }
+            }
+        }
+    }
+    for (ExactCue& cue : cues) {
+        cue.to = std::max(0.0, std::round(cue.to));
+    }
+    return cues;
+}
+
+// static
+void BeatUtils::applyExactCues(const TrackPointer& pTrack,
+        const std::vector<ExactCue>& cues,
+        const QString& label) {
+    const double sampleRate = pTrack->getSampleRate().toDouble();
+    QStringList moved;
+    for (const ExactCue& cue : cues) {
+        const CuePointer pCue = pTrack->findHotcueByIndex(cue.hotcue);
+        if (!pCue || !isSmartCue(pCue) || !pCue->getPosition().isValid() ||
+                std::abs(pCue->getPosition().value() - cue.from) > 0.5) {
+            continue;
+        }
+        if (cue.to != cue.from) {
+            pCue->setStartPosition(mixxx::audio::FramePos(cue.to));
+        }
+        moved << QStringLiteral("%1 %2 ms")
+                         .arg(pCue->getLabel(),
+                                 QString::number((cue.to - cue.from) * 1000.0 / sampleRate, 'f', 2));
+    }
+    if (!moved.isEmpty()) {
+        qInfo().noquote() << QStringLiteral("Cues no inicio do kick em %1: %2")
+                                     .arg(label, moved.join(QStringLiteral(", ")));
+    }
 }
 
 // static

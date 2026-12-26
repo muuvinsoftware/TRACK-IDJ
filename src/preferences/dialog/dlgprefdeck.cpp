@@ -496,17 +496,26 @@ void DlgPrefDeck::setupSyncEngineOptions() {
             "Locks the tempo and the beats (phase) to the other deck all the "
             "time. A nudge, bend or scratch is only temporary: on release the "
             "beats snap back onto the other deck's beats."));
+    m_pRadioSyncEnginePhrase = new QRadioButton(tr("Phrase Sync"), this);
+    m_pRadioSyncEnginePhrase->setToolTip(tr(
+            "Beat Sync plus the phrases: when SYNC or play is pressed, the "
+            "section of the track (Intro, Verse, Build, Drop, Break, Outro) is "
+            "lined up with the one on the other deck, so both tracks reach "
+            "their next section together. Hot cues are played as they are."));
     auto* pGroup = new QButtonGroup(this);
     pGroup->addButton(m_pRadioSyncEngineSmart);
     pGroup->addButton(m_pRadioSyncEngineBpm);
     pGroup->addButton(m_pRadioSyncEngineBeat);
+    pGroup->addButton(m_pRadioSyncEnginePhrase);
     auto* pRow = new QHBoxLayout();
     pRow->addWidget(m_pRadioSyncEngineSmart);
     pRow->addWidget(m_pRadioSyncEngineBpm);
     pRow->addWidget(m_pRadioSyncEngineBeat);
+    pRow->addWidget(m_pRadioSyncEnginePhrase);
     pRow->addStretch(1);
     auto* pHint = new QLabel(tr("Smart: original engine.  BPM: tempo only.  "
-                                "Beat: tempo + beats, always locked."),
+                                "Beat: tempo + beats, always locked.  "
+                                "Phrase: beats + sections."),
             this);
     pHint->setEnabled(false);
     pGrid->addWidget(pLabel, syncRow + 1, 0);
@@ -515,13 +524,16 @@ void DlgPrefDeck::setupSyncEngineOptions() {
 }
 
 void DlgPrefDeck::showSyncEngine(BpmControl::SyncEngine engine) {
-    if (!m_pRadioSyncEngineSmart || !m_pRadioSyncEngineBpm || !m_pRadioSyncEngineBeat) {
+    if (!m_pRadioSyncEngineSmart || !m_pRadioSyncEngineBpm || !m_pRadioSyncEngineBeat ||
+            !m_pRadioSyncEnginePhrase) {
         return;
     }
     m_pRadioSyncEngineBpm->setChecked(engine == BpmControl::SyncEngine::TempoSync);
     m_pRadioSyncEngineBeat->setChecked(engine == BpmControl::SyncEngine::BeatSync);
     m_pRadioSyncEngineSmart->setChecked(engine != BpmControl::SyncEngine::TempoSync &&
-            engine != BpmControl::SyncEngine::BeatSync);
+            engine != BpmControl::SyncEngine::BeatSync &&
+            engine != BpmControl::SyncEngine::PhraseSync);
+    m_pRadioSyncEnginePhrase->setChecked(engine == BpmControl::SyncEngine::PhraseSync);
 }
 
 void DlgPrefDeck::slotUpdate() {
@@ -832,12 +844,14 @@ void DlgPrefDeck::slotApply() {
     m_pConfig->setValue(ConfigKey(kControlsGroup, QStringLiteral("SpeedAutoReset")),
             configSPAutoReset);
 
-    if (m_pRadioSyncEngineBeat && m_pRadioSyncEngineBpm) {
+    if (m_pRadioSyncEngineBeat && m_pRadioSyncEngineBpm && m_pRadioSyncEnginePhrase) {
         const auto engine = m_pRadioSyncEngineBpm->isChecked()
                 ? BpmControl::SyncEngine::TempoSync
                 : (m_pRadioSyncEngineBeat->isChecked()
                                   ? BpmControl::SyncEngine::BeatSync
-                                  : BpmControl::SyncEngine::SmartSync);
+                                  : (m_pRadioSyncEnginePhrase->isChecked()
+                                                    ? BpmControl::SyncEngine::PhraseSync
+                                                    : BpmControl::SyncEngine::SmartSync));
         m_pConfig->setValue(ConfigKey(kBpmConfigGroup, QStringLiteral("sync_engine")),
                 static_cast<int>(engine));
         // Takes effect at once on all decks

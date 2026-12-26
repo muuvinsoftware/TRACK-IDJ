@@ -9,6 +9,7 @@
 #include "control/controlpushbutton.h"
 #include "engine/effects/groupfeaturestate.h"
 #include "engine/enginebuffer.h"
+#include "engine/sync/autosync.h"
 #include "engine/sync/enginesync.h"
 #include "moc_bpmcontrol.cpp"
 #include "track/beatutils.h"
@@ -754,7 +755,7 @@ std::atomic<int> BpmControl::s_syncEngine{static_cast<int>(BpmControl::kDefaultS
 void BpmControl::setSyncEngine(SyncEngine engine) {
     int value = static_cast<int>(engine);
     if (value < static_cast<int>(SyncEngine::TempoSync) ||
-            value > static_cast<int>(SyncEngine::SmartSync)) {
+            value > static_cast<int>(SyncEngine::PhraseSync)) {
         value = static_cast<int>(kDefaultSyncEngine);
     }
     s_syncEngine.store(value, std::memory_order_relaxed);
@@ -1385,6 +1386,62 @@ mixxx::audio::FramePos BpmControl::getBeatMatchPosition(
     // Note: Syncing to before the loop beginning is allowed, because
     // loops are catching
     return newPlayPosition;
+}
+
+mixxx::audio::FramePos BpmControl::getPhraseMatchPosition(
+        mixxx::audio::FramePos thisPosition, bool playing) {
+    const mixxx::BeatsPointer pBeats = m_pBeats;
+    if (!pBeats || !thisPosition.isValid() || m_loopEnabled.toBool() ||
+            m_syncFreeTempo.load(std::memory_order_relaxed)) {
+        return {};
+    }
+    EngineBuffer* pOther = pickSyncTarget();
+    if (!pOther || pOther == getEngineBuffer() ||
+            (playing && pOther->getSpeed() == 0.0)) {
+        return {};
+    }
+    const TrackPointer pOtherTrack = pOther->getLoadedTrack();
+    const mixxx::BeatsPointer pOtherBeats =
+            pOtherTrack ? pOtherTrack->getBeats() : mixxx::BeatsPointer();
+    const mixxx::audio::FramePos otherPosition = pOther->getExactPlayPos();
+    if (!pOtherBeats || !otherPosition.isValid()) {
+        return {};
+    }
+    // Beats of this track per beat of the other: 1, or the ratio of sync
+    const double ratio = mixxx::autosync::followFactor(
+            getLocalBpm().valueOr(0.0), pOther->getBpm().valueOr(0.0));
+    if (ratio <= 0.0) {
+        return {};
+    }
+    const auto ownBeat = [&pBeats](double frame) {
+        return BeatUtils::beatNumberAt(pBeats, frame);
+    };
+    const auto otherBeat = [&pOtherBeats](double frame) {
+        return BeatUtils::beatNumberAt(pOtherBeats, frame);
+    };
+    const double position = ownBeat(thisPosition.value());
+    // The phase the DJ set by hand on either deck is kept
+    const double leaderPosition = otherBeat(otherPosition.value()) - pOther->getUserOffset();
+    const double beat = phrasematch::matchBeat(
+                                phrasematch::sectionAt(getPhraseMarks(), position, ownBeat),
+                                position,
+                                phrasematch::sectionAt(
+                                        pOther->getPhraseMarks(), leaderPosition, otherBeat),
+                                leaderPosition,
+                                ratio) +
+            m_dUserOffset.getValue();
+    const double whole = std::floor(beat);
+    auto previous = pBeats->cfirstmarker();
+    previous += static_cast<int>(whole);
+    auto next = previous;
+    ++next;
+    const mixxx::audio::FramePos target(previous->value() +
+            (beat - whole) * (next->value() - previous->value()));
+    const mixxx::audio::FramePos trackEnd = frameInfo().trackEndPosition;
+    if (!target.isValid() || (trackEnd.isValid() && target >= trackEnd)) {
+        return {};
+    }
+    return target;
 }
 
 mixxx::audio::FrameDiff_t BpmControl::getPhaseOffset(mixxx::audio::FramePos thisPosition) {

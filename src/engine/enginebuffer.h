@@ -11,6 +11,7 @@
 #include "audio/types.h"
 #include "control/controlvalue.h"
 #include "control/pollingcontrolproxy.h"
+#include "engine/controls/phrasematch.h"
 #include "engine/cachingreader/cachingreader.h"
 #include "engine/engineobject.h"
 #include "engine/slipmodestate.h"
@@ -141,6 +142,12 @@ class EngineBuffer : public EngineObject {
     // Queues a new seek position. Use SEEK_EXACT or SEEK_STANDARD as seekType
     void queueNewPlaypos(mixxx::audio::FramePos newpos, enum SeekRequest seekType);
     void requestSyncPhase();
+    /// Phrase Sync: lines up the sections of this deck with those of the
+    /// deck it follows, in the next audio callback. force: asked for by the
+    /// DJ (PHRASE), also while paused; else only for a playing, synced deck
+    void requestPhraseMatch(bool force);
+    void setPhraseMarks(const phrasematch::Marks& marks);
+    phrasematch::Marks getPhraseMarks() const;
     void requestEnableSync(bool enabled);
     void requestSyncMode(SyncMode mode);
 
@@ -220,8 +227,10 @@ class EngineBuffer : public EngineObject {
 
     constexpr static KeylockEngine defaultKeylockEngine() {
 #ifdef __RUBBERBAND__
-        // Best quality time stretching and pitch shifting (Rubber Band R3)
-        return KeylockEngine::RubberBandFiner;
+        // Rubber Band R3, short window: with big tempo changes the cleanest
+        // notes and the tightest beats, for less than half of the processor
+        // time of the long window
+        return KeylockEngine::RubberBandR3ShortWindow;
 #else
         return KeylockEngine::SoundTouch;
 #endif
@@ -486,6 +495,8 @@ class EngineBuffer : public EngineObject {
     QAtomicInt m_iSeekToBeatQueued;
     QAtomicInt m_iEnableSyncQueued;
     QAtomicInt m_iSyncModeQueued;
+    // Phrase Sync: 0 nothing, 1 synced deck, 2 asked for by the DJ
+    QAtomicInt m_iPhraseMatchQueued{0};
     ControlValueAtomic<QueuedSeek> m_queuedSeek;
     bool m_previousBufferSeek = false;
 

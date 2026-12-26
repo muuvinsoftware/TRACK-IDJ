@@ -29,6 +29,12 @@ using namespace allshader;
 
 namespace {
 constexpr int kDefaultFrameRate = 60;
+// A waveform that stands still for this long is drawn less often...
+constexpr qint64 kStillAfterMillis = 1500;
+// ...at this interval, for the marks and colors that may change
+constexpr qint64 kStillFrameMillis = 66;
+// How often a still waveform looks if it moves again
+constexpr int kStillPollMillis = 16;
 } // namespace
 
 namespace mixxx {
@@ -60,6 +66,12 @@ QmlWaveformDisplay::QmlWaveformDisplay(QQuickItem* parent)
     m_frameRateTimer.setSingleShot(true);
     m_frameRateTimer.setTimerType(Qt::PreciseTimer);
     connect(&m_frameRateTimer, &QTimer::timeout, this, [this]() {
+        if (!isMoving() && m_stillFrameTimer.isValid() &&
+                m_stillFrameTimer.elapsed() < kStillFrameMillis) {
+            m_frameRateTimer.start(kStillPollMillis);
+            return;
+        }
+        m_stillFrameTimer.restart();
         m_frameRequestTimer.restart();
         update();
     });
@@ -345,8 +357,35 @@ void QmlWaveformDisplay::applyRequestedTrack() {
     setTrack(m_pRequestedTrack);
 }
 
+bool QmlWaveformDisplay::isMoving() {
+    if (m_pTrack || getGroup().isEmpty()) {
+        return true;
+    }
+    const double position =
+            VisualPlayPosition::getVisualPlayPosition(getGroup())->getEnginePlayPos();
+    const double zoom = getZoom();
+    const void* pTrack = m_pRequestedTrack.get();
+    if (position != m_seenPosition || zoom != m_seenZoom ||
+            pTrack != m_pSeenTrack || !m_movedTimer.isValid()) {
+        m_seenPosition = position;
+        m_seenZoom = zoom;
+        m_pSeenTrack = pTrack;
+        m_movedTimer.start();
+    }
+    return m_movedTimer.elapsed() < kStillAfterMillis;
+}
+
 void QmlWaveformDisplay::requestUpdateAtFrameRate() {
     if (!window()) {
+        return;
+    }
+
+    if (!isMoving()) {
+        // Nothing moves on this deck: no need to draw at every refresh of the
+        // screen. The timer sees a deck that starts within one refresh.
+        if (!m_frameRateTimer.isActive()) {
+            m_frameRateTimer.start(kStillPollMillis);
+        }
         return;
     }
 

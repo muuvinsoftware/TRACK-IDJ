@@ -454,6 +454,19 @@ void EngineBuffer::requestSyncPhase() {
     m_iSeekPhaseQueued = 1;
 }
 
+void EngineBuffer::requestPhraseMatch(bool force) {
+    m_iPhraseMatchQueued = force ? 2 : 1;
+    requestSyncPhase();
+}
+
+void EngineBuffer::setPhraseMarks(const phrasematch::Marks& marks) {
+    m_pBpmControl->setPhraseMarks(marks);
+}
+
+phrasematch::Marks EngineBuffer::getPhraseMarks() const {
+    return m_pBpmControl->getPhraseMarks();
+}
+
 void EngineBuffer::requestEnableSync(bool enabled) {
     // If we're not playing, the queued event won't get processed so do it now.
     if (m_playButton->get() == 0.0) {
@@ -857,7 +870,14 @@ void EngineBuffer::slotControlPlayRequest(double v) {
                 && m_pVinylControlControl && !m_pVinylControlControl->isEnabled()
 #endif
         ) {
-            requestSyncPhase();
+            // Phrase Sync: play comes in on the section of the leader too.
+            // Not for a cue that is only heard while its button is held
+            if (synced && BpmControl::syncEngine() == BpmControl::SyncEngine::PhraseSync &&
+                    !m_pCueControl->isPreviewing()) {
+                requestPhraseMatch(false);
+            } else {
+                requestSyncPhase();
+            }
         }
     }
 
@@ -1458,8 +1478,16 @@ void EngineBuffer::processSeek(bool paused) {
     mixxx::audio::FramePos position = queuedSeek.position;
 
     // Add SEEK_PHASE bit, if any
+    int phraseMatch = 0;
     if (m_iSeekPhaseQueued.fetchAndStoreRelease(0)) {
         seekType |= SEEK_PHASE;
+        phraseMatch = m_iPhraseMatchQueued.fetchAndStoreRelease(0);
+        if (phraseMatch == 1 &&
+                (paused || seekType != SEEK_PHASE || !isFollower(m_pSyncControl->getSyncMode()))) {
+            // A hot cue the DJ jumps to is played as asked, on the beat; the
+            // deck the others follow is never moved
+            phraseMatch = 0;
+        }
     }
     const bool seekToBeat = m_iSeekToBeatQueued.fetchAndStoreRelease(0) &&
             seekType == SEEK_STANDARD && m_quantize.toBool();
@@ -1514,7 +1542,14 @@ void EngineBuffer::processSeek(bool paused) {
     // Don't allow the playposition to go past the end.
     position = std::min<mixxx::audio::FramePos>(position, m_trackEndPositionOld);
 
-    if (!paused && (seekType & SEEK_PHASE)) {
+    mixxx::audio::FramePos phrasePosition;
+    if (phraseMatch != 0) {
+        phrasePosition = m_pBpmControl->getPhraseMatchPosition(position, !paused);
+    }
+    if (phrasePosition.isValid()) {
+        // Already exact within the beat
+        position = phrasePosition;
+    } else if (!paused && (seekType & SEEK_PHASE)) {
         if (kLogger.traceEnabled()) {
             kLogger.trace() << "processSeek" << getGroup() << "Seeking phase";
         }

@@ -8,6 +8,7 @@
 #include "control/controlobject.h"
 #include "control/controlproxy.h"
 #include "control/pollingcontrolproxy.h"
+#include "engine/controls/phrasematch.h"
 #include "engine/controls/enginecontrol.h"
 #include "engine/sync/syncable.h"
 #include "track/beats.h"
@@ -38,6 +39,10 @@ class BpmControl : public EngineControl {
         TempoSync = 0,
         BeatSync = 1,
         SmartSync = 2,
+        /// Phrase Sync: Beat Sync, and when sync is engaged or a synced deck
+        /// starts, its section (Intro, Drop, Outro...) is lined up with the
+        /// one of the leader, so both reach their next section together
+        PhraseSync = 3,
     };
     static constexpr SyncEngine kDefaultSyncEngine = SyncEngine::SmartSync;
     static void setSyncEngine(SyncEngine engine);
@@ -73,6 +78,20 @@ class BpmControl : public EngineControl {
             bool respectLoops,
             bool playing);
     double getPhaseOffset(mixxx::audio::FramePos thisPosition);
+
+    /// The sections of the loaded track, from the main thread
+    void setPhraseMarks(const phrasematch::Marks& marks) {
+        m_phraseMarks.setValue(marks);
+    }
+    phrasematch::Marks getPhraseMarks() const {
+        return m_phraseMarks.getValue();
+    }
+    /// Phrase Sync: the position of this deck with its sections lined up with
+    /// those of the other deck, exact in the beat too. Invalid when there is
+    /// nothing to line up with (no other deck, no grid, a loop running).
+    /// Engine thread only.
+    mixxx::audio::FramePos getPhraseMatchPosition(
+            mixxx::audio::FramePos thisPosition, bool playing);
     /// getBeatDistance is adjusted to include the user offset so it's
     /// transparent to other decks.
     double getBeatDistance(mixxx::audio::FramePos thisPosition) const;
@@ -252,6 +271,7 @@ class BpmControl : public EngineControl {
     std::unique_ptr<ControlPushButton> m_pBeatsTranslateMatchAlignment;
 
     PollingControlProxy m_pThisBeatDistance;
+    ControlValueAtomic<phrasematch::Marks> m_phraseMarks;
     ControlValueAtomic<double> m_dSyncTargetBeatDistance;
     // The user offset is a beat distance percentage value that the user has tweaked a deck
     // to bring it in sync with the other decks. This value is added to the reported beat

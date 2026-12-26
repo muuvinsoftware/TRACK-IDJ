@@ -88,6 +88,10 @@ const QString kBackupRestoreNote = QStringLiteral(
         "O estado atual e guardado antes em \"Antes do restauro ...\".\r\n");
 
 void backupLibrary(const QString& settingsPath) {
+    if (qEnvironmentVariableIsSet("TRACKIDJ_NO_BACKUP")) {
+        // Test runs with another profile: the backups of the DJ stay as they are
+        return;
+    }
     const std::lock_guard<std::mutex> lock(s_libraryBackupMutex);
     const QDir root(mixxx::settingsbackup::backupRoot());
     const QString name = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd_HH-mm-ss"));
@@ -296,8 +300,11 @@ Library::Library(
         QList<TrackId> trackIds;
         QSqlQuery query(m_pTrackCollectionManager->internalCollection()->database());
         query.prepare(QStringLiteral(
-                "SELECT id, IFNULL(beats_sub_version,'') LIKE '%edited=1%' "
-                "FROM library WHERE mixxx_deleted=0 AND "
+                "SELECT library.id, IFNULL(beats_sub_version,'') LIKE '%edited=1%', "
+                "track_locations.location "
+                "FROM library INNER JOIN track_locations "
+                "ON track_locations.id=library.location "
+                "WHERE mixxx_deleted=0 AND fs_deleted=0 AND "
                 "(bpm IS NULL OR bpm<=0 OR replaygain IS NULL OR replaygain=0 OR "
                 // Beat grids of an older analysis: the current one (see
                 // kRoundingVersion in BeatFactory) puts the grid on the start
@@ -328,7 +335,15 @@ Library::Library(
                 keyPlugin.isEmpty() || keyPlugin == QStringLiteral("keyfinder:2:vote1") ? 1 : 0);
         if (query.exec()) {
             const BeatDetectionSettings beatSettings(m_pConfig);
+            int missing = 0;
             while (query.next()) {
+                // Files that are gone (moved, erased, drive not connected) stay
+                // as they are: trying to open each of them at every start
+                // kept the interface busy for nothing
+                if (!QFile::exists(query.value(2).toString())) {
+                    ++missing;
+                    continue;
+                }
                 const TrackId trackId(query.value(0));
                 // Tracks set to a fixed grid in the track menu keep it (the
                 // analysis only redoes a grid of the other kind)
@@ -344,6 +359,11 @@ Library::Library(
                 }
                 trackIds.append(trackId);
             }
+            if (missing > 0) {
+                kLogger.info() << "Analise automatica: fora do disco" << missing << "faixa(s)";
+            }
+        } else {
+            kLogger.warning() << "Analise automatica:" << query.lastError().text();
         }
         scheduleAutomaticAnalysis(trackIds);
     });
