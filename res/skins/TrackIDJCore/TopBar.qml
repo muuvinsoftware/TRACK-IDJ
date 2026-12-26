@@ -825,7 +825,8 @@ Rectangle {
         // Medidor da master em tracos (arraste para mudar o volume)
         Item {
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.round(60 * root.s)
+            // The width of the marks: what comes next never sits on them
+            width: mainVuMarks.width
             height: Math.round(12 * root.s)
 
             Mixxx.ControlProxy {
@@ -841,7 +842,9 @@ Rectangle {
                 key: "gain"
             }
             Row {
-                anchors.fill: parent
+                id: mainVuMarks
+
+                height: parent.height
                 spacing: Math.max(1, Math.round(2 * root.s))
 
                 Repeater {
