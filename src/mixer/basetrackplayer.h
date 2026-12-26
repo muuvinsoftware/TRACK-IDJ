@@ -155,13 +155,15 @@ class BaseTrackPlayerImpl : public BaseTrackPlayer {
     EngineMixer* m_pEngineMixer;
     TrackPointer m_pLoadedTrack;
     // Places the smart cues once the track is analyzed
-    void scheduleSmartCues(TrackPointer pTrack, int attempt);
+    void scheduleSmartCues(TrackPointer pTrack, int attempt, bool redoCues = false);
     // Puts the deck in sync with the deck playing once the track has a tempo
     void scheduleSyncOnLoad(TrackPointer pTrack, int attempt);
     // Keeps the smart cues on their beats when the grid is corrected
     void slotSmartCuesFollowGrid();
     QHash<int, double> m_smartCueBeats;
     mixxx::BeatsPointer m_smartCueGrid;
+    /// The grid the smart cues were placed on since the track was loaded
+    mixxx::BeatsPointer m_smartCuesPlacedOn;
 
     // Mix Point Link: armed (mix_link), this deck starts on its mix in
     // point (intro_start_position) when the playing deck reaches its mix

@@ -680,10 +680,14 @@ bool BeatUtils::placeSmartCues(const TrackPointer& pTrack,
         const QString& group,
         bool redoSmartCues,
         SmartStructure* pStructure) {
-    // Never over the cues of the DJ. Smart cues of an older version of the
-    // analysis are redone. The structure of the track (phrases, mix in and
+    // Never over the cues of the DJ: they stay as they are and the smart
+    // cues take the free pads. Smart cues of an older version of the
+    // analysis are redone, unless the DJ added cues to them. The structure of the track (phrases, mix in and
     // mix out) is analysed in any case.
+    constexpr int kMaxCues = 8;
     int djHotcues = 0;
+    std::vector<double> djPositions;
+    std::array<bool, kMaxCues> padTaken{};
     QList<CuePointer> smartCues;
     for (const CuePointer& pCue : pTrack->getCuePoints()) {
         if (pCue->getHotCue() == Cue::kNoHotCue) {
@@ -693,9 +697,23 @@ bool BeatUtils::placeSmartCues(const TrackPointer& pTrack,
             smartCues << pCue;
         } else {
             ++djHotcues;
+            const int pad = pCue->getHotCue() - mixxx::kFirstHotCueIndex;
+            if (pad >= 0 && pad < kMaxCues) {
+                padTaken[pad] = true;
+            }
+            if (pCue->getPosition().isValid()) {
+                djPositions.push_back(pCue->getPosition().value());
+            }
         }
     }
-    const bool keepCues = djHotcues > 0 || (!smartCues.isEmpty() && !redoSmartCues);
+    const int freePads = static_cast<int>(
+            std::count(padTaken.begin(), padTaken.end(), false));
+    // With cues of the DJ only once per track (redoSmartCues): a smart cue
+    // the DJ removed does not come back at every load
+    const bool keepCues = freePads == 0 ||
+            (djHotcues > 0 && !(pStructure && pStructure->justPlaced) &&
+                    (!smartCues.isEmpty() || !redoSmartCues)) ||
+            (!smartCues.isEmpty() && !redoSmartCues);
     const mixxx::BeatsPointer pBeats = pTrack->getBeats();
     const ConstWaveformPointer pWaveform = pTrack->getWaveform();
     if (!pBeats || !pWaveform) {
@@ -1337,10 +1355,9 @@ bool BeatUtils::placeSmartCues(const TrackPointer& pTrack,
             return a.priority > b.priority;
         });
     }
-    constexpr int kMaxCues = 8;
     std::vector<Candidate> chosen;
     for (const Candidate& candidate : candidates) {
-        if (static_cast<int>(chosen.size()) >= kMaxCues) {
+        if (static_cast<int>(chosen.size()) >= freePads) {
             break;
         }
         if (candidate.bar < 0 || candidate.bar >= barCount) {
@@ -1352,7 +1369,12 @@ bool BeatUtils::placeSmartCues(const TrackPointer& pTrack,
         const bool farEnough = std::none_of(chosen.begin(), chosen.end(), [&](const Candidate& other) {
             return std::abs(other.bar - candidate.bar) < minGap;
         });
-        if (farEnough) {
+        // The DJ marked this point already (within half a bar)
+        const int candidateBeat = candidate.beat >= 0 ? candidate.beat : barBeat[candidate.bar];
+        const bool marked = std::any_of(djPositions.begin(), djPositions.end(), [&](double position) {
+            return std::abs(position - beats[candidateBeat]) < 2 * beatLength(candidateBeat);
+        });
+        if (farEnough && !marked) {
             chosen.push_back(candidate);
         }
     }
@@ -1662,7 +1684,7 @@ bool BeatUtils::placeSmartCues(const TrackPointer& pTrack,
         pTrack->removeCue(pCue);
     }
     QStringList summary;
-    int hotcue = mixxx::kFirstHotCueIndex;
+    int pad = 0;
     // Citrus colors only, never the same one twice in a track (the hot cues
     // of the DJ that stay count too)
     QList<mixxx::RgbColor> usedColors;
@@ -1672,6 +1694,11 @@ bool BeatUtils::placeSmartCues(const TrackPointer& pTrack,
         }
     }
     for (const Candidate& candidate : chosen) {
+        // The free pads, in the order of the track
+        while (pad < kMaxCues && padTaken[pad]) {
+            ++pad;
+        }
+        const int hotcue = mixxx::kFirstHotCueIndex + pad;
         const double position = candidatePosition(candidate);
         const mixxx::RgbColor color = mixxx::PredefinedColorPalettes::citrusColor(
                 candidate.color >= 0
@@ -1698,7 +1725,10 @@ bool BeatUtils::placeSmartCues(const TrackPointer& pTrack,
                                            .rightJustified(2, QLatin1Char('0')),
                                    QString::number(candidate.bar + 1),
                                    QString::number(kickMs, 'f', 1));
-        ++hotcue;
+        ++pad;
+    }
+    if (pStructure) {
+        pStructure->cuesPlaced = !chosen.empty();
     }
     qInfo().noquote() << QStringLiteral(
             "Cues inteligentes de %1%2: 1 do compasso na batida %3 do grid (%4), "
@@ -1779,11 +1809,11 @@ std::vector<BeatUtils::ExactCue> BeatUtils::measureSmartCues(const TrackPointer&
     };
     // How far the kick of a beat starts from the grid line, in frames
     const double margin = 0.1 * sampleRate;
-    const double reach = 0.03 * sampleRate;
+    const double reach = 0.02 * sampleRate;
     const auto kickOffset = [&](double beatFrame) -> std::optional<double> {
         const SINT start = static_cast<SINT>(std::floor(beatFrame - margin));
         const std::vector<float> mono = readMono(start, static_cast<SINT>(2 * margin) + 1);
-        const auto kick = kickonset::find(mono, beatFrame - start, reach, sampleRate);
+        const auto kick = kickonset::findAttack(mono, beatFrame - start, reach, sampleRate);
         return kick ? std::optional<double>(start + *kick - beatFrame) : std::nullopt;
     };
     const double agree = 0.004 * sampleRate;
@@ -1805,7 +1835,11 @@ std::vector<BeatUtils::ExactCue> BeatUtils::measureSmartCues(const TrackPointer&
         }
         std::sort(next.begin(), next.end());
         const double median = next[next.size() / 2];
-        if (next.back() - next.front() > 2 * agree && next.size() < 3) {
+        // Hits that do not agree say nothing: the cue stays on the grid,
+        // which sits on the attack of the drums
+        if (std::count_if(next.begin(), next.end(), [&](double offset) {
+                return std::abs(offset - median) <= agree;
+            }) < 2) {
             continue;
         }
         all.push_back(median);
@@ -1829,7 +1863,14 @@ std::vector<BeatUtils::ExactCue> BeatUtils::measureSmartCues(const TrackPointer&
         }
     }
     for (ExactCue& cue : cues) {
-        cue.to = std::max(0.0, std::round(cue.to));
+        // Within 1 ms of the line: cue and grid are the same point, so a
+        // jump to the cue keeps the phase of the sync exact. Never after
+        // the line: a cue that starts late cuts the attack of the hit.
+        if (cue.to >= cue.from - 0.001 * sampleRate) {
+            cue.to = cue.from;
+        } else {
+            cue.to = std::max(0.0, std::round(cue.to));
+        }
     }
     return cues;
 }

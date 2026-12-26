@@ -113,4 +113,56 @@ inline std::optional<double> find(const std::vector<float>& audio,
     return static_cast<double>(attack);
 }
 
+/// The start of the whole attack of the drums (the click and the body)
+/// nearest to the sample `expected`, like the beat grid measures it. The
+/// bass of a kick can come 20 ms after its click, so find() alone puts a
+/// cue after the hit that is heard. Nothing without a clear jump.
+inline std::optional<double> findAttack(const std::vector<float>& audio,
+        double expected,
+        double maxDistance,
+        double sampleRate) {
+    const int size = static_cast<int>(audio.size());
+    const int ms = std::max(1, static_cast<int>(std::lround(sampleRate / 1000.0)));
+    // The peak of every millisecond
+    const int bins = size / ms;
+    std::vector<double> peak(bins, 0.0);
+    for (int bin = 0; bin < bins; ++bin) {
+        for (int i = bin * ms; i < (bin + 1) * ms; ++i) {
+            peak[bin] = std::max(peak[bin], static_cast<double>(std::abs(audio[i])));
+        }
+    }
+    const auto highest = [&](int from, int to) {
+        return *std::max_element(peak.begin() + from, peak.begin() + to);
+    };
+    constexpr int kBefore = 12;
+    constexpr int kAfter = 5;
+    const int first = std::max(kBefore, static_cast<int>((expected - maxDistance) / ms));
+    const int last = std::min(bins - kAfter, static_cast<int>((expected + maxDistance) / ms));
+    int attack = -1;
+    double bestJump = 0.0;
+    for (int bin = first; bin <= last; ++bin) {
+        const double jump = highest(bin, bin + kAfter) - highest(bin - kBefore, bin);
+        if (jump > bestJump) {
+            bestJump = jump;
+            attack = bin;
+        }
+    }
+    if (attack < 0) {
+        return std::nullopt;
+    }
+    const double before = highest(attack - kBefore, attack);
+    const double after = highest(attack, attack + kAfter);
+    if (after < 0.02 || after < 1.6 * before) {
+        return std::nullopt;
+    }
+    // The first sample that leaves the level before the hit
+    const double threshold = before + 0.1 * (after - before);
+    for (int i = attack * ms; i < (attack + kAfter) * ms; ++i) {
+        if (std::abs(audio[i]) >= threshold) {
+            return static_cast<double>(i);
+        }
+    }
+    return std::nullopt;
+}
+
 } // namespace kickonset

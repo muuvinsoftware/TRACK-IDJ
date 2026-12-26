@@ -39,10 +39,16 @@ class BeatUtils {
         double beatFrames = 0.0;
         double mixIn = -1.0;
         double mixOut = -1.0;
+        /// Hot cues were placed (not only the structure analysed)
+        bool cuesPlaced = false;
+        /// Set by the caller: the smart cues of the track were placed just
+        /// now, so they are redone next to the cues of the DJ as well
+        bool justPlaced = false;
     };
 
-    /// Smart cues: when a track without hot cues is loaded and analysed,
-    /// places up to 8 hot cues at the points of the track. The analysis
+    /// Smart cues: when a track is loaded and analysed, places up to 8 hot
+    /// cues at the points of the track. The hot cues of the DJ are never
+    /// touched: the smart ones take the free pads. The analysis
     /// finds the 1 of the bars from the music (like the downbeat of Serato
     /// and Traktor), the kick by its hit on each beat (told apart from the
     /// bass line), the parts without drums and the voice, then marks on the
@@ -53,7 +59,7 @@ class BeatUtils {
     /// cues of an older analysis. Returns false while the beats or the
     /// waveform are not ready.
     /// Version of the smart cue analysis: the cues of an older one are redone
-    static constexpr int kSmartCueVersion = 9;
+    static constexpr int kSmartCueVersion = 10;
     static bool placeSmartCues(const TrackPointer& pTrack,
             const QString& label,
             bool redoSmartCues,

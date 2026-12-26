@@ -592,6 +592,18 @@ void BaseTrackPlayerImpl::connectLoadedTrack() {
             &Track::cuesUpdated,
             this,
             &BaseTrackPlayerImpl::slotSmartCuesFollowGrid);
+    // A track with an outdated grid gets its cues at once, on that grid,
+    // while it is analysed again. The new grid may be half a beat away from
+    // the old one, so the cues just placed are placed again on it.
+    connect(m_pLoadedTrack.get(),
+            &Track::analyzed,
+            this,
+            [this] {
+                if (m_pLoadedTrack && m_smartCuesPlacedOn &&
+                        m_pLoadedTrack->getBeats() != m_smartCuesPlacedOn) {
+                    scheduleSmartCues(m_pLoadedTrack, 0, true);
+                }
+            });
 
     connect(m_pLoadedTrack.get(),
             &Track::bpmChanged,
@@ -647,6 +659,7 @@ void BaseTrackPlayerImpl::disconnectLoadedTrack() {
     disconnect(m_pLoadedTrack.get(), nullptr, m_pKey.get(), nullptr);
     m_smartCueBeats.clear();
     m_smartCueGrid.reset();
+    m_smartCuesPlacedOn.reset();
     m_pPhraseAnchor->set(-1.0);
     updatePhraseMarks();
     m_pPhraseBar->set(0.0);
@@ -931,11 +944,11 @@ void BaseTrackPlayerImpl::scheduleSyncOnLoad(TrackPointer pTrack, int attempt) {
     });
 }
 
-void BaseTrackPlayerImpl::scheduleSmartCues(TrackPointer pTrack, int attempt) {
+void BaseTrackPlayerImpl::scheduleSmartCues(TrackPointer pTrack, int attempt, bool redoCues) {
     constexpr int kRetryMs = 500;
     constexpr int kMaxAttempts = 240;
     const TrackWeakPointer pWeakTrack = pTrack;
-    QTimer::singleShot(attempt == 0 ? 0 : kRetryMs, this, [this, pWeakTrack, attempt]() {
+    QTimer::singleShot(attempt == 0 ? 0 : kRetryMs, this, [this, pWeakTrack, attempt, redoCues]() {
         const TrackPointer pTrack = pWeakTrack.lock();
         if (!pTrack || pTrack != m_pLoadedTrack) {
             return;
@@ -948,17 +961,21 @@ void BaseTrackPlayerImpl::scheduleSmartCues(TrackPointer pTrack, int attempt) {
                                         QStringLiteral("smart_cues")),
                     true)) {
             const ConfigKey versionKey(QStringLiteral("[SmartCues]"), pTrack->getId().toString());
-            const bool redo = m_pConfig->getValue(versionKey, 0) < kSmartCueVersion;
+            const bool redo = redoCues ||
+                    m_pConfig->getValue(versionKey, 0) < kSmartCueVersion;
             BeatUtils::SmartStructure structure;
+            structure.justPlaced = redoCues;
             if (!BeatUtils::placeSmartCues(pTrack, getGroup(), redo, &structure)) {
                 // The waveform is not ready yet (still being analyzed)
                 if (attempt < kMaxAttempts) {
-                    scheduleSmartCues(pTrack, attempt + 1);
+                    scheduleSmartCues(pTrack, attempt + 1, redoCues);
                 }
                 return;
             }
             if (redo) {
                 m_pConfig->setValue(versionKey, kSmartCueVersion);
+            }
+            if (structure.cuesPlaced) {
                 // Onto the start of the kicks, measured on the audio in
                 // another thread: the screen and the sound never wait. The
                 // track comes back with the result, so its last reference
@@ -982,6 +999,7 @@ void BaseTrackPlayerImpl::scheduleSmartCues(TrackPointer pTrack, int attempt) {
             // the next corrections of the grid
             m_smartCueGrid = pTrack->getBeats();
             m_smartCueBeats = BeatUtils::smartCueBeats(pTrack);
+            m_smartCuesPlacedOn = structure.cuesPlaced ? m_smartCueGrid : nullptr;
             m_pPhraseAnchor->set(structure.phraseAnchor);
             updatePhraseMarks();
         }
