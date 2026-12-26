@@ -47,6 +47,7 @@
 #include "preferences/constants.h"
 #include "qml/qmlconfigproxy.h"
 #include "qml/qmllibraryproxy.h"
+#include "library/overviewcache.h"
 #include "skin/legacy/skincontext.h"
 #include "waveform/overviewtype.h"
 #include "widget/wcolorpicker.h"
@@ -111,6 +112,22 @@ QmlLegacyLibraryItem::~QmlLegacyLibraryItem() {
     if (!m_sidebarIconDirectory.isEmpty()) {
         SidebarModel::setIconOverrideDirectory(QString());
     }
+    // ... and the built-in overviews
+    if (!m_overviewColors.isEmpty() && OverviewCache::instance()) {
+        OverviewCache::instance()->setLayerColors({});
+    }
+}
+
+void QmlLegacyLibraryItem::setOverviewColors(const QList<QColor>& colors) {
+    if (m_overviewColors == colors) {
+        return;
+    }
+    m_overviewColors = colors;
+    if (OverviewCache::instance()) {
+        OverviewCache::instance()->setLayerColors(colors);
+    }
+    emit overviewColorsChanged();
+    repaintEmbeddedViews();
 }
 
 void QmlLegacyLibraryItem::setSidebarIconDirectory(const QString& directory) {

@@ -455,7 +455,7 @@ Item {
             id: barCounterText
 
             anchors.centerIn: parent
-            text: "COMP" + " " + (barCounter.bar > 0
+            text: "BAR" + " " + (barCounter.bar > 0
                     ? barCounter.bar + "." + Math.round(barBeatProxy.value) : "-")
                     + " / " + barCounter.total
             color: "#e6e6e6"

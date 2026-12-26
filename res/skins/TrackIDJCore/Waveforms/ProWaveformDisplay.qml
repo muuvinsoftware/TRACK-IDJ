@@ -165,6 +165,32 @@ Item {
                 visibilityControl: "[Skin],show_intro_outro_cues"
             }
         }
+        // 3 Band: the three solid layers
+        Mixxx.WaveformRendererFiltered {
+            axesColor: "transparent"
+            enabled: Theme.waveformLayered
+            gainAll: Mixxx.Config.waveformVisualGainAll
+            gainHigh: Mixxx.Config.waveformVisualGainHigh
+            gainLow: Mixxx.Config.waveformVisualGainLow
+            gainMid: Mixxx.Config.waveformVisualGainMedium
+            highColor: Theme.waveformHigh
+            layered: true
+            lowColor: Theme.waveformLow
+            midColor: Theme.waveformMid
+        }
+        // The beats in front of the signal, so the grid is always visible
+        Mixxx.WaveformRendererBeat {
+            color: Theme.waveformPreset.beat !== undefined ? Theme.waveformPreset.beat : "transparent"
+            enabled: Theme.waveformLayered
+            skipBars: true
+            thin: true
+        }
+        Mixxx.WaveformRendererBeat {
+            color: Theme.waveformPreset.bar !== undefined ? Theme.waveformPreset.bar : "transparent"
+            enabled: Theme.waveformLayered
+            barsOnly: true
+            thin: true
+        }
         Mixxx.WaveformRendererFiltered {
             axesColor: root.beatAxesColor
             enabled: root.activeWaveformType === Mixxx.WaveformDisplay.Type.Filtered
@@ -212,7 +238,7 @@ Item {
             // na faixa de secoes); nos outros presets cada trecho pega a cor
             // do seu hot cue
             cueColoredSections: Theme.waveformCueSections
-            enabled: root.activeWaveformType === Mixxx.WaveformDisplay.Type.RGB
+            enabled: root.activeWaveformType === Mixxx.WaveformDisplay.Type.RGB && !Theme.waveformLayered
             // A bit fuller than the visual gain of the preferences, so the
             // waveforms read well in the low band
             gainAll: Mixxx.Config.waveformVisualGainAll * 1.35
@@ -227,6 +253,7 @@ Item {
         Mixxx.WaveformRendererBeat {
             // Same beatgrid color in every TRACK IDJ skin
             color: "#ffffff"
+            enabled: !Theme.waveformLayered
         }
         Mixxx.WaveformRendererMark {
             // A linha de tempo vermelha e desenhada pela CoreWaves
@@ -472,7 +499,7 @@ Item {
             id: barCounterText
 
             anchors.centerIn: parent
-            text: "COMP" + " " + (barCounter.bar > 0
+            text: "BAR" + " " + (barCounter.bar > 0
                     ? barCounter.bar + "." + Math.round(barBeatProxy.value) : "-")
                     + " / " + barCounter.total
             color: "#e6e6e6"

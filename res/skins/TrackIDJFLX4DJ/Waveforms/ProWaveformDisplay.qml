@@ -407,7 +407,7 @@ Item {
             id: barCounterText
 
             anchors.centerIn: parent
-            text: qsTr("COMP") + " " + (barCounter.bar > 0
+            text: qsTr("BAR") + " " + (barCounter.bar > 0
                     ? barCounter.bar + "." + Math.round(barBeatProxy.value) : "-")
                     + " / " + barCounter.total
             color: "#e6e6e6"

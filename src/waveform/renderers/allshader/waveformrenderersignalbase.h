@@ -34,6 +34,12 @@ class allshader::WaveformRendererSignalBase : public ::WaveformRendererSignalBas
     void setMidColor(const QColor& midColor);
     void setHighColor(const QColor& highColor);
 
+    /// The band colors exactly as the skin gives them, white too (set it
+    /// before the colors)
+    void setExactColors(bool exact) {
+        m_exactColors = exact;
+    }
+
     void setIgnoreStem(bool value) {
         m_ignoreStem = value;
     }
@@ -47,6 +53,7 @@ class allshader::WaveformRendererSignalBase : public ::WaveformRendererSignalBas
     QColor m_skinLowColor;
     QColor m_skinMidColor;
     QColor m_skinHighColor;
+    bool m_exactColors{false};
 
     DISALLOW_COPY_AND_ASSIGN(WaveformRendererSignalBase);
 };

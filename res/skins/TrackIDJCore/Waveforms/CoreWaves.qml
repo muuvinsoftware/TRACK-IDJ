@@ -39,16 +39,19 @@ Rectangle {
                 group: lane.group
             }
 
-            // Linha de tempo vermelha
+            // Linha de tempo: clara e lisa no 3 Band, como no modelo; vermelha
+            // com os marcadores nos outros desenhos
             Rectangle {
                 x: root.playX - width / 2
                 width: Math.max(1, Math.round(1.2 * root.sy))
                 height: lane.height
-                color: "#e53030"
+                color: Theme.waveformPreset.playhead !== undefined ? Theme.waveformPreset.playhead : "#e53030"
             }
             // Marcador vermelho em cima
             Canvas {
                 id: topPin
+
+                visible: !Theme.waveformLayered
 
                 x: root.playX - width / 2
                 y: 0
@@ -73,6 +76,7 @@ Rectangle {
             }
             // Triangulos verde e amarelo embaixo
             Canvas {
+                visible: !Theme.waveformLayered
                 x: root.playX - width / 2
                 y: lane.height - height
                 width: Math.max(10, Math.round(14 * root.sy))

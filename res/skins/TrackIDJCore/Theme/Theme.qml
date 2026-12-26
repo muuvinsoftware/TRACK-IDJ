@@ -116,6 +116,26 @@ QtObject {
     // top bar (CORES); MainWindow binds the index to [Skin] djpros_waveform_colors
     readonly property var waveformPresets: [
         {
+            // Three solid layers like the picture of the user: the kick and
+            // the bass in blue at the back, the mids in orange, the highs in
+            // white in front along the whole center line, on black. The beat
+            // grid is in front of the signal, light, with the 1 of the bar red
+            "name": "3 Band",
+            "low": "#1f5dfc",
+            "mid": "#ee9a40",
+            "high": "#eff0f5",
+            "background": "#000000",
+            "layered": true,
+            "beat": "#b9b9be",
+            "bar": "#ff4b4b",
+            "playhead": "#e6e6e6",
+            "preroll": "#00000000",
+            "loopOpacity": 0.8,
+            "flat": true,
+            "savedLoopOpacity": 0.0,
+            "cueSections": false
+        },
+        {
             // Serato DJ Pro RGB: the color of each slice comes from its
             // spectrum, red for the bass, green for the mids and blue for the
             // highs (additive: kick + hats = magenta, full mix = white), on a
@@ -190,6 +210,7 @@ QtObject {
     ]
     property int waveformPresetIndex: 0
     readonly property var waveformPreset: waveformPresets[Math.max(0, Math.min(waveformPresets.length - 1, waveformPresetIndex))]
+    readonly property bool waveformLayered: waveformPreset.layered === true
     readonly property color waveformLow: waveformPreset.low
     readonly property color waveformMid: waveformPreset.mid
     readonly property color waveformHigh: waveformPreset.high

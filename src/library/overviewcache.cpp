@@ -99,6 +99,19 @@ OverviewCache::OverviewCache(UserSettingsPointer pConfig,
           m_pDbConnectionPool(std::move(pDbConnectionPool)) {
 }
 
+void OverviewCache::setLayerColors(const QList<QColor>& colors) {
+    if (m_layerColors == colors) {
+        return;
+    }
+    m_layerColors = colors;
+    // Every overview is drawn again in the new colors when it is shown
+    for (const QString& cacheKey : std::as_const(m_cacheKeysByTrackId)) {
+        QPixmapCache::remove(cacheKey);
+    }
+    m_cacheKeysByTrackId.clear();
+    m_lastOverviews.clear();
+}
+
 void OverviewCache::onTrackAnalysisProgress(TrackId trackId, AnalyzerProgress analyzerProgress) {
     if (analyzerProgress < 1.0) {
         return;
@@ -209,7 +222,8 @@ QPixmap OverviewCache::requestUncachedOverview(
             trackId,
             pRequester,
             desiredSize,
-            std::move(cueSections));
+            std::move(cueSections),
+            m_layerColors);
     connect(watcher,
             &QFutureWatcher<FutureResult>::finished,
             this,
@@ -228,12 +242,14 @@ OverviewCache::FutureResult OverviewCache::prepareOverview(
         TrackId trackId,
         const QObject* pRequester,
         QSize desiredSize,
-        std::optional<std::vector<mixxx::CueColoredSection>> cueSections) {
+        std::optional<std::vector<mixxx::CueColoredSection>> cueSections,
+        const QList<QColor>& layerColors) {
     // kLogger.warning() << "prepareOverview" << trackId;
     FutureResult result;
     result.trackId = trackId;
     result.type = type;
     result.requester = pRequester;
+    result.layerColors = layerColors;
     result.image = QImage();
     result.resizedToSize = desiredSize;
 
@@ -255,13 +271,20 @@ OverviewCache::FutureResult OverviewCache::prepareOverview(
                 WaveformFactory::loadWaveformFromAnalysis(analyses.first()));
 
         if (!pLoadedTrackWaveformSummary.isNull()) {
+            const bool layered = layerColors.size() == 3;
+            WaveformSignalColors colors = signalColors;
+            if (layered) {
+                colors.setBandColors(layerColors[0], layerColors[1], layerColors[2]);
+            }
             QImage image = waveformOverviewRenderer::render(
                     pLoadedTrackWaveformSummary,
-                    type,
-                    signalColors,
+                    layered ? mixxx::OverviewType::Filtered : type,
+                    colors,
                     true /* mono, bottom-aligned */);
 
-            if (!image.isNull()) {
+            if (layered && !image.isNull()) {
+                image = resizeImageSize(image, desiredSize);
+            } else if (!image.isNull()) {
                 if (!cueSections) {
                     // Not loaded in a deck: the hot cues saved in the library
                     CueDAO cueDao;
@@ -305,6 +328,13 @@ void OverviewCache::overviewPrepared() {
     FutureResult res = watcher->result();
     watcher->deleteLater();
     // kLogger.warning() << "overviewPrepared" << res.trackId;
+
+    if (res.layerColors != m_layerColors) {
+        // Drawn for the look of before: it is asked for again
+        m_currentlyLoading.remove(res.trackId);
+        emit overviewReady(res.requester, res.trackId, true);
+        return;
+    }
 
     // Create pixmap, GUI thread only
     QPixmap pixmap = QPixmap::fromImage(res.image);

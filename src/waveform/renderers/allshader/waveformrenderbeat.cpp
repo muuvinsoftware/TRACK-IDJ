@@ -1,6 +1,7 @@
 #include "waveform/renderers/allshader/waveformrenderbeat.h"
 
 #include <QDomNode>
+#include <cmath>
 
 #include "engine/engine.h"
 #include "moc_waveformrenderbeat.cpp"
@@ -122,6 +123,18 @@ bool WaveformRenderBeat::preprocessInner() {
             ++it) {
         numBeatsInRange++;
     }
+    const auto firstMarker = trackBeats->cfirstmarker();
+    const auto isBar = [&firstMarker](const auto& it) {
+        return (it - firstMarker) % 4 == 0;
+    };
+    if (m_lines != Lines::All) {
+        numBeatsInRange = 0;
+        for (auto it = trackBeats->iteratorFrom(startPosition);
+                it != trackBeats->cend() && *it <= endPosition;
+                ++it) {
+            numBeatsInRange += isBar(it) == (m_lines == Lines::Bars) ? 1 : 0;
+        }
+    }
 
     const int numBoxesPerBeat = (m_isSlipRenderer && splitStemTracks)
             ? mixxx::kMaxSupportedStems
@@ -135,14 +148,27 @@ bool WaveformRenderBeat::preprocessInner() {
             ? rendererBreadth / static_cast<float>(mixxx::kMaxSupportedStems)
             : rendererBreadth;
 
-    const auto firstMarker = trackBeats->cfirstmarker();
     for (auto it = trackBeats->iteratorFrom(startPosition);
             it != trackBeats->cend() && *it <= endPosition;
             ++it) {
+        const bool isDownbeat = isBar(it);
+        if (m_lines != Lines::All && isDownbeat != (m_lines == Lines::Bars)) {
+            continue;
+        }
         double beatPosition = it->toEngineSamplePos();
         double xBeatPoint =
                 m_waveformRenderer->transformSamplePositionInRendererWorld(
                         beatPosition, positionType);
+
+        if (m_thin) {
+            const float x = static_cast<float>(
+                    std::floor(xBeatPoint * devicePixelRatio - waveformSnapOffset + 1e-3) /
+                    devicePixelRatio);
+            const float pixel = 1.f / devicePixelRatio;
+            vertexUpdater.addRectangle(
+                    {isDownbeat ? x - pixel : x, 0.f}, {x + pixel, rendererBreadth});
+            continue;
+        }
 
         xBeatPoint = qRound(xBeatPoint * devicePixelRatio - waveformSnapOffset) /
                 devicePixelRatio;
@@ -151,8 +177,6 @@ bool WaveformRenderBeat::preprocessInner() {
         // wide so the bars can be read at a glance, like in Serato. Beats are
         // 1.5 px and bars 3 px wide, centered on the beat, so the grid stays
         // visible over a bright waveform
-        const int beatIndex = it - firstMarker;
-        const bool isDownbeat = ((beatIndex % 4) + 4) % 4 == 0;
         const float width = isDownbeat ? 3.f : 1.5f;
         const float x1 = static_cast<float>(xBeatPoint) - width / 2.f;
         const float x2 = x1 + width;

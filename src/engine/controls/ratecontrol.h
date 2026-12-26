@@ -23,6 +23,9 @@ class PositionScratchController;
 class RateControl : public EngineControl {
     Q_OBJECT
 public:
+  /// The hand is on the platter (scratching)
+  bool isPlatterHeld() const;
+
   RateControl(const QString& group, UserSettingsPointer pConfig);
 
   // Enumerations which hold the state of the pitchbend buttons.

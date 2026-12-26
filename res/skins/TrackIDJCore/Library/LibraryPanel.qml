@@ -237,6 +237,8 @@ WSearchLineEdit {
         // Room for the tab that shows the hidden sidebar again
         anchors.leftMargin: root.sidebarHidden ? Math.round(22 * root.s) : 0
         extraStyleSheet: root.styleSheet
+        // The overviews in the same layers and colors as the decks
+        overviewColors: Theme.waveformLayered ? [Theme.waveformLow, Theme.waveformMid, Theme.waveformHigh] : []
         // Shown and hidden without restyling the library: no delay
         sidebarHidden: root.sidebarHidden
         // The tracks shown and how long they play together, at the right

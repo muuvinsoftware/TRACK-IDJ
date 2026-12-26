@@ -1,12 +1,14 @@
 #pragma once
 
 #include <QCoreApplication>
+#include <QDirIterator>
 #include <QFile>
 #include <QHash>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLibraryInfo>
 #include <QLocale>
+#include <QSet>
 #include <QString>
 #include <QTranslator>
 #include <QtDebug>
@@ -19,6 +21,25 @@ namespace mixxx {
 /// Brazilian Portuguese, from a JSON dictionary {"source text": "translation"}
 class DictionaryTranslator : public QTranslator {
   public:
+    /// Only for the texts of the skins (the names of their QML files are the
+    /// contexts), which stay in English in every language of the app
+    void limitToSkins(const QString& skinsPath) {
+        QDirIterator skins(skinsPath,
+                {QStringLiteral("TrackIDJ*")},
+                QDir::Dirs | QDir::NoDotAndDotDot);
+        while (skins.hasNext()) {
+            QDirIterator files(skins.next(),
+                    {QStringLiteral("*.qml")},
+                    QDir::Files,
+                    QDirIterator::Subdirectories);
+            while (files.hasNext()) {
+                files.next();
+                m_contexts.insert(files.fileInfo().completeBaseName());
+            }
+        }
+        m_skinsOnly = true;
+    }
+
     explicit DictionaryTranslator(QObject* pParent)
             : QTranslator(pParent) {
     }
@@ -39,10 +60,16 @@ class DictionaryTranslator : public QTranslator {
             const char* sourceText,
             const char* disambiguation,
             int n) const override {
-        Q_UNUSED(context);
         Q_UNUSED(disambiguation);
         Q_UNUSED(n);
-        return m_texts.value(QString::fromUtf8(sourceText));
+        const QString text = QString::fromUtf8(sourceText);
+        if (m_skinsOnly) {
+            // A text without an entry is written in English already
+            return m_contexts.contains(QString::fromUtf8(context))
+                    ? m_texts.value(text, text)
+                    : QString();
+        }
+        return m_texts.value(text);
     }
 
     bool isEmpty() const override {
@@ -51,6 +78,8 @@ class DictionaryTranslator : public QTranslator {
 
   private:
     QHash<QString, QString> m_texts;
+    QSet<QString> m_contexts;
+    bool m_skinsOnly{false};
 };
 
 class Translations {
@@ -175,6 +204,16 @@ class Translations {
         // Load Mixxx specific translations for this locale from the Mixxx
         // translations folder.
         installTranslations(pApp, locale, QStringLiteral("mixxx"), translationsPath, true);
+
+        // The skins are always in English. Installed last, so it is asked first
+        auto* pEnglishSkins = new DictionaryTranslator(pApp);
+        if (pEnglishSkins->loadDictionary(
+                    translationsPath + QStringLiteral("mixxxdjpro_en.json"))) {
+            pEnglishSkins->limitToSkins(pConfig->getResourcePath() + QStringLiteral("skins"));
+            pApp->installTranslator(pEnglishSkins);
+        } else {
+            delete pEnglishSkins;
+        }
     }
     Translations() = delete;
 

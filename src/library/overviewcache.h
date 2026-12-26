@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QColor>
+#include <QList>
 #include <QPointer>
 #include <QSqlDatabase>
 #include <optional>
@@ -20,6 +22,10 @@ class OverviewCache : public QObject, public Singleton<OverviewCache> {
     Q_OBJECT
   public:
     void onTrackSummaryChanged(TrackId);
+
+    /// Lows, mids and highs as solid layers in exactly these three colors,
+    /// like the waveforms of the decks of the skin; empty: the normal look
+    void setLayerColors(const QList<QColor>& colors);
 
     QPixmap requestCachedOverview(
             mixxx::OverviewType type,
@@ -43,6 +49,7 @@ class OverviewCache : public QObject, public Singleton<OverviewCache> {
         QImage image;
         QSize resizedToSize;
         const QObject* requester;
+        QList<QColor> layerColors;
     };
 
   public slots:
@@ -71,7 +78,8 @@ class OverviewCache : public QObject, public Singleton<OverviewCache> {
             TrackId trackId,
             const QObject* pRequester,
             QSize desiredSize,
-            std::optional<std::vector<mixxx::CueColoredSection>> cueSections);
+            std::optional<std::vector<mixxx::CueColoredSection>> cueSections,
+            const QList<QColor>& layerColors);
 
   private:
     /// Hot cue sections of a track loaded in a deck (its cues may not be
@@ -79,6 +87,7 @@ class OverviewCache : public QObject, public Singleton<OverviewCache> {
     std::optional<std::vector<mixxx::CueColoredSection>> loadedTrackCueSections(
             TrackId trackId);
 
+    QList<QColor> m_layerColors;
     UserSettingsPointer m_pConfig;
     mixxx::DbConnectionPoolPtr m_pDbConnectionPool;
 

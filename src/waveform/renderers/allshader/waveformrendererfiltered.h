@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include "rendergraph/geometrynode.h"
 #include "util/class.h"
 #include "waveform/renderers/allshader/waveformrenderersignalbase.h"
@@ -16,6 +18,13 @@ class allshader::WaveformRendererFiltered final
             bool rgbStacked,
             ::WaveformRendererSignalBase::Options options);
 
+    /// Three solid layers, one in front of the other: lows at the back, mids,
+    /// highs in front along the whole center line. Every hit starts at full
+    /// height exactly where it is in the audio and falls smoothly.
+    void setLayered(bool layered) {
+        m_layered = layered;
+    }
+
     // Pure virtual from WaveformRendererSignalBase, not used
     void onSetup(const QDomNode& node) override;
 
@@ -24,7 +33,11 @@ class allshader::WaveformRendererFiltered final
 
   private:
     const bool m_bRgbStacked;
+    bool m_layered{false};
+    // Heights of the three bands in the part shown, reused in every frame
+    std::vector<float> m_envelopes[3];
     bool preprocessInner();
+    bool preprocessLayered();
 
     DISALLOW_COPY_AND_ASSIGN(WaveformRendererFiltered);
 };

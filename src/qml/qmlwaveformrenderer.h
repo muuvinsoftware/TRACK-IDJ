@@ -230,6 +230,9 @@ class QmlWaveformRendererFiltered
         : public QmlWaveformRendererSignal {
     Q_OBJECT
     Q_PROPERTY(bool stacked MEMBER m_stacked FINAL)
+    // Solid lows, mids and highs, one in front of the other, in the exact
+    // colors of the skin
+    Q_PROPERTY(bool layered MEMBER m_layered FINAL)
 
     QML_NAMED_ELEMENT(WaveformRendererFiltered)
 
@@ -243,6 +246,7 @@ class QmlWaveformRendererFiltered
 
   private:
     bool m_stacked{false};
+    bool m_layered{false};
 };
 
 class QmlWaveformRendererHSV
@@ -382,6 +386,11 @@ class QmlWaveformRendererBeat
         : public QmlWaveformRendererFactory {
     Q_OBJECT
     Q_PROPERTY(QColor color MEMBER m_color NOTIFY colorChanged REQUIRED)
+    // Lines one pixel wide
+    Q_PROPERTY(bool thin MEMBER m_thin FINAL)
+    // Color of the first beat of the bars, another than the other beats
+    Q_PROPERTY(bool barsOnly MEMBER m_barsOnly FINAL)
+    Q_PROPERTY(bool skipBars MEMBER m_skipBars FINAL)
     QML_NAMED_ELEMENT(WaveformRendererBeat)
 
   public:
@@ -393,6 +402,9 @@ class QmlWaveformRendererBeat
 
   private:
     QColor m_color;
+    bool m_thin{false};
+    bool m_barsOnly{false};
+    bool m_skipBars{false};
     ::WaveformRendererAbstract::PositionSource m_position{::WaveformRendererAbstract::Play};
 };
 

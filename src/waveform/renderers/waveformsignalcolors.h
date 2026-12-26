@@ -12,6 +12,13 @@ class WaveformSignalColors {
 
     bool setup(const QDomNode &node, const SkinContext& context);
 
+    /// Exactly these colors, white too
+    void setBandColors(const QColor& low, const QColor& mid, const QColor& high) {
+        m_lowColor = low;
+        m_midColor = mid;
+        m_highColor = high;
+    }
+
     inline const QColor& getSignalColor() const {
         return m_signalColor;
     }

@@ -38,6 +38,8 @@ class QmlWaveformOverview : public QQuickPaintedItem {
     Q_PROPERTY(QColor colorHigh MEMBER m_colorHigh NOTIFY colorHighChanged)
     Q_PROPERTY(QColor colorMid MEMBER m_colorMid NOTIFY colorMidChanged)
     Q_PROPERTY(QColor colorLow MEMBER m_colorLow NOTIFY colorLowChanged)
+    /// Filtered as solid layers in the exact colors: lows, mids, highs in front
+    Q_PROPERTY(bool layered MEMBER m_layered NOTIFY layeredChanged)
     /// From each hot cue to the next one the waveform takes the cue color
     Q_PROPERTY(bool cueColoredSections MEMBER m_cueColoredSections NOTIFY
                     cueColoredSectionsChanged)
@@ -116,8 +118,13 @@ class QmlWaveformOverview : public QQuickPaintedItem {
     void colorMidChanged(const QColor& color);
     void colorLowChanged(const QColor& color);
     void cueColoredSectionsChanged();
+    void layeredChanged();
 
   private:
+    void drawLayered(QPainter* pPainter,
+            Channels channels,
+            ConstWaveformPointer pWaveform,
+            int completion) const;
     void drawFiltered(QPainter* pPainter,
             Channels channels,
             ConstWaveformPointer pWaveform,
@@ -156,6 +163,7 @@ class QmlWaveformOverview : public QQuickPaintedItem {
     QColor m_colorMid;
     QColor m_colorLow;
     bool m_cueColoredSections{false};
+    bool m_layered{false};
     // Band colors used while painting (the ones of the hot cue section)
     QColor m_paintColorHigh;
     QColor m_paintColorMid;

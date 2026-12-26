@@ -38,6 +38,9 @@ QmlWaveformOverview::QmlWaveformOverview(QQuickItem* parent)
             slotCuesUpdated();
         }
     });
+    connect(this, &QmlWaveformOverview::layeredChanged, this, [this]() {
+        update();
+    });
     connect(this, &QmlWaveformOverview::cueColoredSectionsChanged, this, [this]() {
         update();
     });
@@ -341,7 +344,11 @@ void QmlWaveformOverview::paint(QPainter* pPainter) {
         }
         switch (m_renderer) {
         case Renderer::Filtered:
-            drawFiltered(pPainter, m_channels, pWaveform, currentCompletion);
+            if (m_layered) {
+                drawLayered(pPainter, m_channels, pWaveform, currentCompletion);
+            } else {
+                drawFiltered(pPainter, m_channels, pWaveform, currentCompletion);
+            }
             break;
         case Renderer::HSV:
             drawHsv(pPainter, m_channels, pWaveform, currentCompletion);
@@ -403,6 +410,26 @@ void QmlWaveformOverview::drawRgb(QPainter* pPainter,
             pPainter->drawLine(QPointF(offsetX, 0.0), QPointF(offsetX, rightValue));
         }
     }
+}
+
+void QmlWaveformOverview::drawLayered(QPainter* pPainter,
+        Channels channels,
+        ConstWaveformPointer pWaveform,
+        int completion) const {
+    const double offsetX = completion / 2.0;
+    const auto drawBand = [&](const QColor& color, uint8_t left, uint8_t right) {
+        pPainter->setPen(color);
+        if (!m_stereo) {
+            pPainter->drawLine(QPointF(offsetX, 0), QPointF(offsetX, left + right));
+            return;
+        }
+        pPainter->drawLine(
+                QPointF(offsetX, channels.testFlag(ChannelFlag::LeftChannel) ? -left : 0),
+                QPointF(offsetX, channels.testFlag(ChannelFlag::RightChannel) ? right : 0));
+    };
+    drawBand(m_colorLow, pWaveform->getLow(completion), pWaveform->getLow(completion + 1));
+    drawBand(m_colorMid, pWaveform->getMid(completion), pWaveform->getMid(completion + 1));
+    drawBand(m_colorHigh, pWaveform->getHigh(completion), pWaveform->getHigh(completion + 1));
 }
 
 void QmlWaveformOverview::drawFiltered(QPainter* pPainter,

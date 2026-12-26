@@ -767,6 +767,14 @@ BpmControl::SyncEngine BpmControl::syncEngine() {
 }
 
 void BpmControl::keepPhaseAsUserOffset() {
+    if (syncEngine() != SyncEngine::TempoSync &&
+            m_entryPending.exchange(false, std::memory_order_relaxed)) {
+        // Play was pressed with the hand on the platter: letting go is the
+        // entry of the deck, which goes on the beat of the leader
+        resetSyncAdjustment();
+        getEngineBuffer()->requestSyncPhase();
+        return;
+    }
     const double error = shortestPercentageChange(
             m_dSyncTargetBeatDistance.getValue(), m_pThisBeatDistance.get());
     m_dUserOffset.setValue(std::fmod(error + m_dUserOffset.getValue(), 1.0));
@@ -895,6 +903,7 @@ double BpmControl::calcSyncAdjustment(bool userTweakingSync) {
             adjustment = 1.0;
             m_bSyncPhaseCorrecting = false;
             m_bSyncPhaseHeld = true;
+            m_entryPending.store(false, std::memory_order_relaxed);
         }
     }
     m_dLastSyncAdjustment = adjustment;
@@ -929,6 +938,18 @@ double BpmControl::getBeatDistance(mixxx::audio::FramePos thisPosition) const {
 
     if (!prevBeatPosition.isValid() || !nextBeatPosition.isValid()) {
         return 0.0 - m_dUserOffset.getValue();
+    }
+
+    if (m_pBeats && (thisPosition < prevBeatPosition || thisPosition > nextBeatPosition)) {
+        // Right after a jump the beats around the old position are still set:
+        // the distance to them is many beats, not the place in this beat
+        mixxx::audio::FramePos prev;
+        mixxx::audio::FramePos next;
+        if (m_pBeats->findPrevNextBeats(thisPosition, &prev, &next, false) &&
+                prev.isValid() && next.isValid()) {
+            prevBeatPosition = prev;
+            nextBeatPosition = next;
+        }
     }
 
     const mixxx::audio::FrameDiff_t beatLengthFrames = nextBeatPosition - prevBeatPosition;
@@ -1394,7 +1415,7 @@ mixxx::audio::FramePos BpmControl::getBeatMatchPosition(
 }
 
 mixxx::audio::FramePos BpmControl::getPhraseMatchPosition(
-        mixxx::audio::FramePos thisPosition, bool playing) {
+        mixxx::audio::FramePos thisPosition, bool playing, bool wholeSection) {
     const mixxx::BeatsPointer pBeats = m_pBeats;
     if (!pBeats || !thisPosition.isValid() || m_loopEnabled.toBool() ||
             m_syncFreeTempo.load(std::memory_order_relaxed)) {
@@ -1427,13 +1448,18 @@ mixxx::audio::FramePos BpmControl::getPhraseMatchPosition(
     const double position = ownBeat(thisPosition.value());
     // The phase the DJ set by hand on either deck is kept
     const double leaderPosition = otherBeat(otherPosition.value()) - pOther->getUserOffset();
-    const double beat = phrasematch::matchBeat(
-                                phrasematch::sectionAt(getPhraseMarks(), position, ownBeat),
-                                position,
-                                phrasematch::sectionAt(
-                                        pOther->getPhraseMarks(), leaderPosition, otherBeat),
-                                leaderPosition,
-                                ratio) +
+    const phrasematch::Section own =
+            phrasematch::sectionAt(getPhraseMarks(), position, ownBeat);
+    const phrasematch::Section leader = phrasematch::sectionAt(
+            pOther->getPhraseMarks(), leaderPosition, otherBeat);
+    const double beat = (wholeSection
+                                        ? phrasematch::matchBeat(own,
+                                                  position,
+                                                  leader,
+                                                  leaderPosition,
+                                                  ratio)
+                                        : phrasematch::matchBar(
+                                                  position, leaderPosition, ratio)) +
             m_dUserOffset.getValue();
     const double whole = std::floor(beat);
     auto previous = pBeats->cfirstmarker();

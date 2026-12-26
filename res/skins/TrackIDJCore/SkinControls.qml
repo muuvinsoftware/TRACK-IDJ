@@ -13,7 +13,7 @@ Item {
         group: "[Skin]"
         key: "core_waveform_colors"
         persist: true
-        // Magenta e ambar, as cores da referencia
+        // 3 Band, o modelo do usuario
         defaultValue: 0
     }
     // Panels toggled in the top bar (FX, MIX, SP)

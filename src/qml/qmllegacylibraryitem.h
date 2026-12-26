@@ -1,6 +1,8 @@
 #pragma once
 
+#include <QColor>
 #include <QElapsedTimer>
+#include <QList>
 #include <QPixmap>
 #include <QPointer>
 #include <QQmlEngine>
@@ -37,6 +39,11 @@ class QmlLegacyLibraryItem : public QQuickPaintedItem {
     /// the whole library, so it follows the controller keys without delay.
     Q_PROPERTY(bool sidebarHidden READ sidebarHidden WRITE setSidebarHidden
                     NOTIFY sidebarHiddenChanged)
+    /// Colors of the lows, mids and highs of the overview column, drawn as
+    /// solid layers like the waveforms of the decks; empty keeps the built-in
+    /// look.
+    Q_PROPERTY(QList<QColor> overviewColors READ overviewColors WRITE setOverviewColors
+                    NOTIFY overviewColorsChanged)
     /// Folder (local path) with the skin's own icons of the library
     /// sections; empty keeps the built-in icons.
     Q_PROPERTY(QString sidebarIconDirectory READ sidebarIconDirectory WRITE
@@ -64,6 +71,11 @@ class QmlLegacyLibraryItem : public QQuickPaintedItem {
     }
     void setSidebarHidden(bool hidden);
 
+    QList<QColor> overviewColors() const {
+        return m_overviewColors;
+    }
+    void setOverviewColors(const QList<QColor>& colors);
+
     QString sidebarIconDirectory() const {
         return m_sidebarIconDirectory;
     }
@@ -74,6 +86,7 @@ class QmlLegacyLibraryItem : public QQuickPaintedItem {
     void scrollBarTextChanged();
     void sidebarHiddenChanged();
     void sidebarIconDirectoryChanged();
+    void overviewColorsChanged();
 
   protected:
     void mousePressEvent(QMouseEvent* pEvent) override;
@@ -163,6 +176,7 @@ class QmlLegacyLibraryItem : public QQuickPaintedItem {
     QString m_scrollBarText;
     bool m_sidebarHidden = false;
     QString m_sidebarIconDirectory;
+    QList<QColor> m_overviewColors;
 
     // Non-owning pointers (owned by m_pRootWidget's widget tree)
     WLibrary* m_pLibraryWidget = nullptr;

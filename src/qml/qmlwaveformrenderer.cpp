@@ -187,8 +187,11 @@ QmlWaveformRendererFactory::Renderer QmlWaveformRendererFiltered::create(
                       "on scene graph backend. Ignoring";
         options ^= allshader::WaveformRendererSignalBase::Option::HighDetail;
     }
-    pRenderer.reset(new allshader::WaveformRendererFiltered(
-            waveformWidget, m_stacked, options));
+    auto* pFiltered = new allshader::WaveformRendererFiltered(
+            waveformWidget, m_stacked, options);
+    pFiltered->setLayered(m_layered);
+    pFiltered->setExactColors(m_layered);
+    pRenderer.reset(pFiltered);
     setup(dynamic_cast<allshader::WaveformRendererSignalBase*>(pRenderer.get()));
 
     return QmlWaveformRendererFactory::Renderer{
@@ -274,6 +277,9 @@ QmlWaveformRendererFactory::Renderer QmlWaveformRendererBeat::create(
         mixxx::qml::WaveformRendererSignalBaseOptions options) const {
     auto pRenderer = std::make_unique<allshader::WaveformRenderBeat>(
             waveformWidget, m_position);
+    using Lines = allshader::WaveformRenderBeat::Lines;
+    pRenderer->setLines(m_barsOnly ? Lines::Bars : m_skipBars ? Lines::Beats : Lines::All);
+    pRenderer->setThin(m_thin);
     waveformWidget->setDisplayBeatGridAlpha(m_color.alphaF() * 100);
     pRenderer->setColor(m_color);
     connect(this,

@@ -68,6 +68,11 @@ class BpmControl : public EngineControl {
     /// position the DJ set instead of pulling the beats back (every sync
     /// engine)
     void keepPhaseAsUserOffset();
+    /// Play was pressed: until the beats are locked once, letting go of the
+    /// platter puts the deck on the beat instead of keeping it off the beat
+    void notifyPlayStarted() {
+        m_entryPending.store(true, std::memory_order_relaxed);
+    }
     // Get the phase offset from the specified position.
     mixxx::audio::FramePos getNearestPositionInPhase(
             mixxx::audio::FramePos thisPosition,
@@ -89,9 +94,13 @@ class BpmControl : public EngineControl {
     /// Phrase Sync: the position of this deck with its sections lined up with
     /// those of the other deck, exact in the beat too. Invalid when there is
     /// nothing to line up with (no other deck, no grid, a loop running).
+    /// wholeSection: asked for with PHRASE, the deck may jump far to reach the
+    /// same point of its section. Else (play, sync on) the deck stays where the
+    /// DJ put it: only the 1 of the bar goes on the 1 of the leader, with the
+    /// shortest move (2 beats at most).
     /// Engine thread only.
     mixxx::audio::FramePos getPhraseMatchPosition(
-            mixxx::audio::FramePos thisPosition, bool playing);
+            mixxx::audio::FramePos thisPosition, bool playing, bool wholeSection);
     /// getBeatDistance is adjusted to include the user offset so it's
     /// transparent to other decks.
     double getBeatDistance(mixxx::audio::FramePos thisPosition) const;
@@ -277,6 +286,7 @@ class BpmControl : public EngineControl {
     // to bring it in sync with the other decks. This value is added to the reported beat
     // distance to get the virtual beat distance used for sync.
     ControlValueAtomic<double> m_dUserOffset;
+    std::atomic<bool> m_entryPending{false};
     QAtomicInt m_resetSyncAdjustment;
     PollingControlProxy m_pSyncMode;
 

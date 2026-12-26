@@ -44,11 +44,16 @@ void WaveformRendererSignalBase::setHighColor(const QColor& highColor) {
 void WaveformRendererSignalBase::updateBandColors() {
     // Waveforms are never white: a white or gray band takes the hue of the
     // band below it (white highs the hue of the mids)
-    const QColor lowColor = mixxx::waveformColorWithoutWhite(m_skinLowColor);
-    const QColor midColor = mixxx::waveformColorWithoutWhite(m_skinMidColor,
-            lowColor.isValid() ? lowColor : mixxx::waveformDefaultColor());
-    const QColor highColor = mixxx::waveformColorWithoutWhite(m_skinHighColor,
-            midColor.isValid() ? midColor : mixxx::waveformDefaultColor());
+    QColor lowColor = m_skinLowColor;
+    QColor midColor = m_skinMidColor;
+    QColor highColor = m_skinHighColor;
+    if (!m_exactColors) {
+        lowColor = mixxx::waveformColorWithoutWhite(lowColor);
+        midColor = mixxx::waveformColorWithoutWhite(midColor,
+                lowColor.isValid() ? lowColor : mixxx::waveformDefaultColor());
+        highColor = mixxx::waveformColorWithoutWhite(highColor,
+                midColor.isValid() ? midColor : mixxx::waveformDefaultColor());
+    }
     if (lowColor.isValid()) {
         getRgbF(lowColor, &m_rgbLowColor_r, &m_rgbLowColor_g, &m_rgbLowColor_b);
         getRgbF(lowColor, &m_lowColor_r, &m_lowColor_g, &m_lowColor_b);

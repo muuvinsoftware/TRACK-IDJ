@@ -861,6 +861,7 @@ void EngineBuffer::slotControlPlayRequest(double v) {
     bool verifiedPlay = updateIndicatorsAndModifyPlay(v > 0.0, oldPlay);
 
     if (!oldPlay && verifiedPlay) {
+        m_pBpmControl->notifyPlayStarted();
         // Like Traktor: a synced deck starts exactly in phase with the
         // leader when play is pressed, also without quantize
         const bool synced = m_pSyncControl &&
@@ -870,9 +871,14 @@ void EngineBuffer::slotControlPlayRequest(double v) {
                 && m_pVinylControlControl && !m_pVinylControlControl->isEnabled()
 #endif
         ) {
-            // Phrase Sync: play comes in on the section of the leader too.
+            // Phrase Sync: the 1 of the bar comes in on the 1 of the leader, from
+            // the kick the DJ chose (PHRASE is what lines up whole sections).
             // Not for a cue that is only heard while its button is held
-            if (synced && BpmControl::syncEngine() == BpmControl::SyncEngine::PhraseSync &&
+            if (synced && m_pRateControl->isPlatterHeld() &&
+                    BpmControl::syncEngine() != BpmControl::SyncEngine::TempoSync) {
+                // The kick held under the hand stays there: the deck goes on
+                // the beat when the platter is let go
+            } else if (synced && BpmControl::syncEngine() == BpmControl::SyncEngine::PhraseSync &&
                     !m_pCueControl->isPreviewing()) {
                 requestPhraseMatch(false);
             } else {
@@ -1544,7 +1550,8 @@ void EngineBuffer::processSeek(bool paused) {
 
     mixxx::audio::FramePos phrasePosition;
     if (phraseMatch != 0) {
-        phrasePosition = m_pBpmControl->getPhraseMatchPosition(position, !paused);
+        phrasePosition = m_pBpmControl->getPhraseMatchPosition(
+                position, !paused, phraseMatch == 2);
     }
     if (phrasePosition.isValid()) {
         // Already exact within the beat

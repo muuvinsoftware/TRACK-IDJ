@@ -681,7 +681,7 @@ void SyncControl::slotSyncEnabledChangeRequest(double enabled) {
     m_pChannel->getEngineBuffer()->requestEnableSync(bEnabled);
     if (bEnabled && isPlaying() &&
             BpmControl::syncEngine() == BpmControl::SyncEngine::PhraseSync) {
-        // Lines up the sections as well, once sync is on
+        // Lines up the bars as well, once sync is on
         m_pChannel->getEngineBuffer()->requestPhraseMatch(false);
     }
 }

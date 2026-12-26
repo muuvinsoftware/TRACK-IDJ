@@ -93,7 +93,8 @@ Item {
                 colorMid: Theme.waveformMid
                 colorHigh: Theme.waveformHigh
                 interactive: !root.passthroughEnabled
-                renderer: root.useFilteredOverview
+                layered: Theme.waveformLayered
+                renderer: root.useFilteredOverview || Theme.waveformLayered
                         ? Mixxx.WaveformOverview.Renderer.Filtered
                         : root.useHsvOverview
                         ? Mixxx.WaveformOverview.Renderer.HSV
