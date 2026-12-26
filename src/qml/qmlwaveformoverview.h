@@ -10,6 +10,7 @@
 
 #include "control/controlproxy.h"
 #include "qmltrackproxy.h"
+#include "waveform/renderers/cuecoloredsections.h"
 #include "waveform/renderers/tracksections.h"
 #include "waveform/waveform.h"
 
@@ -43,6 +44,9 @@ class QmlWaveformOverview : public QQuickPaintedItem {
     /// From each hot cue to the next one the waveform takes the cue color
     Q_PROPERTY(bool cueColoredSections MEMBER m_cueColoredSections NOTIFY
                     cueColoredSectionsChanged)
+    /// The loud parts of the track fill the height, drawn sharp on the pixels
+    /// of the screen
+    Q_PROPERTY(bool fillHeight MEMBER m_fillHeight NOTIFY fillHeightChanged)
     QML_NAMED_ELEMENT(WaveformOverview)
 
   public:
@@ -119,8 +123,13 @@ class QmlWaveformOverview : public QQuickPaintedItem {
     void colorLowChanged(const QColor& color);
     void cueColoredSectionsChanged();
     void layeredChanged();
+    void fillHeightChanged();
 
   private:
+    void drawFilled(QPainter* pPainter,
+            const Waveform& waveform,
+            int completion,
+            const std::vector<CueColoredSection>& cueSections);
     void drawLayered(QPainter* pPainter,
             Channels channels,
             ConstWaveformPointer pWaveform,
@@ -164,6 +173,7 @@ class QmlWaveformOverview : public QQuickPaintedItem {
     QColor m_colorLow;
     bool m_cueColoredSections{false};
     bool m_layered{false};
+    bool m_fillHeight{false};
     // Band colors used while painting (the ones of the hot cue section)
     QColor m_paintColorHigh;
     QColor m_paintColorMid;

@@ -94,6 +94,8 @@ Item {
                 colorHigh: Theme.waveformHigh
                 interactive: !root.passthroughEnabled
                 layered: Theme.waveformLayered
+                // Loud parts up to the edges, sharp on the pixels
+                fillHeight: true
                 renderer: root.useFilteredOverview || Theme.waveformLayered
                         ? Mixxx.WaveformOverview.Renderer.Filtered
                         : root.useHsvOverview

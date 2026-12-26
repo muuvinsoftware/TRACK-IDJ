@@ -1,6 +1,9 @@
 #include "qml/qmlwaveformoverview.h"
 
 #include <algorithm>
+#include <array>
+#include <cmath>
+#include <vector>
 
 #include "control/controlproxy.h"
 #include "moc_qmlwaveformoverview.cpp"
@@ -15,6 +18,10 @@
 
 namespace {
 constexpr double kDesiredChannelHeight = 255;
+// Filled overview: this part of the track fits in the height, the few louder
+// peaks are cut at the edge instead of making all the rest thin
+constexpr double kFilledQuantile = 0.97;
+constexpr double kFilledHeight = 0.94;
 } // namespace
 
 namespace mixxx {
@@ -39,6 +46,9 @@ QmlWaveformOverview::QmlWaveformOverview(QQuickItem* parent)
         }
     });
     connect(this, &QmlWaveformOverview::layeredChanged, this, [this]() {
+        update();
+    });
+    connect(this, &QmlWaveformOverview::fillHeightChanged, this, [this]() {
         update();
     });
     connect(this, &QmlWaveformOverview::cueColoredSectionsChanged, this, [this]() {
@@ -256,6 +266,18 @@ void QmlWaveformOverview::paint(QPainter* pPainter) {
         return;
     }
 
+    if (m_fillHeight && m_renderer != Renderer::HSV) {
+        drawFilled(pPainter,
+                *pWaveform,
+                waveformCompletion,
+                m_cueColoredSections ? cueColoredSections(pTrack)
+                                     : std::vector<CueColoredSection>{});
+        if (m_minuteMarkers) {
+            drawMinuteMarkers(pPainter, m_pTrack->getDuration());
+        }
+        return;
+    }
+
     const double desiredWidth = static_cast<double>(dataSize) / 2.0;
     double amplitudeScale = 1.0;
     if (m_normalized) {
@@ -365,6 +387,121 @@ void QmlWaveformOverview::paint(QPainter* pPainter) {
 
     // The named sections (Intro, Verse, Drop...) are not drawn on the
     // overview: the user wants the static waveform clean, in every skin
+}
+
+void QmlWaveformOverview::drawFilled(QPainter* pPainter,
+        const Waveform& waveform,
+        int completion,
+        const std::vector<CueColoredSection>& cueSections) {
+    // One column per pixel of the screen, also with Windows scaling
+    const double pixelScale = std::max(1.0, std::abs(pPainter->combinedTransform().m11()));
+    const int columnCount = static_cast<int>(std::floor(width() * pixelScale));
+    const int pointCount = waveform.getDataSize() / 2;
+    const int completedPoints = completion / 2;
+    if (columnCount <= 0 || pointCount <= 0) {
+        return;
+    }
+
+    const bool filtered = m_renderer == Renderer::Filtered;
+    const double midGain = m_layered ? 1.0 : 1.5;
+    const double highGain = m_layered ? 1.0 : 2.0;
+    // Loudest low, mid, high and all of the points of each column
+    struct Column {
+        std::array<double, 4> left{};
+        std::array<double, 4> right{};
+    };
+    std::vector<Column> columns;
+    columns.reserve(columnCount);
+    std::vector<double> peaks;
+    peaks.reserve(columnCount);
+    const auto addPoint = [&](std::array<double, 4>* pBands, int index) {
+        (*pBands)[0] = std::max<double>((*pBands)[0], waveform.getLow(index));
+        (*pBands)[1] = std::max<double>((*pBands)[1], waveform.getMid(index) * midGain);
+        (*pBands)[2] = std::max<double>((*pBands)[2], waveform.getHigh(index) * highGain);
+        (*pBands)[3] = std::max<double>((*pBands)[3], waveform.getAll(index));
+    };
+    const auto columnHeight = [&](const std::array<double, 4>& bands) {
+        return filtered ? std::max({bands[0], bands[1], bands[2]}) : bands[3];
+    };
+    for (int x = 0; x < columnCount; ++x) {
+        const int first = static_cast<int>(static_cast<qint64>(x) * pointCount / columnCount);
+        const int last = std::max(first + 1,
+                static_cast<int>(static_cast<qint64>(x + 1) * pointCount / columnCount));
+        if (first >= completedPoints) {
+            break;
+        }
+        Column column;
+        for (int i = first; i < std::min(last, completedPoints); ++i) {
+            addPoint(&column.left, 2 * i);
+            addPoint(&column.right, 2 * i + 1);
+        }
+        const double peak = std::max(columnHeight(column.left), columnHeight(column.right));
+        if (peak > 0) {
+            peaks.push_back(peak);
+        }
+        columns.push_back(column);
+    }
+    if (peaks.empty()) {
+        return;
+    }
+    const auto quantile = peaks.begin() +
+            static_cast<std::ptrdiff_t>((peaks.size() - 1) * kFilledQuantile);
+    std::nth_element(peaks.begin(), quantile, peaks.end());
+    const double available = m_stereo ? height() / 2.0 : height();
+    const double scale = available * kFilledHeight / *quantile;
+
+    const QColor normalColorLow = waveformColorWithoutWhite(m_colorLow);
+    const QColor normalColorMid = waveformColorWithoutWhite(m_colorMid, normalColorLow);
+    const QColor normalColorHigh = waveformColorWithoutWhite(m_colorHigh, normalColorMid);
+    m_paintColorLow = normalColorLow;
+    m_paintColorMid = normalColorMid;
+    m_paintColorHigh = normalColorHigh;
+    const double audioVisualRatio = waveform.getAudioVisualRatio();
+    std::size_t nextCueSection = 0;
+
+    pPainter->save();
+    pPainter->setRenderHint(QPainter::Antialiasing, false);
+    const double columnWidth = 1.0 / pixelScale;
+    for (int x = 0; x < static_cast<int>(columns.size()); ++x) {
+        const double frame = static_cast<double>(x) * pointCount / columnCount * audioVisualRatio;
+        while (audioVisualRatio > 0.0 && nextCueSection < cueSections.size() &&
+                cueSections[nextCueSection].startFrame <= frame) {
+            const CueColoredSection& section = cueSections[nextCueSection++];
+            m_paintColorLow = section.normalColors ? normalColorLow : section.low;
+            m_paintColorMid = section.normalColors ? normalColorMid : section.mid;
+            m_paintColorHigh = section.normalColors ? normalColorHigh : section.high;
+        }
+        const Column& column = columns[x];
+        const auto drawBar = [&](const QColor& color, double left, double right) {
+            const double up = std::min(available, left * scale);
+            const double down = std::min(available, right * scale);
+            if (m_stereo) {
+                pPainter->fillRect(
+                        QRectF(x * columnWidth, available - up, columnWidth, up + down), color);
+            } else {
+                const double bar = std::max(up, down);
+                pPainter->fillRect(
+                        QRectF(x * columnWidth, height() - bar, columnWidth, bar), color);
+            }
+        };
+        if (filtered) {
+            // Lows, mids, highs in front, like the scrolling waveforms
+            const std::array<QColor, 3> colors = m_layered
+                    ? std::array<QColor, 3>{m_colorLow, m_colorMid, m_colorHigh}
+                    : std::array<QColor, 3>{m_paintColorLow, m_paintColorMid, m_paintColorHigh};
+            for (std::size_t band = 0; band < colors.size(); ++band) {
+                drawBar(colors[band], column.left[band], column.right[band]);
+            }
+        } else {
+            const QColor color = getRgbPenColor(column.left[0] + column.right[0],
+                    column.left[1] + column.right[1],
+                    column.left[2] + column.right[2]);
+            if (color.isValid()) {
+                drawBar(color, column.left[3], column.right[3]);
+            }
+        }
+    }
+    pPainter->restore();
 }
 
 void QmlWaveformOverview::drawRgb(QPainter* pPainter,
