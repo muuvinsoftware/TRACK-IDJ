@@ -1372,7 +1372,7 @@ void BaseTrackPlayerImpl::slotPhraseSync(double value) {
     // The audio engine moves the deck: tempo, beat, bar and section in one
     // step, exact to the sample
     ControlObject::set(ConfigKey(getGroup(), QStringLiteral("sync_enabled")), 1.0);
-    m_pChannel->getEngineBuffer()->requestPhraseMatch(true);
+    m_pChannel->getEngineBuffer()->requestPhraseMatch();
     qInfo() << "Phrase Sync:" << getGroup() << "secoes alinhadas com" << leader;
 }
 
@@ -1454,7 +1454,7 @@ void BaseTrackPlayerImpl::slotMixTick() {
             const double leaderBeat = BeatUtils::beatNumberAt(pLeaderBeats, deckFrame(leader));
             if (std::floor(leaderBeat / 4.0) != std::floor(m_phraseWaitLastBeat / 4.0)) {
                 ControlObject::set(ConfigKey(getGroup(), QStringLiteral("sync_enabled")), 1.0);
-                m_pChannel->getEngineBuffer()->requestPhraseMatch(true);
+                m_pChannel->getEngineBuffer()->requestPhraseMatch();
                 m_pPlay->set(1.0);
                 m_phraseWaitLeader.clear();
                 qInfo() << "Phrase Sync:" << getGroup() << "entrou na frase de" << leader;

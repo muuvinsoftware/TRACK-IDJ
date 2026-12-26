@@ -217,7 +217,6 @@ void MixAssistant::setMessage(const QString& text) {
 void MixAssistant::tick() {
     const double seconds = kTickMs / 1000.0;
     updateDecks(seconds);
-    updateSyncEngine();
     updateSaveMyMix();
     updateVocalGuard(seconds);
     updateTransition(seconds);
@@ -236,28 +235,6 @@ void MixAssistant::tick() {
     }
     if (m_ticks % 4 == 0) {
         publishState();
-    }
-}
-
-void MixAssistant::updateSyncEngine() {
-    const auto engine = BpmControl::syncEngine();
-    if (engine == m_syncEngine) {
-        return;
-    }
-    m_syncEngine = engine;
-    if (engine != BpmControl::SyncEngine::PhraseSync || !leader()) {
-        return;
-    }
-    // Phrase Sync was just chosen: the decks in sync that nobody hears yet
-    // take the sections at once. A deck that is heard never jumps; its
-    // sections are lined up with the next SYNC or play.
-    for (const Deck& deck : m_decks) {
-        if (deck.playing && !deck.audible &&
-                static_cast<SyncMode>(static_cast<int>(
-                        get(deck.group, QStringLiteral("sync_mode")))) == SyncMode::Follower) {
-            ControlObject::set(ConfigKey(deck.group, QStringLiteral("phrase_sync")), 1.0);
-            ControlObject::set(ConfigKey(deck.group, QStringLiteral("phrase_sync")), 0.0);
-        }
     }
 }
 

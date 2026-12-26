@@ -454,8 +454,8 @@ void EngineBuffer::requestSyncPhase() {
     m_iSeekPhaseQueued = 1;
 }
 
-void EngineBuffer::requestPhraseMatch(bool force) {
-    m_iPhraseMatchQueued = force ? 2 : 1;
+void EngineBuffer::requestPhraseMatch() {
+    m_iPhraseMatchQueued = 1;
     requestSyncPhase();
 }
 
@@ -871,16 +871,13 @@ void EngineBuffer::slotControlPlayRequest(double v) {
                 && m_pVinylControlControl && !m_pVinylControlControl->isEnabled()
 #endif
         ) {
-            // Phrase Sync: the 1 of the bar comes in on the 1 of the leader, from
-            // the kick the DJ chose (PHRASE is what lines up whole sections).
-            // Not for a cue that is only heard while its button is held
+            // Every sync type starts from the point the DJ chose, on the closest
+            // beat of the leader (half a beat at most). Bars and sections are up
+            // to the DJ: only PHRASE moves the deck to line them up
             if (synced && m_pRateControl->isPlatterHeld() &&
                     BpmControl::syncEngine() != BpmControl::SyncEngine::TempoSync) {
                 // The kick held under the hand stays there: the deck goes on
                 // the beat when the platter is let go
-            } else if (synced && BpmControl::syncEngine() == BpmControl::SyncEngine::PhraseSync &&
-                    !m_pCueControl->isPreviewing()) {
-                requestPhraseMatch(false);
             } else {
                 requestSyncPhase();
             }
@@ -1484,16 +1481,10 @@ void EngineBuffer::processSeek(bool paused) {
     mixxx::audio::FramePos position = queuedSeek.position;
 
     // Add SEEK_PHASE bit, if any
-    int phraseMatch = 0;
+    bool phraseMatch = false;
     if (m_iSeekPhaseQueued.fetchAndStoreRelease(0)) {
         seekType |= SEEK_PHASE;
-        phraseMatch = m_iPhraseMatchQueued.fetchAndStoreRelease(0);
-        if (phraseMatch == 1 &&
-                (paused || seekType != SEEK_PHASE || !isFollower(m_pSyncControl->getSyncMode()))) {
-            // A hot cue the DJ jumps to is played as asked, on the beat; the
-            // deck the others follow is never moved
-            phraseMatch = 0;
-        }
+        phraseMatch = m_iPhraseMatchQueued.fetchAndStoreRelease(0) != 0;
     }
     const bool seekToBeat = m_iSeekToBeatQueued.fetchAndStoreRelease(0) &&
             seekType == SEEK_STANDARD && m_quantize.toBool();
@@ -1549,9 +1540,8 @@ void EngineBuffer::processSeek(bool paused) {
     position = std::min<mixxx::audio::FramePos>(position, m_trackEndPositionOld);
 
     mixxx::audio::FramePos phrasePosition;
-    if (phraseMatch != 0) {
-        phrasePosition = m_pBpmControl->getPhraseMatchPosition(
-                position, !paused, phraseMatch == 2);
+    if (phraseMatch) {
+        phrasePosition = m_pBpmControl->getPhraseMatchPosition(position, !paused);
     }
     if (phrasePosition.isValid()) {
         // Already exact within the beat

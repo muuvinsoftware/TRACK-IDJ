@@ -126,11 +126,4 @@ inline double matchBeat(const Section& own,
     return beat;
 }
 
-/// The beat closest to where the DJ put this deck with its bars on those of
-/// the leader: the kick chosen by hand stays the one that is heard first.
-/// The bars are those of the beat grids, as the DJ sees them.
-inline double matchBar(double ownPosition, double leaderPosition, double ratio) {
-    return ownPosition + std::remainder(leaderPosition * ratio - ownPosition, kBarBeats);
-}
-
 } // namespace phrasematch

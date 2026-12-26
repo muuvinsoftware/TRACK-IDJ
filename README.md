@@ -122,7 +122,7 @@ Stems are the separate parts of a track. TRACK IDJ splits every track into four:
 - Two decks with key shift and **sync key**, slip, reverse, brake, vinyl mode and repeat.
 - **Master Tempo** (key lock) for mixing different styles: the track keeps its original key, and sync picks the relation that changes its speed the least (1:1, half or double time, 3:2, 4:3).
 - **Four sync engines**: **BPM Sync** (tempo only), **Beat Sync** (tempo and phase), **Phrase Sync** and **Smart Sync**. Pick another one in the preferences and it works at once, while you play.
-- **Phrase Sync** brings the track in from the kick you chose, on the beat, with its bar on the bar of the other track. The **PHRASE** button lines up whole sections (Intro, Verse, Build, Drop, Break, Outro), so both tracks reach their next section together.
+- **Every sync type starts from the point you chose**, on the beat of the other track. With **Phrase Sync**, the **PHRASE** button lines up whole sections (Intro, Verse, Build, Drop, Break, Outro), so both tracks reach their next section together.
 - **Your phase is kept**: with sync on, nudge with the edge of the jog wheel or move the tempo fader, and TRACK IDJ keeps the position you set, in Beat Sync and BPM Sync.
 
 ### 📐 Beat grid

@@ -143,9 +143,9 @@ class EngineBuffer : public EngineObject {
     void queueNewPlaypos(mixxx::audio::FramePos newpos, enum SeekRequest seekType);
     void requestSyncPhase();
     /// Phrase Sync: lines up the sections of this deck with those of the
-    /// deck it follows, in the next audio callback. force: asked for by the
-    /// DJ (PHRASE), also while paused; else only for a playing, synced deck
-    void requestPhraseMatch(bool force);
+    /// deck it follows, in the next audio callback. Only when the DJ asks
+    /// for it (PHRASE): the deck may jump far
+    void requestPhraseMatch();
     void setPhraseMarks(const phrasematch::Marks& marks);
     phrasematch::Marks getPhraseMarks() const;
     void requestEnableSync(bool enabled);

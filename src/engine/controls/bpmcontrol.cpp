@@ -1415,7 +1415,7 @@ mixxx::audio::FramePos BpmControl::getBeatMatchPosition(
 }
 
 mixxx::audio::FramePos BpmControl::getPhraseMatchPosition(
-        mixxx::audio::FramePos thisPosition, bool playing, bool wholeSection) {
+        mixxx::audio::FramePos thisPosition, bool playing) {
     const mixxx::BeatsPointer pBeats = m_pBeats;
     if (!pBeats || !thisPosition.isValid() || m_loopEnabled.toBool() ||
             m_syncFreeTempo.load(std::memory_order_relaxed)) {
@@ -1452,14 +1452,8 @@ mixxx::audio::FramePos BpmControl::getPhraseMatchPosition(
             phrasematch::sectionAt(getPhraseMarks(), position, ownBeat);
     const phrasematch::Section leader = phrasematch::sectionAt(
             pOther->getPhraseMarks(), leaderPosition, otherBeat);
-    const double beat = (wholeSection
-                                        ? phrasematch::matchBeat(own,
-                                                  position,
-                                                  leader,
-                                                  leaderPosition,
-                                                  ratio)
-                                        : phrasematch::matchBar(
-                                                  position, leaderPosition, ratio)) +
+    const double beat =
+            phrasematch::matchBeat(own, position, leader, leaderPosition, ratio) +
             m_dUserOffset.getValue();
     const double whole = std::floor(beat);
     auto previous = pBeats->cfirstmarker();

@@ -11,7 +11,6 @@
 #include <optional>
 #include <vector>
 
-#include "engine/controls/bpmcontrol.h"
 #include "preferences/usersettings.h"
 #include "track/track_decl.h"
 #include "track/trackid.h"
@@ -139,8 +138,6 @@ class MixAssistant : public QObject {
 
     void tick();
     void updateDecks(double seconds);
-    /// Phrase Sync chosen while decks are playing
-    void updateSyncEngine();
     void updateSaveMyMix();
     void updateVocalGuard(double seconds);
     void updateTransition(double seconds);
@@ -191,7 +188,6 @@ class MixAssistant : public QObject {
     int m_clash = 0;
     double m_clashHold = 0.0;
     TrackId m_leaderId;
-    BpmControl::SyncEngine m_syncEngine = BpmControl::syncEngine();
     int m_ticks = 0;
 
     TrackId m_pendingId;

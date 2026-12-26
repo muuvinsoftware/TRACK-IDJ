@@ -500,11 +500,11 @@ void DlgPrefDeck::setupSyncEngineOptions() {
             "beats snap back onto the other deck's beats."));
     m_pRadioSyncEnginePhrase = new QRadioButton(tr("Phrase Sync"), this);
     m_pRadioSyncEnginePhrase->setToolTip(tr(
-            "Beat Sync plus the bars: when SYNC or play is pressed, the 1 of "
-            "the bar goes on the 1 of the other deck, starting from the kick "
-            "you chose. PHRASE lines up the whole sections (Intro, Verse, "
-            "Build, Drop, Break, Outro), so both tracks reach their next "
-            "section together. Hot cues are played as they are."));
+            "Beat Sync plus the sections. SYNC and play start from the point "
+            "you chose, on the beat of the other deck. PHRASE lines up the "
+            "whole sections (Intro, Verse, Build, Drop, Break, Outro), so "
+            "both tracks reach their next section together. Hot cues are "
+            "played as they are."));
     auto* pGroup = new QButtonGroup(this);
     pGroup->addButton(m_pRadioSyncEngineSmart);
     pGroup->addButton(m_pRadioSyncEngineBpm);

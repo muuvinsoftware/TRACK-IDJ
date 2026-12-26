@@ -39,9 +39,9 @@ class BpmControl : public EngineControl {
         TempoSync = 0,
         BeatSync = 1,
         SmartSync = 2,
-        /// Phrase Sync: Beat Sync, and when sync is engaged or a synced deck
-        /// starts, its section (Intro, Drop, Outro...) is lined up with the
-        /// one of the leader, so both reach their next section together
+        /// Phrase Sync: Beat Sync; PHRASE lines up the section (Intro, Drop,
+        /// Outro...) with the one of the leader, so both reach their next
+        /// section together. Play and SYNC start from the point the DJ chose
         PhraseSync = 3,
     };
     static constexpr SyncEngine kDefaultSyncEngine = SyncEngine::SmartSync;
@@ -94,13 +94,12 @@ class BpmControl : public EngineControl {
     /// Phrase Sync: the position of this deck with its sections lined up with
     /// those of the other deck, exact in the beat too. Invalid when there is
     /// nothing to line up with (no other deck, no grid, a loop running).
-    /// wholeSection: asked for with PHRASE, the deck may jump far to reach the
-    /// same point of its section. Else (play, sync on) the deck stays where the
-    /// DJ put it: only the 1 of the bar goes on the 1 of the leader, with the
-    /// shortest move (2 beats at most).
+    /// Only asked for with PHRASE: the deck may jump far to reach the same
+    /// point of its section. Play and SYNC never do, they start from the point
+    /// the DJ chose.
     /// Engine thread only.
     mixxx::audio::FramePos getPhraseMatchPosition(
-            mixxx::audio::FramePos thisPosition, bool playing, bool wholeSection);
+            mixxx::audio::FramePos thisPosition, bool playing);
     /// getBeatDistance is adjusted to include the user offset so it's
     /// transparent to other decks.
     double getBeatDistance(mixxx::audio::FramePos thisPosition) const;
