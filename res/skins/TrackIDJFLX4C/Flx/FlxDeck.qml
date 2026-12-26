@@ -656,7 +656,7 @@ Rectangle {
             Layout.fillWidth: root.wide
             Layout.fillHeight: !root.wide
             Layout.preferredWidth: root.wide ? -1 : Math.round(58 * root.s)
-            columns: root.wide ? 13 : 1
+            columns: root.wide ? 15 : 1
             columnSpacing: Math.round(6 * root.s)
             rowSpacing: Math.round(3 * root.s)
 
@@ -667,6 +667,8 @@ Rectangle {
                     {text: "−", key: "beats_adjust_slower", fineKey: "beats_adjust_slower_fine", weight: 1},
                     {text: "+", key: "beats_adjust_faster", fineKey: "beats_adjust_faster_fine", weight: 1},
                     {text: "SET", key: "beats_translate_curpos", fineKey: "", weight: 1.4},
+                    // Red dot: the bar (red line) starts at the play position
+                    {text: "", key: "beats_set_bar_start", fineKey: "", weight: 1},
                     {text: "MATCH", key: "beats_translate_match_alignment", fineKey: "", weight: 1.6},
                     {text: "½", key: "beats_set_halve", fineKey: "", weight: 1},
                     {text: "×2", key: "beats_set_double", fineKey: "", weight: 1},
@@ -719,6 +721,17 @@ Rectangle {
                             if (modelData.fineKey !== "")
                                 fineProxy.value = 0;
                         }
+                    }
+
+                    // Red dot: the beat at the play position becomes the 1 of the bars
+                    Rectangle {
+                        visible: toolKey.modelData.key === "beats_set_bar_start"
+                        anchors.centerIn: parent
+                        width: Math.max(6, Math.min(10, Math.round(parent.height * 0.42)))
+                        height: width
+                        radius: width / 2
+                        antialiasing: true
+                        color: "#ff3b3b"
                     }
 
                     Mixxx.ControlProxy {

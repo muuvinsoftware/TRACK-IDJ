@@ -676,6 +676,23 @@ int BeatUtils::trackEnergy(const ConstWaveformPointer& pWaveform, double bpm) {
     return std::clamp(static_cast<int>(std::lround(1.0 + 9.0 * score)), 1, 10);
 }
 
+namespace {
+const QString kBarStartByHand = QStringLiteral("bar_start=1");
+} // namespace
+
+bool BeatUtils::isBarStartByHand(const mixxx::BeatsPointer& pBeats) {
+    return pBeats && pBeats->getSubVersion().split(QChar('|')).contains(kBarStartByHand);
+}
+
+mixxx::BeatsPointer BeatUtils::withBarStartByHand(const mixxx::BeatsPointer& pBeats) {
+    if (isBarStartByHand(pBeats)) {
+        return pBeats;
+    }
+    const QString subVersion = pBeats->getSubVersion();
+    return pBeats->withSubVersion(
+            subVersion.isEmpty() ? kBarStartByHand : subVersion + QChar('|') + kBarStartByHand);
+}
+
 bool BeatUtils::placeSmartCues(const TrackPointer& pTrack,
         const QString& group,
         bool redoSmartCues,
@@ -877,7 +894,9 @@ bool BeatUtils::placeSmartCues(const TrackPointer& pTrack,
 
     const int gridDownbeat = (((-firstIndex) % 4) + 4) % 4;
     int downbeat = gridDownbeat;
-    if (firstKickBeat >= 0) {
+    if (isBarStartByHand(pBeats)) {
+        // The DJ chose the 1 with the red button of the grid: it stays
+    } else if (firstKickBeat >= 0) {
         // The drums come in on the 1 of the bar
         downbeat = firstKickBeat % 4;
     } else {

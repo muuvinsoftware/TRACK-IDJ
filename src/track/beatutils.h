@@ -60,6 +60,10 @@ class BeatUtils {
     /// waveform are not ready.
     /// Version of the smart cue analysis: the cues of an older one are redone
     static constexpr int kSmartCueVersion = 10;
+    /// The 1 of the bars chosen by the DJ (red button of the grid): kept by
+    /// the smart cues, which otherwise find it in the music
+    static bool isBarStartByHand(const mixxx::BeatsPointer& pBeats);
+    static mixxx::BeatsPointer withBarStartByHand(const mixxx::BeatsPointer& pBeats);
     static bool placeSmartCues(const TrackPointer& pTrack,
             const QString& label,
             bool redoSmartCues,

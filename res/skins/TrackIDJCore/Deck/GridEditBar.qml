@@ -5,8 +5,8 @@ import "../Controls"
 import "../Theme"
 
 // Beatgrid alignment, always shown under the track display: move the
-// grid, change its tempo, set it to the play position, match it to the
-// other deck, halve/double, tap, undo and lock the BPM.
+// grid, change its tempo, set it to the play position, choose the 1 of the
+// bars (red dot), match it to the other deck, halve/double, tap, undo and lock the BPM.
 Rectangle {
     id: root
 
@@ -42,6 +42,8 @@ Rectangle {
                 {"key": "beats_adjust_slower", "fine": "beats_adjust_slower_fine", "text": "−"},
                 {"key": "beats_adjust_faster", "fine": "beats_adjust_faster_fine", "text": "+"},
                 {"key": "beats_translate_curpos", "text": "SET"},
+                // Red dot: the bar (red line) starts at the play position
+                {"key": "beats_set_bar_start", "text": ""},
                 {"key": "beats_translate_match_alignment", "text": "MATCH"},
                 {"key": "beats_set_halve", "text": "½"},
                 {"key": "beats_set_double", "text": "×2"},
@@ -62,6 +64,17 @@ Rectangle {
                 rightClickKey: modelData.fine ?? ""
                 text: modelData.text
                 fontSize: Theme.fontTiny
+
+                // Red dot: the beat at the play position becomes the 1 of the bars
+                Rectangle {
+                    visible: modelData.key === "beats_set_bar_start"
+                    anchors.centerIn: parent
+                    width: Math.max(6, Math.min(10, Math.round(parent.height * 0.42)))
+                    height: width
+                    radius: width / 2
+                    antialiasing: true
+                    color: "#ff3b3b"
+                }
             }
         }
 

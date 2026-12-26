@@ -345,6 +345,10 @@ ControlPickerMenu::ControlPickerMenu(QWidget* pParent)
             tr("Adjust Beatgrid"),
             tr("Align beatgrid to current position"),
             pBpmMenu);
+    addDeckControl("beats_set_bar_start",
+            tr("Set Bar Start"),
+            tr("Make the beat at the play position the first beat of the bars"),
+            pBpmMenu);
     addDeckControl("beats_translate_match_alignment",
             tr("Adjust Beatgrid - Match Alignment"),
             tr("Adjust beatgrid to match another playing deck."),

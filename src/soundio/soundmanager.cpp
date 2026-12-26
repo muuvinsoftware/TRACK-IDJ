@@ -144,6 +144,13 @@ SoundManager::SoundManager(
                        << "ms, maior intervalo entre chamadas da placa" << gapUs / 1000.0
                        << "ms (buffer" << bufferUs / 1000.0 << "ms)";
         }
+        // The sound card stopped asking for audio: silence without any
+        // underflow reported by the driver
+        if (gapUs > std::max<qint64>(3 * bufferUs, 250000) &&
+                m_devicesOpenedTimer.elapsed() > 5000) {
+            qWarning() << "Som parado: a placa de som ficou" << gapUs / 1000.0
+                       << "ms sem pedir audio ao app (driver, USB ou Windows)";
+        }
         const double newUnderflows = std::max(0.0, count - m_loggedUnderflowCount);
         m_loggedUnderflowCount = count;
         checkSafetyBuffer(newUnderflows);

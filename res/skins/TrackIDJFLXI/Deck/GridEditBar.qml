@@ -5,8 +5,8 @@ import "../Controls"
 import "../Theme"
 
 // Beatgrid alignment, always shown under the track display: move the
-// grid, change its tempo, set it to the play position, match it to the
-// other deck, halve/double, tap, undo and lock the BPM.
+// grid, change its tempo, set it to the play position, choose the 1 of the
+// bars (red dot), match it to the other deck, halve/double, tap, undo and lock the BPM.
 Rectangle {
     id: root
 
@@ -17,6 +17,18 @@ Rectangle {
     // sobre as colunas de baixo; vazia: fila com o rotulo e teclas iguais
     property var keyRects: []
     readonly property bool aligned: root.keyRects && root.keyRects.length === 11
+    // The red dot shares the column of SET
+    readonly property var keySlots: {
+        if (!root.aligned) {
+            return [];
+        }
+        const slots = root.keyRects.slice();
+        const set = slots[4];
+        const half = Math.floor((set.w - root.gap) / 2);
+        slots.splice(4, 1, {"x": set.x, "w": set.w - half - root.gap},
+                {"x": set.x + set.w - half, "w": half});
+        return slots;
+    }
     readonly property var keys: [
         // Left click: 5 ms / 0.01 BPM. Right click: fine 1 ms / 0.001 BPM
         {"key": "beats_translate_earlier", "fine": "beats_translate_earlier_fine", "text": "◀◀"},
@@ -24,6 +36,8 @@ Rectangle {
         {"key": "beats_adjust_slower", "fine": "beats_adjust_slower_fine", "text": "−"},
         {"key": "beats_adjust_faster", "fine": "beats_adjust_faster_fine", "text": "+"},
         {"key": "beats_translate_curpos", "text": qsTr("SET")},
+        // Red dot: the bar (red line) starts at the play position
+        {"key": "beats_set_bar_start", "text": ""},
         {"key": "beats_translate_match_alignment", "text": qsTr("MATCH")},
         {"key": "beats_set_halve", "text": "½"},
         {"key": "beats_set_double", "text": "×2"},
@@ -37,14 +51,14 @@ Rectangle {
 
     // Teclas alinhadas com as colunas do deck
     Repeater {
-        model: root.aligned ? 11 : 0
+        model: root.keySlots.length
 
         PButton {
             required property int index
-            readonly property bool lock: index === 10
+            readonly property bool lock: index === root.keys.length
 
-            x: root.keyRects[index].x
-            width: root.keyRects[index].w
+            x: root.keySlots[index].x
+            width: root.keySlots[index].w
             height: root.height
             group: root.group
             key: lock ? "bpmlock" : root.keys[index].key
@@ -54,6 +68,17 @@ Rectangle {
             fontSize: Theme.fontTiny
             activeColor: lock ? Theme.gold : Theme.accent
             activeTextColor: Theme.buttonActiveText
+
+            // Red dot: the beat at the play position becomes the 1 of the bars
+            Rectangle {
+                visible: key === "beats_set_bar_start"
+                anchors.centerIn: parent
+                width: Math.max(6, Math.min(10, Math.round(parent.height * 0.42)))
+                height: width
+                radius: width / 2
+                antialiasing: true
+                color: "#ff3b3b"
+            }
         }
     }
 
@@ -92,6 +117,17 @@ Rectangle {
                 rightClickKey: modelData.fine ?? ""
                 text: modelData.text
                 fontSize: Theme.fontTiny
+
+                // Red dot: the beat at the play position becomes the 1 of the bars
+                Rectangle {
+                    visible: modelData.key === "beats_set_bar_start"
+                    anchors.centerIn: parent
+                    width: Math.max(6, Math.min(10, Math.round(parent.height * 0.42)))
+                    height: width
+                    radius: width / 2
+                    antialiasing: true
+                    color: "#ff3b3b"
+                }
             }
         }
 

@@ -31,6 +31,61 @@ mixxx::BeatsPointer markEditedByHand(const mixxx::BeatsPointer& pBeats) {
     return pBeats->withSubVersion(
             subVersion.isEmpty() ? editedMarker : subVersion + QChar('|') + editedMarker);
 }
+
+// The same grid with the beat closest to the position as the 1 of the bars
+// (the red lines). Every beat stays where it is: only the first marker, from
+// which the bars are counted, moves by up to 3 beats.
+mixxx::BeatsPointer withBarStartAt(const mixxx::BeatsPointer& pBeats,
+        mixxx::audio::FramePos position) {
+    const auto closestBeat = pBeats->findClosestBeat(position);
+    const auto firstBeat = pBeats->firstBeat();
+    if (!closestBeat.isValid() || !firstBeat.isValid()) {
+        return nullptr;
+    }
+    auto firstBeatIt = pBeats->iteratorFrom(firstBeat);
+    const int beatIndex = pBeats->iteratorFrom(closestBeat) - firstBeatIt;
+    const auto barStartIt = firstBeatIt + ((beatIndex % 4) + 4) % 4;
+    if ((barStartIt - pBeats->cfirstmarker()) % 4 == 0) {
+        return pBeats; // already the 1 of the bars
+    }
+    if (pBeats->hasConstantTempo()) {
+        return mixxx::Beats::fromConstTempo(pBeats->getSampleRate(),
+                (*barStartIt).toNearestFrameBoundary(),
+                pBeats->getLastMarkerBpm(),
+                pBeats->getSubVersion());
+    }
+    // Flexible grid: the first marker moves along its own beats (earlier, or
+    // later at the very start of the file), all the others stay
+    std::vector<mixxx::BeatMarker> markers = pBeats->getMarkers();
+    double beatFrames = pBeats->cfirstmarker().beatLengthFrames();
+    const int later = (((barStartIt - pBeats->cfirstmarker()) % 4) + 4) % 4;
+    int shift = later - 4;
+    if (markers.front().position().value() + shift * beatFrames < 0) {
+        shift = later;
+        // A first section shorter than that ends before the 1 of the bar
+        while (markers.size() > 1 && markers.front().beatsTillNextMarker() <= shift) {
+            shift -= markers.front().beatsTillNextMarker();
+            markers.erase(markers.begin());
+            const auto nextPosition = markers.size() > 1
+                    ? markers[1].position()
+                    : pBeats->getLastMarkerPosition();
+            beatFrames = (nextPosition - markers.front().position()) /
+                    markers.front().beatsTillNextMarker();
+        }
+        if (markers.front().beatsTillNextMarker() <= shift) {
+            return nullptr;
+        }
+    }
+    markers.front() = mixxx::BeatMarker(
+            (markers.front().position() + shift * beatFrames).toNearestFrameBoundary(),
+            markers.front().beatsTillNextMarker() - shift);
+    return mixxx::Beats::fromBeatMarkers(pBeats->getSampleRate(),
+            markers,
+            pBeats->getLastMarkerPosition(),
+            pBeats->getLastMarkerBpm(),
+            pBeats->getSubVersion());
+}
+
 const mixxx::Logger kLogger("BpmControl");
 
 constexpr double kBpmRangeMin = 1.0;
@@ -318,6 +373,28 @@ BpmControl::BpmControl(const QString& group,
             &ControlObject::valueChanged,
             this,
             &BpmControl::slotBeatsTranslate,
+            Qt::DirectConnection);
+
+    // The red button next to the grid keys: the beat under the play position
+    // becomes the 1 of the bars. Owned by this object.
+    auto* pBarStart = new ControlPushButton(
+            ConfigKey(group, "beats_set_bar_start"));
+    pBarStart->setParent(this);
+    connect(pBarStart,
+            &ControlObject::valueChanged,
+            this,
+            [this](double v) {
+                const TrackPointer pTrack = getEngineBuffer()->getLoadedTrack();
+                const mixxx::BeatsPointer pBeats = pTrack ? pTrack->getBeats() : nullptr;
+                if (v <= 0 || !pBeats) {
+                    return;
+                }
+                const mixxx::BeatsPointer pMoved = withBarStartAt(pBeats, frameInfo().currentPosition);
+                if (pMoved) {
+                    pTrack->trySetBeats(BeatUtils::withBarStartByHand(
+                            markEditedByHand(pMoved)));
+                }
+            },
             Qt::DirectConnection);
 
     m_pBeatsTranslateMatchAlignment = std::make_unique<ControlPushButton>(
@@ -1660,9 +1737,12 @@ void BpmControl::updateBarCount(mixxx::audio::FramePos playpos) {
         return;
     }
     const auto firstBeatIt = pBeats->iteratorFrom(firstBeat);
+    // The bars are counted from the red lines of the grid: a track may start
+    // in the middle of a bar
+    const int pickup = (((firstBeatIt - pBeats->cfirstmarker()) % 4) + 4) % 4;
     // The total only changes with the grid or the track
     if (pBeats != m_pBarsTotalBeats || trackEnd != m_barsTotalTrackEnd) {
-        const int beats = pBeats->iteratorFrom(trackEnd) - firstBeatIt;
+        const int beats = pBeats->iteratorFrom(trackEnd) - firstBeatIt + pickup;
         m_pBarsTotal->forceSet(beats > 0 ? (beats + 3) / 4 : 0);
         m_pBarsTotalBeats = pBeats;
         m_barsTotalTrackEnd = trackEnd;
@@ -1677,7 +1757,7 @@ void BpmControl::updateBarCount(mixxx::audio::FramePos playpos) {
     if (*beatIt > playpos) {
         --beatIt;
     }
-    const int beatIndex = std::max(0, beatIt - firstBeatIt);
+    const int beatIndex = std::max(0, beatIt - firstBeatIt) + pickup;
     m_pBarCurrent->forceSet(beatIndex / 4 + 1);
     m_pBarBeat->forceSet(beatIndex % 4 + 1);
 }

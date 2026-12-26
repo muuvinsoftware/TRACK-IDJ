@@ -481,6 +481,10 @@ void Tooltips::addStandardTooltips() {
             << QString("%1: %2").arg(leftClick, tr("Adjust beatgrid so the closest beat is aligned with the current play position."))
             << QString("%1: %2").arg(rightClick, tr("Adjust beatgrid to match another playing deck."));
 
+    add("beats_set_bar_start")
+            << tr("Set Bar Start")
+            << tr("Makes the beat at the play position the first beat of the bars (the wide lines of the grid).");
+
     add("beats_translate_match_alignment")
             << tr("Adjust Beatgrid")
             << tr("Adjust beatgrid to match another playing deck.");

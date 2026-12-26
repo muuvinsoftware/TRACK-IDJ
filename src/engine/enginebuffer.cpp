@@ -1,6 +1,8 @@
 #include "engine/enginebuffer.h"
 
 #include <QtDebug>
+#include <algorithm>
+#include <cmath>
 
 #include "control/controllinpotmeter.h"
 #include "control/controlpotmeter.h"
@@ -10,6 +12,7 @@
 #include "engine/bufferscalers/enginebufferscalesinc.h"
 #include "engine/bufferscalers/enginebufferscalest.h"
 #include "engine/cachingreader/cachingreader.h"
+#include "engine/cachingreader/cachingreaderchunk.h"
 #include "engine/channels/enginechannel.h"
 #include "engine/controls/bpmcontrol.h"
 #include "engine/controls/clockcontrol.h"
@@ -52,6 +55,10 @@ constexpr double kLinearScalerElipsis =
 
 // Rate at which the playpos slider is updated
 constexpr int kPlaypositionUpdateRate = 15; // updates per second
+
+// Most chunks of the track requested ahead of a fast spinning deck. The
+// reader has room for 20 requests at once
+constexpr SINT kMaxFastSpinChunks = 14;
 
 const QString kAppGroup = QStringLiteral("[App]");
 
@@ -1699,6 +1706,32 @@ void EngineBuffer::updateIndicators(double speed, std::size_t bufferSize) {
 void EngineBuffer::hintReader(const double dRate) {
     m_hintList.clear();
     m_pReadAheadManager->hintReader(dRate, &m_hintList, m_channelCount);
+
+    // The two chunks above are enough for normal playback. A fast spin (a
+    // backspin plays at 6x and more) with a large audio buffer consumes more
+    // than that in every callback and the deck would drop out: keep the next
+    // two callbacks ready, the nearest chunk first.
+    const double framesPerCallback = std::fabs(dRate) *
+            static_cast<double>(m_lastBufferSize) / m_channelCount;
+    if (m_playPos.isValid() && framesPerCallback > CachingReaderChunk::kFrames) {
+        const SINT chunkCount = std::min(kMaxFastSpinChunks,
+                static_cast<SINT>(std::ceil(
+                        2 * framesPerCallback / CachingReaderChunk::kFrames)) +
+                        1);
+        const SINT currentChunk = CachingReaderChunk::indexForFrame(
+                static_cast<SINT>(m_playPos.toLowerFrameBoundary().value()));
+        for (SINT i = 0; i < chunkCount; ++i) {
+            const SINT chunk = dRate < 0 ? currentChunk - i : currentChunk + i;
+            if (chunk < 0) {
+                break;
+            }
+            Hint hint;
+            hint.frame = chunk * CachingReaderChunk::kFrames;
+            hint.frameCount = CachingReaderChunk::kFrames;
+            hint.type = Hint::Type::CurrentPosition;
+            m_hintList.append(hint);
+        }
+    }
 
     //if slipping, hint about virtual position so we're ready for it
     if (m_bSlipEnabledProcessing) {
