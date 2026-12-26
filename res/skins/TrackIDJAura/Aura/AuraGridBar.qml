@@ -55,8 +55,8 @@ Item {
                     {"key": "beats_adjust_slower", "fine": "beats_adjust_slower_fine", "text": "BPM −"},
                     {"key": "beats_adjust_faster", "fine": "beats_adjust_faster_fine", "text": "BPM +"},
                     {"key": "beats_translate_curpos", "text": qsTr("SET")},
-                    // Ponto vermelho: o compasso (linha vermelha) comeca no cabecote
-                    {"key": "beats_set_bar_start", "text": ""},
+                    // ALIGN: o compasso (linha vermelha) comeca no cabecote
+                    {"key": "beats_set_bar_start", "text": "ALIGN"},
                     {"key": "beats_translate_match_alignment", "text": qsTr("MATCH")},
                     {"key": "beats_set_halve", "text": "½"},
                     {"key": "beats_set_double", "text": "×2"},
@@ -82,7 +82,7 @@ Item {
                         readonly property real weight: modelData.text.length > 2 ? 1.5 : 1
 
                         width: Math.floor((keys.width - keys.spacing * (keys.model.length - 1))
-                                * weight / 15)
+                                * weight / 15.5)
                         height: unit.h
                         group: unit.group
                         key: modelData.key
@@ -91,17 +91,6 @@ Item {
                         text: modelData.text
                         accent: unit.accent
                         fontSize: root.fs(10)
-
-                        // Red dot: the beat at the play position becomes the 1 of the bars
-                        Rectangle {
-                            visible: modelData.key === "beats_set_bar_start"
-                            anchors.centerIn: parent
-                            width: Math.max(6, Math.min(10, Math.round(parent.height * 0.42)))
-                            height: width
-                            radius: width / 2
-                            antialiasing: true
-                            color: "#ff3b3b"
-                        }
                     }
                 }
             }

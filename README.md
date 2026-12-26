@@ -128,8 +128,8 @@ Stems are the separate parts of a track. TRACK IDJ splits every track into four:
 ### 📐 Beat grid
 - Automatic analysis of BPM, key (Camelot) and beat grid, with a **flexible beat grid** for tracks with a variable tempo.
 - **Lines on the attack of the drums**: the grid is measured on the whole hit (click and body), beat by beat, so two synced tracks hit together. Tracks whose tempo moves a little (tape, vinyl, samples) get a flexible grid by themselves, whatever sync engine you use.
-- Beat grid row on every deck: move, BPM −/+, SET, 🔴, MATCH, ½, ×2, TAP and LOCK. The grid is drawn in white in every skin, easy to see.
-- **🔴 Start of the bar**: when the wide grid line is not on the 1 of the bar, stop on the right beat and press the red dot. That beat becomes the 1; the beats, the BPM and the sync do not move, and the choice is saved with the track.
+- Beat grid row on every deck: move, BPM −/+, SET, ALIGN, MATCH, ½, ×2, TAP and LOCK. The grid is drawn in white in every skin, easy to see.
+- **ALIGN, the start of the bar**: when the wide grid line is not on the 1 of the bar, stop on the right beat and press ALIGN. That beat becomes the 1; the beats, the BPM and the sync do not move, and the choice is saved with the track.
 
 ### 🎯 Cues
 - **8 hot cues** per track, each with its own color.

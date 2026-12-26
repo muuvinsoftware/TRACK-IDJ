@@ -6,7 +6,7 @@ import "../Theme"
 
 // Beatgrid alignment, always shown under the track display: move the
 // grid, change its tempo, set it to the play position, choose the 1 of the
-// bars (red dot), match it to the other deck, halve/double, tap, undo and lock the BPM.
+// bars (ALIGN), match it to the other deck, halve/double, tap, undo and lock the BPM.
 Rectangle {
     id: root
 
@@ -17,16 +17,18 @@ Rectangle {
     // sobre as colunas de baixo; vazia: fila com o rotulo e teclas iguais
     property var keyRects: []
     readonly property bool aligned: root.keyRects && root.keyRects.length === 11
-    // The red dot shares the column of SET
+    // SET, ALIGN and MATCH share the columns of SET and MATCH
     readonly property var keySlots: {
         if (!root.aligned) {
             return [];
         }
         const slots = root.keyRects.slice();
-        const set = slots[4];
-        const half = Math.floor((set.w - root.gap) / 2);
-        slots.splice(4, 1, {"x": set.x, "w": set.w - half - root.gap},
-                {"x": set.x + set.w - half, "w": half});
+        const start = slots[4].x;
+        const end = slots[5].x + slots[5].w;
+        const w = Math.floor((end - start - 2 * root.gap) / 3);
+        slots.splice(4, 2, {"x": start, "w": w},
+                {"x": start + w + root.gap, "w": w},
+                {"x": start + 2 * (w + root.gap), "w": end - start - 2 * (w + root.gap)});
         return slots;
     }
     readonly property var keys: [
@@ -36,8 +38,8 @@ Rectangle {
         {"key": "beats_adjust_slower", "fine": "beats_adjust_slower_fine", "text": "−"},
         {"key": "beats_adjust_faster", "fine": "beats_adjust_faster_fine", "text": "+"},
         {"key": "beats_translate_curpos", "text": qsTr("SET")},
-        // Red dot: the bar (red line) starts at the play position
-        {"key": "beats_set_bar_start", "text": ""},
+        // ALIGN: the bar (red line) starts at the play position
+        {"key": "beats_set_bar_start", "text": "ALIGN"},
         {"key": "beats_translate_match_alignment", "text": qsTr("MATCH")},
         {"key": "beats_set_halve", "text": "½"},
         {"key": "beats_set_double", "text": "×2"},
@@ -71,17 +73,6 @@ Rectangle {
                 textColor: Theme.textDim
             activeColor: lock ? Theme.gold : Theme.accent
             activeTextColor: Theme.buttonActiveText
-
-            // Red dot: the beat at the play position becomes the 1 of the bars
-            Rectangle {
-                visible: key === "beats_set_bar_start"
-                anchors.centerIn: parent
-                width: Math.max(6, Math.min(10, Math.round(parent.height * 0.42)))
-                height: width
-                radius: width / 2
-                antialiasing: true
-                color: "#ff3b3b"
-            }
         }
     }
 
@@ -122,17 +113,6 @@ Rectangle {
                 fontSize: Theme.fontTiny
                 inactiveColor: "#00000000"
                 textColor: Theme.textDim
-
-                // Red dot: the beat at the play position becomes the 1 of the bars
-                Rectangle {
-                    visible: modelData.key === "beats_set_bar_start"
-                    anchors.centerIn: parent
-                    width: Math.max(6, Math.min(10, Math.round(parent.height * 0.42)))
-                    height: width
-                    radius: width / 2
-                    antialiasing: true
-                    color: "#ff3b3b"
-                }
             }
         }
 
