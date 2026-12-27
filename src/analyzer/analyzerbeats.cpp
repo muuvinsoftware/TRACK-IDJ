@@ -1086,17 +1086,24 @@ mixxx::BeatsPointer AnalyzerBeats::alignWholeTrack(const mixxx::BeatsPointer& pB
     const gridalign::Fit fit(low, high, rate);
     const double oldFit = fit.of(old);
     const double newFit = fit.of(result.lines);
+    // On the start of the kicks, and not some milliseconds next to it
+    const double oldChange = fit.changeAt(old);
+    const double newChange = fit.changeAt(result.lines);
+    const bool isBetter = newFit >= 0.95 * oldFit &&
+            newFit + 0.5 * newChange >= oldFit + 0.5 * oldChange;
     const bool sameTempo = std::abs(newBpm - oldBpm) <= 0.015 * oldBpm;
     // The BPM of the file is kept
     const bool otherThanFile = m_originalBpm.isValid() &&
             std::abs(newBpm - m_originalBpm.value()) > 0.015 * m_originalBpm.value();
-    if (otherThanFile || newFit < (sameTempo ? 1.0 : 1.15) * oldFit) {
+    if (otherThanFile || !(sameTempo ? isBetter : newFit >= 1.15 * oldFit)) {
         qInfo().noquote() << QStringLiteral(
-                "Grade da musica inteira: mantida a da analise (%1 e %2 BPM, encaixe %3 e %4%5)")
+                "Grade da musica inteira: mantida a da analise (%1 e %2 BPM, encaixe %3 e %4, bumbo %5 e %6%7)")
                                      .arg(QString::number(oldBpm, 'f', 3),
                                              QString::number(newBpm, 'f', 3),
                                              QString::number(oldFit, 'f', 3),
                                              QString::number(newFit, 'f', 3),
+                                             QString::number(oldChange, 'f', 3),
+                                             QString::number(newChange, 'f', 3),
                                              otherThanFile ? QStringLiteral(", BPM do arquivo")
                                                            : QString());
         return pBeats;
@@ -1137,13 +1144,15 @@ mixxx::BeatsPointer AnalyzerBeats::alignWholeTrack(const mixxx::BeatsPointer& pB
         return pBeats;
     }
     qInfo().noquote() << QStringLiteral(
-            "Grade da musica inteira: %1, %2 -> %3 BPM, encaixe na bateria %4 -> %5")
+            "Grade da musica inteira: %1, %2 -> %3 BPM, encaixe na bateria %4 -> %5, bumbo %6 -> %7")
                                  .arg(result.constant ? QStringLiteral("reta")
                                                       : QStringLiteral("flexivel"),
                                          QString::number(oldBpm, 'f', 3),
                                          QString::number(newBpm, 'f', 3),
                                          QString::number(oldFit, 'f', 3),
-                                         QString::number(newFit, 'f', 3));
+                                         QString::number(newFit, 'f', 3),
+                                         QString::number(oldChange, 'f', 3),
+                                         QString::number(newChange, 'f', 3));
     return pAligned;
 }
 

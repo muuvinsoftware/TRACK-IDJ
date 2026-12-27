@@ -986,10 +986,19 @@ inline void roundTempo(double rate, int beats, double* pPhase, double* pLength) 
     }
 }
 
+/// Whether the DJ means a hit that is not on the kicks of the track: with the
+/// music running a press lands anywhere, so only one right on top of a hit
+/// that the track repeats about as strongly as its kicks. `beats` is how far
+/// from the kicks it is, `part` how strong next to them, `away` in ms.
+inline bool pointsAtOther(double beats, double part, double away) {
+    const double off = std::abs(beats - std::round(beats));
+    return std::abs(away) < 45.0 && part >= (off > 0.42 ? 0.75 : 0.95);
+}
+
 /// From the lines to where the kicks start, the same for the whole track:
 /// only the beats with a kick, put on top of each other. The click of a kick
 /// can come 20 ms before its bass: the kick starts with the click.
-inline double kickStart(const std::vector<double>& low,
+inline double kickStartNear(const std::vector<double>& low,
         const std::vector<double>& high,
         double rate,
         const std::vector<double>& lines) {
@@ -1081,7 +1090,12 @@ inline double kickStart(const std::vector<double>& low,
             quiet = std::min(quiet, shape[n]);
         }
         const double threshold = quiet + part * (shape[peak] - quiet);
-        int n = peak;
+        // From the rise on, not back from the peak: a click can have two
+        // crests, and the dip between them is not its start
+        int n = std::max(1, steepest - 2);
+        while (n < peak && shape[n] <= threshold) {
+            ++n;
+        }
         while (n > 1 && shape[n - 1] > threshold) {
             --n;
         }
@@ -1093,7 +1107,7 @@ inline double kickStart(const std::vector<double>& low,
     // else in front, however loud, is another instrument.
     double score = 0.0;
     const int around = static_cast<int>(48 * ms);
-    const int body = steepestOf(bass, back - around, back + around, back, 1e9, &score);
+    const int body = steepestOf(bass, back - around, back + around, back, 35 * ms, &score);
     if (score < 0.05) {
         return 0.0;
     }
@@ -1115,22 +1129,108 @@ inline double kickStart(const std::vector<double>& low,
         front.emplace_back(before / (after + 1e-9), row);
     }
     std::sort(front.begin(), front.end());
-    rows.clear();
-    for (std::size_t i = 0; i < std::max<std::size_t>(24, front.size() / 6); ++i) {
-        rows.push_back(front[i].second);
+    // Some kicks have a faint tick a few milliseconds before the click, and
+    // which of the two is steeper can depend on the handful of kicks looked
+    // at: more and more of them decide, and the place most agree on wins
+    std::vector<double> shifts;
+    std::size_t before = 0;
+    for (const double part : {1.0 / 6.0, 0.25, 1.0 / 3.0, 0.5, 0.75}) {
+        const std::size_t count = std::min(front.size(),
+                std::max<std::size_t>(24, static_cast<std::size_t>(front.size() * part)));
+        if (count == before) {
+            continue;
+        }
+        before = count;
+        rows.clear();
+        for (std::size_t i = 0; i < count; ++i) {
+            rows.push_back(front[i].second);
+        }
+        const std::vector<double> click = shapeOf(high);
+        double clickScore = 0.0;
+        const int hit = steepestOf(click,
+                static_cast<int>(bassStart - 26 * ms),
+                static_cast<int>(bassStart + 8 * ms),
+                bassStart - 4 * ms,
+                10 * ms,
+                &clickScore);
+        if (clickScore >= 0.05) {
+            // Each value of the loudness covers the audio up to the next one
+            shifts.push_back(startOf(click, hit, 0.5) + 0.5 - back);
+        }
     }
-    const std::vector<double> click = shapeOf(high);
-    double clickScore = 0.0;
-    const int hit = steepestOf(click,
-            static_cast<int>(bassStart - 26 * ms),
-            static_cast<int>(bassStart + 8 * ms),
-            bassStart - 4 * ms,
-            10 * ms,
-            &clickScore);
-    // Each value of the loudness covers the audio up to the next one
-    const double shift =
-            (clickScore >= 0.05 ? startOf(click, hit, 0.5) + 0.5 : bassStart) - back;
+    // The start is where the sound of the kicks changes most: 10 ms of them
+    // after the line against the 10 ms before it, nothing but the audio
+    double loud = 0.0;
+    for (const auto& [_, row] : front) {
+        for (int n = 0; n < width; n += 4) {
+            loud += (low[row + n] + high[row + n]) * 4 / (width * static_cast<double>(front.size()));
+        }
+    }
+    const int span = static_cast<int>(10 * ms);
+    std::vector<double> changes(front.size());
+    const auto changeAt = [&](double place) {
+        const int line = static_cast<int>(std::lround(place)) + back;
+        if (line - 3 - span < 0 || line + span >= width) {
+            return -1e9;
+        }
+        for (std::size_t i = 0; i < front.size(); ++i) {
+            const int at = front[i].second + line;
+            double after = 0.0;
+            double earlier = 0.0;
+            for (int n = 0; n < span; ++n) {
+                after += low[at + n] + high[at + n];
+                earlier += low[at - 3 - n] + high[at - 3 - n];
+            }
+            changes[i] = std::log((after / span + 0.1 * loud) / (earlier / span + 0.1 * loud));
+        }
+        std::sort(changes.begin(), changes.end());
+        double sum = 0.0;
+        for (std::size_t i = changes.size() / 3; i < changes.size(); ++i) {
+            sum += changes[i];
+        }
+        return sum / (changes.size() - changes.size() / 3);
+    };
+    double shift = bassStart - back;
+    double best = shifts.empty() ? 0.0 : -1e9;
+    for (const double place : shifts) {
+        // Two places as good as each other: the one most kicks agree on
+        const double change = changeAt(place) +
+                0.02 * std::count_if(shifts.begin(), shifts.end(), [&](double other) {
+                    return std::abs(other - place) < 1.5 * ms;
+                });
+        if (change > best) {
+            best = change;
+            shift = place;
+        }
+    }
+    // The lines are on a clearer start already
+    if (!shifts.empty() && changeAt(0.0) > changeAt(shift) + 0.05) {
+        return 0.0;
+    }
     return std::abs(shift) <= 45 * ms ? shift : 0.0;
+}
+
+/// The same, looked at again from the place found until it stays there
+inline double kickStart(const std::vector<double>& low,
+        const std::vector<double>& high,
+        double rate,
+        const std::vector<double>& lines) {
+    std::vector<double> moved(lines);
+    double shift = 0.0;
+    for (int look = 0; look < 4; ++look) {
+        const double step = kickStartNear(low, high, rate, moved);
+        if (std::abs(shift + step) > 0.045 * rate) {
+            break;
+        }
+        shift += step;
+        if (std::abs(step) < 0.0005 * rate) {
+            break;
+        }
+        for (double& line : moved) {
+            line += step;
+        }
+    }
+    return shift;
 }
 
 } // namespace detail
@@ -1255,7 +1355,10 @@ inline Result align(const std::vector<double>& low,
                 const int b = (k + bins) % bins;
                 bin = k == own - 3 || fold[b] > fold[bin] ? b : bin;
             }
-            if (on[places.front().start] < 1.5 || fold[bin] < 0.4f * fold[top]) {
+            if (on[places.front().start] < 1.5 ||
+                    !detail::pointsAtOther((bin - top) / static_cast<double>(bins),
+                            fold[bin] / fold[top],
+                            (places.front().start - place) / onRate * 1000.0)) {
                 bin = top;
             }
         }
@@ -1383,6 +1486,33 @@ inline Result align(const std::vector<double>& low,
             result.anchor = nearestOf(track, place);
             pOwn = nullptr;
             places.clear();
+        }
+        std::erase_if(places, [&](const Candidate& candidate) {
+            const int i = nearestOf(track, candidate.start);
+            const int off = candidate.start - track[i];
+            if (std::abs(off) <= 5) {
+                return false;
+            }
+            // How strong the beats around are there, next to their kicks
+            double own = 0.0;
+            double kicks = 0.0;
+            for (int k = std::max(0, i - 32); k <= std::min<int>(track.size() - 1, i + 32); ++k) {
+                own += std::min(hitNear(track[k] + off, 4), 6.0);
+                kicks += std::min(hitNear(track[k], 4), 6.0);
+            }
+            return !detail::pointsAtOther(off / lengthAt(candidate.start),
+                    own / (kicks + 1e-9),
+                    (candidate.start - place) / onRate * 1000.0);
+        });
+        // The place of the list moves when others leave it
+        pOwn = nullptr;
+        for (const Candidate& candidate : places) {
+            const int i = nearestOf(track, candidate.start);
+            if (std::abs(track[i] - candidate.start) <= 5) {
+                pOwn = &candidate;
+                result.anchor = i;
+                break;
+            }
         }
         bestFit = pOwn ? bestFit + nearer(*pOwn) : -1e18;
         std::vector<Candidate> others;
@@ -1513,6 +1643,16 @@ inline Result align(const std::vector<double>& low,
         if (!result.constant) {
             result.constant = detail::steadyClock(lines, ms, &phase, &length);
         }
+        if (result.constant) {
+            // A cut or a drift the exact line does not follow: the curve does
+            std::vector<double> off;
+            for (int i = 0; i < count; ++i) {
+                if (!std::isnan(starts[i])) {
+                    off.push_back(std::abs(starts[i] - phase - length * i));
+                }
+            }
+            result.constant = detail::median(off) < 1.5 * ms;
+        }
         result.length = length;
         if (result.constant) {
             for (int i = 0; i < count; ++i) {
@@ -1537,7 +1677,14 @@ inline Result align(const std::vector<double>& low,
 class Fit {
   public:
     Fit(const std::vector<double>& low, const std::vector<double>& high, double rate)
-            : m_reach(std::max(1, static_cast<int>(0.003 * rate))) {
+            : m_reach(std::max(1, static_cast<int>(0.003 * rate))),
+              m_span(std::max(1, static_cast<int>(0.010 * rate))) {
+        const std::size_t both = std::min(low.size(), high.size());
+        m_sound.resize(both);
+        for (std::size_t i = 0; i < both; ++i) {
+            m_sound[i] = low[i] + high[i];
+            m_usual += m_sound[i] / both;
+        }
         const std::vector<double> bass = gridattack::rises(low);
         m_hits = gridattack::rises(high);
         const std::size_t size = std::min(bass.size(), m_hits.size());
@@ -1565,9 +1712,41 @@ class Fit {
         }
         return best;
     }
+    /// How much louder the audio is right after the lines than right before
+    /// them: here the distance to the kicks does count
+    double changeAt(const std::vector<double>& lines) const {
+        std::vector<double> changes;
+        for (const double line : lines) {
+            const int at = static_cast<int>(std::lround(line));
+            if (at - 3 - m_span < 0 || at + m_span >= static_cast<int>(m_sound.size())) {
+                continue;
+            }
+            double after = 0.0;
+            double before = 0.0;
+            for (int n = 0; n < m_span; ++n) {
+                after += m_sound[at + n];
+                before += m_sound[at - 3 - n];
+            }
+            changes.push_back(std::log((after / m_span + 0.1 * m_usual + 1e-12) /
+                    (before / m_span + 0.1 * m_usual + 1e-12)));
+        }
+        if (changes.empty()) {
+            return 0.0;
+        }
+        // Without the third with the least: the breaks have no kick
+        std::sort(changes.begin(), changes.end());
+        double sum = 0.0;
+        for (std::size_t i = changes.size() / 3; i < changes.size(); ++i) {
+            sum += changes[i];
+        }
+        return sum / (changes.size() - changes.size() / 3);
+    }
 
   private:
     int m_reach;
+    int m_span;
+    double m_usual = 0.0;
+    std::vector<double> m_sound;
     std::vector<double> m_hits;
 };
 
