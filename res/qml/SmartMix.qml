@@ -3,7 +3,7 @@ import QtQuick
 import QtQuick.Controls
 
 // SMART MIX of TRACK IDJ: the key on the top bar and, when it is open, the
-// panel over the library. Mix Preview, Mix Memory, Vocal Guard, Energy Path,
+// panel over the library. Mix Preview, Mix Memory, Energy Path,
 // Save My Mix and Set Report. Everything takes the colors and the size of
 // the skin in use (skinTheme = the Theme of the skin).
 Item {
@@ -18,7 +18,6 @@ Item {
     readonly property var assistant: Mixxx.MixAssistant
     readonly property var info: assistant.state
     readonly property bool open: openProxy.value > 0
-    readonly property bool clash: info.clash === 2
     readonly property bool saving: (info.saving || "") !== ""
 
     // The key sits right after the FULL LIST key of the top bar; in the
@@ -128,13 +127,6 @@ Item {
         group: "[MixAssistant]"
         key: "save_my_mix"
     }
-    Mixxx.ControlProxy {
-        id: guardProxy
-
-        group: "[MixAssistant]"
-        key: "vocal_guard"
-    }
-
     component Label: Text {
         color: root.skinTheme.text
         elide: Text.ElideRight
@@ -184,7 +176,7 @@ Item {
     Rectangle {
         id: tab
 
-        readonly property bool alert: root.clash || root.saving
+        readonly property bool alert: root.saving
 
         border.color: alert ? "#ff6b5e" : root.skinTheme.buttonBorder
         // Flat 2D skins (Core) have no outlines
@@ -206,7 +198,7 @@ Item {
             fontSizeMode: Text.HorizontalFit
             horizontalAlignment: Text.AlignHCenter
             minimumPixelSize: 7
-            text: root.saving ? qsTr("LOOP: EXIT") : root.clash ? qsTr("VOCAL CLASH") : root.info.clash === 1 ? qsTr("VOCALS SOON") : root.info.barsToMix > 0 && root.info.barsToMix <= 32 ? qsTr("MIX IN %1").arg(root.info.barsToMix) : "SMART MIX"
+            text: root.saving ? qsTr("LOOP: EXIT") : root.info.barsToMix > 0 && root.info.barsToMix <= 32 ? qsTr("MIX IN %1").arg(root.info.barsToMix) : "SMART MIX"
             width: parent.width - root.px(6)
         }
         MouseArea {
@@ -303,7 +295,7 @@ Item {
             }
         }
 
-        // Save My Mix and Vocal Guard: always at hand
+        // Save My Mix: always at hand
         Flow {
             id: guards
 
@@ -317,29 +309,6 @@ Item {
                 active: saveProxy.value > 0
                 text: "SAVE MY MIX"
                 onClicked: saveProxy.value = saveProxy.value > 0 ? 0 : 1
-            }
-            Row {
-                spacing: root.px(3)
-
-                Repeater {
-                    model: ["VOCAL GUARD: " + qsTr("OFF"), qsTr("WARN"), qsTr("AUTO")]
-
-                    delegate: Key {
-                        required property int index
-                        required property string modelData
-
-                        active: Math.round(guardProxy.value) === index
-                        text: modelData
-                        onClicked: guardProxy.value = index
-                    }
-                }
-            }
-            Label {
-                color: root.skinTheme.textDim
-                font.pixelSize: root.px(11)
-                height: root.px(24)
-                text: root.info.ducking ? qsTr("Lowering a vocal") : qsTr("Vocals ready: %1 of %2").arg(root.info.voices || 0).arg(root.info.loaded || 0)
-                visible: guardProxy.value > 0 && (root.info.loaded || 0) > 0
             }
         }
 

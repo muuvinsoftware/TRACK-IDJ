@@ -33,8 +33,8 @@ Item {
     property bool screenShift: false
     readonly property bool shift: screenShift || controllerShift.value > 0
     readonly property var padModes: ["hotcue", "padfx1", "beatjump", "sampler",
-        "keyboard", "padfx2", "beatloop", "keyshift", "stems", "stemfx"]
-    readonly property int padMode: Math.max(0, Math.min(9, Math.round(padModeProxy.value)))
+        "keyboard", "padfx2", "beatloop", "keyshift"]
+    readonly property int padMode: Math.max(0, Math.min(7, Math.round(padModeProxy.value)))
     readonly property var tempoRanges: [0.06, 0.10, 0.16, 0.25]
     readonly property bool looping: loopEnabled.value > 0
     // 0 nada, 1 IN ADJ, 2 OUT ADJ
@@ -67,11 +67,6 @@ Item {
         proxy.value = loopAdjust === 1 ? Math.max(0, Math.min(value, loopEnd.value - 2)) : Math.max(loopStart.value + 2, value);
     }
     function pressMode(base, shifted) {
-        // SAMPLER de novo: STEMS, STEM FX e volta, como na controladora
-        if (base === 3 && !shifted) {
-            padModeProxy.value = padMode === 3 ? 8 : (padMode === 8 ? 9 : 3);
-            return;
-        }
         padModeProxy.value = base + (shifted ? 4 : 0);
     }
 

@@ -1,5 +1,6 @@
 import Mixxx 1.0 as Mixxx
 import QtQuick
+import "../Theme"
 
 // O meio da DDJ-FLX4: LOAD e BROWSE, os canais, o fone, o microfone, o
 // BEAT FX e o crossfader, nas medidas do desenho (1280 x 709).
@@ -159,6 +160,8 @@ Item {
     readonly property real topY: (height / k - 676) / 2 - 15
 
     Grupo {
+        id: canais
+
         k: root.k; art: "mixerc"; ax: 532; ay: 18; aw: 212; ah: 674
         cx: 198.8 + root.spare * 0.5
         topo: ay + root.topY
@@ -208,15 +211,37 @@ Item {
                 Knob { k: root.k; cx: 585.9 + strip.dx; cy: 295.6; group: strip.eq; key: "parameter1"; mirrorKey: "pos_low_" + (strip.index + 1) }
                 Knob { k: root.k; cx: 585.9 + strip.dx; cy: 360.8; group: "[QuickEffectRack1_" + strip.group + "]"; key: "super1"; mirrorKey: "pos_cfx_" + (strip.index + 1) }
 
-                Item {
-                    x: (620 + 22.7 * strip.index) * root.k
-                    y: (180 + 22 * (5 - strip.leds)) * root.k
-                    width: 13 * root.k
-                    height: 109 * root.k - (y - 180 * root.k)
-                    visible: strip.leds > 0
-                    clip: true
+                // As 5 luzes nunca saem do lugar: cada uma e um recorte fixo do
+                // desenho, presa ao fundo do mixer (em cima da luz apagada),
+                // que so acende e apaga
+                Repeater {
+                    model: 5
 
-                    Peca { k: root.k; peca: "vu"; rx: 0; ry: 177 - parent.y / root.k; rw: 13; rh: 112 }
+                    Item {
+                        id: led
+
+                        required property int index
+                        readonly property real kx: canais.fundo.width / canais.aw
+                        readonly property real ky: canais.fundo.height / canais.ah
+
+                        // 0 em cima; os cortes ficam no meio do vao entre as luzes
+                        x: canais.fundo.x + (620 + 22.7 * strip.index - canais.ax) * kx
+                        y: canais.fundo.y + (177 + 1.25 + 22 * index - canais.ay) * ky
+                        width: 13 * kx
+                        height: 22 * ky
+                        visible: strip.leds >= 5 - index
+                        clip: true
+
+                        Image {
+                            y: -(1.25 + 22 * led.index) * led.ky
+                            width: 13 * led.kx
+                            height: 112 * led.ky
+                            sourceSize.width: Math.max(1, Math.round(13 * Theme.artScale))
+                            sourceSize.height: Math.max(1, Math.round(112 * Theme.artScale))
+                            source: Theme.artScale > 0 ? Qt.resolvedUrl("../images/vu.png") : ""
+                            smooth: true
+                        }
+                    }
                 }
 
                 Peca { k: root.k; peca: "fone"; rx: 562 + strip.dx; ry: 411; rw: 48; rh: 27; visible: pfl.value > 0 }

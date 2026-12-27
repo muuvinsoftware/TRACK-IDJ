@@ -403,15 +403,6 @@ PioneerDDJFLX4.init = function() {
             engine.makeConnection(group, `slicer_${pad}_enabled`, PioneerDDJFLX4.slicerLed);
         }
         engine.makeConnection(group, "track_loaded", PioneerDDJFLX4.resetKeyboardHotcue);
-        // STEMS mode: pad LEDs follow the stems of the deck
-        engine.makeConnection(group, "stem_count", PioneerDDJFLX4.stemsLedsOfGroup);
-        engine.makeConnection(group, "controller_pad_mode", PioneerDDJFLX4.stemsPadModeChanged);
-        engine.makeConnection(group, "stem_fx_select", PioneerDDJFLX4.stemsLedsOfGroup);
-        for (let stem = 1; stem <= 4; stem++) {
-            engine.makeConnection(`[Channel${deck}_Stem${stem}]`, "mute", PioneerDDJFLX4.stemsLedsOfGroup);
-            engine.makeConnection(`[Channel${deck}_Stem${stem}]`, "fx", PioneerDDJFLX4.stemsLedsOfGroup);
-            engine.makeConnection(`[Channel${deck}_Stem${stem}]`, "solo", PioneerDDJFLX4.stemsLedsOfGroup);
-        }
     }
 
     // SMART CFX and SMART FADER lights
@@ -1346,9 +1337,6 @@ PioneerDDJFLX4.samplerPlayOutputCallbackFunction = function(value, group, _contr
             padIndex = curPad - 9;
         }
 
-        if (PioneerDDJFLX4.inStemsMode(deckIndex === 0 ? "[Channel1]" : "[Channel2]")) {
-            return;
-        }
         PioneerDDJFLX4.startSamplerBlink(
             0x97 + deckIndex,
             0x30 + padIndex,
@@ -1372,19 +1360,9 @@ PioneerDDJFLX4.padModeKeyPressed = function(_channel, _control, value, _status, 
     const deck = (_status === 0x90 ? PioneerDDJFLX4.lights.deck1 : PioneerDDJFLX4.lights.deck2);
 
     // The pads on screen follow the mode of the controller
-    let mode = PioneerDDJFLX4.padModeOfKey[_control];
+    const mode = PioneerDDJFLX4.padModeOfKey[_control];
     if (value && mode !== undefined) {
         const group = _status === 0x90 ? "[Channel1]" : "[Channel2]";
-        // SAMPLER pressed again: STEMS, again: STEM FX, again: SAMPLER (the
-        // FLX4 stays in its SAMPLER mode, the script gives its pads to the stems)
-        if (mode === 3) {
-            const current = Math.round(engine.getValue(group, "controller_pad_mode"));
-            if (current === 3) {
-                mode = PioneerDDJFLX4.stemsPadMode;
-            } else if (current === PioneerDDJFLX4.stemsPadMode) {
-                mode = PioneerDDJFLX4.stemFxPadMode;
-            }
-        }
         engine.setValue(group, "controller_pad_mode", mode);
         // Leaving PAD FX1 ends the slicer
         if (mode !== 1 && engine.getValue(group, "slicer_enabled")) {
@@ -1411,157 +1389,22 @@ PioneerDDJFLX4.padModeKeyPressed = function(_channel, _control, value, _status, 
     }
 };
 
-// STEMS mode (controller_pad_mode 8, the same as the skins): SAMPLER pressed
-// again gives the pads to the stems separated by TRACK IDJ
-//   pads 1-4   VOCAL, DRUMS, BASS, MELODY on / off (lit: plays)
-//   pads 5-8   SOLO of that stem, one or more at once (lit: in solo)
-// Only for a track with stems (stem_count > 0), otherwise the pads stay dark.
-PioneerDDJFLX4.stemsPadMode = 8;
-// STEM FX mode (controller_pad_mode 9), SAMPLER pressed once more:
-//   pads 1-4   chosen effect on VOCAL, DRUMS, BASS, MELODY (lit: effect on)
-//   pads 5-8   choose ECHO, ROLL, FILTER, REVERB (lit: chosen); the stems
-//              with an effect change to the new one
-PioneerDDJFLX4.stemFxPadMode = 9;
-// Pad order on screen and on the FLX4: stems 4 (vocals), 1 (drums),
-// 2 (bass), 3 (other = melody)
-PioneerDDJFLX4.stemsOrder = [4, 1, 2, 3];
-
-PioneerDDJFLX4.inStemsMode = function(group) {
-    const mode = Math.round(engine.getValue(group, "controller_pad_mode"));
-    return mode === PioneerDDJFLX4.stemsPadMode || mode === PioneerDDJFLX4.stemFxPadMode;
-};
-
-PioneerDDJFLX4.inStemFxMode = function(group) {
-    return Math.round(engine.getValue(group, "controller_pad_mode")) === PioneerDDJFLX4.stemFxPadMode;
-};
-
-PioneerDDJFLX4.stemGroup = function(group, i) {
-    return group.slice(0, -1) + "_Stem" + PioneerDDJFLX4.stemsOrder[i] + "]";
-};
-
-PioneerDDJFLX4.stemFxSelected = function(group) {
-    return Math.max(1, Math.min(4, Math.round(engine.getValue(group, "stem_fx_select"))));
-};
-
-PioneerDDJFLX4.stemMuted = function(group, i) {
-    const stemGroup = group.slice(0, -1) + "_Stem" + PioneerDDJFLX4.stemsOrder[i] + "]";
-    return engine.getValue(stemGroup, "mute") > 0;
-};
-
-PioneerDDJFLX4.setStemMuted = function(group, i, muted) {
-    const stemGroup = group.slice(0, -1) + "_Stem" + PioneerDDJFLX4.stemsOrder[i] + "]";
-    engine.setValue(stemGroup, "mute", muted ? 1 : 0);
-};
-
-// SOLO like a mixer: one or more stems at once; while any stem is in solo
-// only the stems in solo play
-PioneerDDJFLX4.stemSolo = function(group, i) {
-    return engine.getValue(PioneerDDJFLX4.stemGroup(group, i), "solo") > 0;
-};
-
-PioneerDDJFLX4.stemPlays = function(group, i) {
-    let anySolo = false;
-    for (let k = 0; k < 4; k++) {
-        anySolo = anySolo || PioneerDDJFLX4.stemSolo(group, k);
-    }
-    return !PioneerDDJFLX4.stemMuted(group, i) && (!anySolo || PioneerDDJFLX4.stemSolo(group, i));
-};
-
-// Returns true when the pad was used by the STEMS mode
-PioneerDDJFLX4.stemsPadPressed = function(control, value, status) {
-    const group = status === 0x97 ? "[Channel1]" : "[Channel2]";
-    if (!PioneerDDJFLX4.inStemsMode(group)) {
-        return false;
-    }
-    if (!value || engine.getValue(group, "stem_count") <= 0) {
-        return true;
-    }
-    const pad = control - 0x30;
-    const i = pad % 4;
-    if (PioneerDDJFLX4.inStemFxMode(group)) {
-        const selected = PioneerDDJFLX4.stemFxSelected(group);
-        if (pad < 4) {
-            const stemGroup = PioneerDDJFLX4.stemGroup(group, i);
-            const fx = Math.round(engine.getValue(stemGroup, "fx"));
-            engine.setValue(stemGroup, "fx", fx === selected ? 0 : selected);
-        } else {
-            engine.setValue(group, "stem_fx_select", i + 1);
-            for (let k = 0; k < 4; k++) {
-                const stemGroup = PioneerDDJFLX4.stemGroup(group, k);
-                if (engine.getValue(stemGroup, "fx") > 0) {
-                    engine.setValue(stemGroup, "fx", i + 1);
-                }
-            }
-        }
-        PioneerDDJFLX4.stemsLeds(group);
-        return true;
-    }
-    if (pad < 4) {
-        PioneerDDJFLX4.setStemMuted(group, i, !PioneerDDJFLX4.stemMuted(group, i));
-    } else {
-        engine.setValue(PioneerDDJFLX4.stemGroup(group, i), "solo",
-            PioneerDDJFLX4.stemSolo(group, i) ? 0 : 1);
-    }
-    PioneerDDJFLX4.stemsLeds(group);
-    return true;
-};
-
-PioneerDDJFLX4.stemsLeds = function(group) {
-    if (!PioneerDDJFLX4.inStemsMode(group)) {
-        return;
-    }
-    const status = PioneerDDJFLX4.padsStatus[group][0];
-    const hasStems = engine.getValue(group, "stem_count") > 0;
-    const fxMode = PioneerDDJFLX4.inStemFxMode(group);
-    const selected = PioneerDDJFLX4.stemFxSelected(group);
-    for (let pad = 0; pad < 8; pad++) {
-        const i = pad % 4;
-        const lit = hasStems && (fxMode
-            ? (pad < 4 ? engine.getValue(PioneerDDJFLX4.stemGroup(group, i), "fx") > 0 : selected === i + 1)
-            : (pad < 4
-                ? PioneerDDJFLX4.stemPlays(group, i)
-                : PioneerDDJFLX4.stemSolo(group, i)));
-        midi.sendShortMsg(status, 0x30 + pad, lit ? 0x7F : 0x00);
-        midi.sendShortMsg(status + 1, 0x30 + pad, lit ? 0x7F : 0x00);
-    }
-};
-
-// Connection callback of stem_count and [ChannelN_StemM] mute
-PioneerDDJFLX4.stemsLedsOfGroup = function(_value, group, _control) {
-    PioneerDDJFLX4.stemsLeds(group.replace(/_Stem\d\]$/, "]"));
-};
-
-// Entering STEMS: the stem LEDs; leaving it: the sampler LEDs again
-PioneerDDJFLX4.stemsPadModeChanged = function(value, group, _control) {
-    if (Math.round(value) === PioneerDDJFLX4.stemsPadMode ||
-            Math.round(value) === PioneerDDJFLX4.stemFxPadMode) {
-        PioneerDDJFLX4.stemsLeds(group);
-        return;
-    }
-    const status = PioneerDDJFLX4.padsStatus[group][0];
-    const first = group === "[Channel1]" ? [1, 9] : [5, 13];
-    for (let pad = 0; pad < 8; pad++) {
-        const sampler = pad < 4 ? first[0] + pad : first[1] + pad - 4;
-        const loaded = engine.getValue("[Sampler" + sampler + "]", "track_loaded") > 0;
-        midi.sendShortMsg(status, 0x30 + pad, loaded ? 0x7F : 0x00);
-    }
-};
-
 PioneerDDJFLX4.samplerPadPressed = function(_channel, _control, value, _status, group) {
-    if (PioneerDDJFLX4.stemsPadPressed(_control, value, _status)) {
-        return;
-    }
-    if (engine.getValue(group, "track_loaded")) {
-        engine.setValue(group, "cue_gotoandplay", value);
+    if (!value) {
+        engine.setValue(group, "cue_gotoandplay", 0);
+        engine.setValue(group, "cue_gotoandstop", 0);
+        engine.setValue(group, "LoadSelectedTrack", 0);
+    } else if (engine.getValue(group, "play")) {
+        // Pressed again: stops, back at its start
+        engine.setValue(group, "cue_gotoandstop", 1);
+    } else if (engine.getValue(group, "track_loaded")) {
+        engine.setValue(group, "cue_gotoandplay", 1);
     } else {
-        engine.setValue(group, "LoadSelectedTrack", value);
+        engine.setValue(group, "LoadSelectedTrack", 1);
     }
 };
 
 PioneerDDJFLX4.samplerPadShiftPressed = function(_channel, _control, value, _status, group) {
-    if (PioneerDDJFLX4.stemsPadPressed(_control, value, _status - 1)) {
-        return;
-    }
     if (engine.getValue(group, "play")) {
         engine.setValue(group, "cue_gotoandstop", value);
     } else if (engine.getValue(group, "track_loaded")) {

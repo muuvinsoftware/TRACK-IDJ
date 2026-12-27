@@ -117,12 +117,6 @@ Canvas {
             rect(0.2, 0.54, 0.26, 0.26, true);
             rect(0.54, 0.54, 0.26, 0.26, true);
             break;
-        case "stems":
-            rect(0.18, 0.44, 0.12, 0.36, true);
-            rect(0.36, 0.22, 0.12, 0.58, true);
-            rect(0.54, 0.34, 0.12, 0.46, true);
-            rect(0.72, 0.52, 0.12, 0.28, true);
-            break;
         case "note":
             // Key lock: nota musical
             rect(0.52, 0.18, 0.1, 0.5, true);
@@ -159,7 +153,7 @@ Canvas {
             rect(0.58, 0.22, 0.14, 0.56, true);
             break;
         case "mic":
-            // Microfone (stems de voz)
+            // Microfone
             ctx.save();
             ctx.translate(X(0.5), Y(0.5));
             ctx.rotate(Math.PI / 4);

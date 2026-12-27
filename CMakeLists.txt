@@ -1375,7 +1375,6 @@ add_library(
   src/engine/channels/engineaux.cpp
   src/engine/channels/enginechannel.cpp
   src/engine/channels/enginedeck.cpp
-  src/engine/channels/trackidjstemfx.cpp
   src/engine/channels/enginemicrophone.cpp
   src/engine/controls/bpmcontrol.cpp
   src/engine/controls/clockcontrol.cpp
@@ -1646,7 +1645,6 @@ add_library(
   src/sources/readaheadframebuffer.cpp
   src/sources/soundsource.cpp
   src/sources/soundsourceflac.cpp
-  src/sources/soundsourcetrackidjstems.cpp
   src/sources/soundsourceoggvorbis.cpp
   src/sources/soundsourceprovider.cpp
   src/sources/soundsourceproviderregistry.cpp

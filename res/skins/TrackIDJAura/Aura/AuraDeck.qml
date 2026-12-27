@@ -53,8 +53,8 @@ Rectangle {
 
     // Modo dos pads, o mesmo da controladora (as teclas de modo dela mudam)
     readonly property var padModes: ["hotcue", "padfx1", "beatjump", "sampler",
-        "keyboard", "padfx2", "beatloop", "keyshift", "stems", "stemfx"]
-    readonly property int padModeIndex: Math.max(0, Math.min(9, Math.round(padModeProxy.value)))
+        "keyboard", "padfx2", "beatloop", "keyshift"]
+    readonly property int padModeIndex: Math.max(0, Math.min(7, Math.round(padModeProxy.value)))
 
     color: "#000000"
     radius: 6
@@ -192,8 +192,7 @@ Rectangle {
                 {"base": 0, "text": qsTr("HOT CUE"), "shiftText": qsTr("KEYBOARD")},
                 {"base": 1, "text": qsTr("PAD FX"), "shiftText": qsTr("PAD FX")},
                 {"base": 2, "text": qsTr("BEAT JUMP"), "shiftText": qsTr("BEAT LOOP")},
-                {"base": 3, "text": qsTr("SAMPLER"), "shiftText": qsTr("KEY SHIFT")},
-                {"base": 8, "text": qsTr("STEMS"), "shiftText": qsTr("STEM FX")}
+                {"base": 3, "text": qsTr("SAMPLER"), "shiftText": qsTr("KEY SHIFT")}
             ]
 
             AuraButton {
@@ -201,14 +200,12 @@ Rectangle {
 
                 required property var modelData
                 required property int index
-                readonly property bool shiftOn: (modelData.base < 4 &&
-                        root.padModeIndex === modelData.base + 4 ||
-                        modelData.base === 8 && root.padModeIndex === 9)
+                readonly property bool shiftOn: root.padModeIndex === modelData.base + 4
 
-                // 5 keys in the room of the former 4 (397 px, gap 3)
-                x: root.px(index * 79.4)
+                // 4 keys over the 397 px of the pads, gap 3
+                x: root.px(index * 100)
                 y: root.py(38)
-                width: root.px(76.4)
+                width: root.px(97)
                 height: root.py(28)
                 text: shiftOn ? modelData.shiftText : modelData.text
                 accent: root.accent
@@ -219,11 +216,9 @@ Rectangle {
                     anchors.fill: parent
                     acceptedButtons: Qt.RightButton
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: padModeProxy.value = modeKey.modelData.base +
-                            (modeKey.modelData.base < 4 ? 4 : (modeKey.modelData.base === 8 && root.padModeIndex === 8 ? 1 : 0))
+                    onClicked: padModeProxy.value = modeKey.modelData.base + 4
                 }
-                onClicked: padModeProxy.value = modelData.base +
-                        (modelData.base === 8 && root.padModeIndex === 8 ? 1 : 0)
+                onClicked: padModeProxy.value = modelData.base
             }
         }
 

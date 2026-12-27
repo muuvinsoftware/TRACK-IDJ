@@ -45,7 +45,6 @@
 #include "preferences/configobject.h"
 #include "preferences/dialog/dlgprefdeck.h"
 #include "sources/soundsourceproxy.h"
-#include "sources/soundsourcetrackidjstems.h"
 #include "track/track.h"
 #include "util/defs.h"
 #include "util/desktophelper.h"
@@ -592,12 +591,6 @@ void WTrackMenu::createActions() {
         m_pAnalyzeAction = make_parented<QAction>(tr("Analyze"), this);
         connect(m_pAnalyzeAction, &QAction::triggered, this, &WTrackMenu::slotAnalyze);
 
-        m_pSeparateStemsAction = make_parented<QAction>(tr("Separate Stems"), this);
-        connect(m_pSeparateStemsAction,
-                &QAction::triggered,
-                this,
-                &WTrackMenu::slotSeparateStems);
-
         m_pReanalyzeAction = make_parented<QAction>(tr("Reanalyze"), this);
         connect(m_pReanalyzeAction, &QAction::triggered, this, &WTrackMenu::slotReanalyze);
 
@@ -674,7 +667,6 @@ void WTrackMenu::setupLibraryActions() {
     if (featureIsEnabled(Feature::Analyze)) {
         m_pAnalyzeAction->setText(tr("Analyze Files"));
         addAction(m_pAnalyzeAction);
-        addAction(m_pSeparateStemsAction);
 
         // Analyzes the beats again with the kind of grid: flexible (follows
         // the tempo, the default) or fixed (one BPM)
@@ -1057,7 +1049,6 @@ void WTrackMenu::setupActions() {
         m_pAnalyzeMenu->addAction(m_pReanalyzeConstBpmAction);
         m_pAnalyzeMenu->addAction(m_pReanalyzeVarBpmAction);
         addMenu(m_pAnalyzeMenu);
-        addAction(m_pSeparateStemsAction);
     }
 
     // This action is created only for menus instantiated by deck widgets (e.g.
@@ -2129,14 +2120,6 @@ void WTrackMenu::addToAnalysis(AnalyzerTrack::Options options) {
 
 void WTrackMenu::slotAnalyze() {
     addToAnalysis();
-}
-
-void WTrackMenu::slotSeparateStems() {
-    for (const auto& pTrack : getTrackPointers()) {
-        if (pTrack) {
-            mixxx::SoundSourceTrackIdjStems::requestSeparation(pTrack->getLocation(), true);
-        }
-    }
 }
 
 void WTrackMenu::slotReanalyze() {

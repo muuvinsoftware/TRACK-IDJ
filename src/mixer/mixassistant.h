@@ -29,8 +29,6 @@ namespace mixxx {
 ///   the headphones (preview deck), without touching the decks
 /// - Mix Memory: keeps the transitions the DJ liked and brings them back
 ///   when one of those tracks plays
-/// - Vocal Guard: warns when two voices sing over each other and, if the DJ
-///   wants, lowers the voice of the track coming in (stems)
 /// - Energy Path: the energy of the set and tracks to go up, hold or breathe
 /// - Save My Mix: a clean loop on the last bars when nothing else plays
 /// - Set Report: the tracks, the transitions and where the beat slipped
@@ -79,10 +77,6 @@ class MixAssistant : public QObject {
     void setChanged();
 
   private:
-    struct VocalMap {
-        double secondsPerStep = 0.1;
-        std::vector<bool> active;
-    };
     struct Deck {
         QString group;
         TrackPointer pTrack;
@@ -98,12 +92,6 @@ class MixAssistant : public QObject {
         bool loopArmed = false;
         bool loopRunning = false;
         bool loopDone = false;
-        // Vocal Guard
-        std::shared_ptr<VocalMap> pVocals;
-        bool vocalsAsked = false;
-        double duckedFrom = -1.0;
-        double duckedTo = -1.0;
-        double duckQuiet = 0.0;
     };
     struct Played {
         TrackId id;
@@ -125,7 +113,6 @@ class MixAssistant : public QObject {
         QDateTime start;
         double driftSum = 0.0;
         int driftCount = 0;
-        double vocalSeconds = 0.0;
         bool keyFits = false;
         int score = 0;
         bool liked = false;
@@ -139,14 +126,10 @@ class MixAssistant : public QObject {
     void tick();
     void updateDecks(double seconds);
     void updateSaveMyMix();
-    void updateVocalGuard(double seconds);
     void updateTransition(double seconds);
     void finishTransition();
     void updateLoad();
     void publishState();
-    void askVocals(Deck* pDeck);
-    void restoreVocal(Deck* pDeck);
-    bool vocalAt(const Deck& deck, double fromSeconds, double toSeconds) const;
     const Deck* leader() const;
     TrackPointer nextTrack() const;
     int memoryIndex(TrackId from, TrackId to) const;
@@ -161,8 +144,6 @@ class MixAssistant : public QObject {
 
     std::unique_ptr<ControlPushButton> m_pOpen;
     std::unique_ptr<ControlPushButton> m_pSaveMyMix;
-    std::unique_ptr<ControlPushButton> m_pVocalGuard;
-    std::unique_ptr<ControlObject> m_pVocalClash;
     std::unique_ptr<ControlPushButton> m_pPreview;
     std::unique_ptr<ControlPushButton> m_pLike;
     std::vector<std::unique_ptr<ControlObject>> m_flx4Controls;
@@ -186,8 +167,6 @@ class MixAssistant : public QObject {
     double m_slipTime = 0.0;
     double m_slipWorst = 0.0;
 
-    int m_clash = 0;
-    double m_clashHold = 0.0;
     TrackId m_leaderId;
     int m_ticks = 0;
 

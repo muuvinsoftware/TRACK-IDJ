@@ -29,7 +29,6 @@
 #include "mixer/playermanager.h"
 #include "moc_mixassistant.cpp"
 #include "recording/recordingmanager.h"
-#include "sources/soundsourcetrackidjstems.h"
 #include "track/beats.h"
 #include "track/beatutils.h"
 #include "track/cue.h"
@@ -52,8 +51,6 @@ constexpr double kPlayedSeconds = 20.0;
 // The loop of Save My Mix, in beats
 constexpr double kSaveLoopBeats = 16.0;
 constexpr double kSaveArmBeats = 12.0;
-// The voice left under the other one by Vocal Guard
-constexpr double kDuckLevel = 0.12;
 // Beats further apart than this are heard as two kicks
 constexpr double kSlipMs = 20.0;
 
@@ -188,14 +185,6 @@ MixAssistant::MixAssistant(UserSettingsPointer pConfig,
     }
     m_pSaveMyMix = std::make_unique<ControlPushButton>(saveMyMixKey, true, 0.0);
     m_pSaveMyMix->setButtonMode(ButtonMode::Toggle);
-    // 0 off, 1 only warns, 2 lowers the voice of the track coming in
-    m_pVocalGuard = std::make_unique<ControlPushButton>(
-            ConfigKey(kGroup, QStringLiteral("vocal_guard")), true, 1.0);
-    m_pVocalGuard->setBehavior(ButtonMode::Toggle, 3);
-    // 0 no, 1 in the next 8 beats, 2 now
-    m_pVocalClash = std::make_unique<ControlObject>(
-            ConfigKey(kGroup, QStringLiteral("vocal_clash")));
-    m_pVocalClash->setReadOnly();
     m_pPreview = std::make_unique<ControlPushButton>(
             ConfigKey(kGroup, QStringLiteral("preview")));
     connect(m_pPreview.get(), &ControlObject::valueChanged, this, [this](double value) {
@@ -229,9 +218,6 @@ MixAssistant::MixAssistant(UserSettingsPointer pConfig,
 
 MixAssistant::~MixAssistant() {
     m_timer.stop();
-    for (Deck& deck : m_decks) {
-        restoreVocal(&deck);
-    }
     if (m_mixFrom >= 0) {
         finishTransition();
     }
@@ -255,7 +241,6 @@ void MixAssistant::tick() {
     const double seconds = kTickMs / 1000.0;
     updateDecks(seconds);
     updateSaveMyMix();
-    updateVocalGuard(seconds);
     updateTransition(seconds);
     updateLoad();
     if (m_messageTicks > 0 && --m_messageTicks == 0) {
@@ -410,164 +395,6 @@ void MixAssistant::updateSaveMyMix() {
     }
 }
 
-// ---------------------------------------------------------------- Vocal Guard
-
-void MixAssistant::askVocals(Deck* pDeck) {
-    // The voice of the track, from its separated vocals
-    if (pDeck->pVocals || pDeck->vocalsAsked || !pDeck->pTrack || m_ticks % 40 != 0) {
-        return;
-    }
-    const QString dir = SoundSourceTrackIdjStems::findStemsDir(pDeck->pTrack->getLocation());
-    if (dir.isEmpty()) {
-        return;
-    }
-    pDeck->vocalsAsked = true;
-    const QString file = QDir(dir).filePath(QStringLiteral("vocals.flac"));
-    const TrackId id = pDeck->pTrack->getId();
-    const QString group = pDeck->group;
-    QtConcurrent::run(&m_worker, [file]() {
-        return mixpreview::vocalMap(file);
-    }).then(this, [this, id, group](std::vector<bool> active) {
-        for (Deck& deck : m_decks) {
-            if (deck.group == group && deck.pTrack && deck.pTrack->getId() == id) {
-                auto pMap = std::make_shared<VocalMap>();
-                pMap->active = std::move(active);
-                deck.pVocals = std::move(pMap);
-                return;
-            }
-        }
-    });
-}
-
-bool MixAssistant::vocalAt(const Deck& deck, double fromSeconds, double toSeconds) const {
-    if (!deck.pVocals || !deck.pTrack) {
-        return false;
-    }
-    const double rate = deck.pTrack->getSampleRate().toDouble();
-    if (rate <= 0) {
-        return false;
-    }
-    const double speed = std::max(0.1, get(deck.group, QStringLiteral("rate_ratio")));
-    const double now = deck.frame / rate;
-    const auto& active = deck.pVocals->active;
-    const int from = std::max(0,
-            static_cast<int>((now + fromSeconds * speed) / deck.pVocals->secondsPerStep));
-    const int to = std::min(static_cast<int>(active.size()) - 1,
-            static_cast<int>((now + toSeconds * speed) / deck.pVocals->secondsPerStep));
-    for (int i = from; i <= to; ++i) {
-        if (active[i]) {
-            return true;
-        }
-    }
-    return false;
-}
-
-void MixAssistant::restoreVocal(Deck* pDeck) {
-    if (pDeck->duckedFrom < 0) {
-        return;
-    }
-    const QString stem = pDeck->group.chopped(1) + QStringLiteral("_Stem4]");
-    // Only when the DJ did not move it since
-    if (std::abs(get(stem, QStringLiteral("volume")) - pDeck->duckedTo) < 0.02) {
-        set(stem, QStringLiteral("volume"), pDeck->duckedFrom);
-    }
-    pDeck->duckedFrom = -1.0;
-}
-
-void MixAssistant::updateVocalGuard(double seconds) {
-    const int mode = static_cast<int>(m_pVocalGuard->get());
-    int clash = 0;
-    Deck* pIn = nullptr;
-    if (mode > 0) {
-        for (Deck& deck : m_decks) {
-            askVocals(&deck);
-        }
-        // The two decks heard
-        Deck* pOut = nullptr;
-        for (Deck& deck : m_decks) {
-            if (!deck.audible) {
-                continue;
-            }
-            if (!pIn || deck.audibleSince > pIn->audibleSince) {
-                pOut = pIn;
-                pIn = &deck;
-            } else if (!pOut) {
-                pOut = &deck;
-            }
-        }
-        if (pIn && pOut) {
-            const auto muted = [](const Deck& deck) {
-                const QString stem = deck.group.chopped(1) + QStringLiteral("_Stem4]");
-                return get(deck.group, QStringLiteral("stem_count")) >= 4 &&
-                        deck.duckedFrom < 0 &&
-                        (get(stem, QStringLiteral("mute")) > 0 ||
-                                get(stem, QStringLiteral("volume")) < 0.2);
-            };
-            if (!muted(*pIn) && !muted(*pOut)) {
-                if (vocalAt(*pIn, -0.1, 0.2) && vocalAt(*pOut, -0.1, 0.2)) {
-                    clash = 2;
-                } else {
-                    const double bpm = std::max(60.0, get(pIn->group, QStringLiteral("bpm")));
-                    for (double at = 0.2; at < 8 * 60.0 / bpm; at += 0.2) {
-                        if (vocalAt(*pIn, at, at + 0.2) && vocalAt(*pOut, at, at + 0.2)) {
-                            clash = 1;
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-        if (clash == 2 && m_mixFrom >= 0) {
-            m_mix.vocalSeconds += seconds;
-        }
-    }
-    // Held for a moment: the warning does not flicker between words
-    if (clash >= m_clash) {
-        m_clash = clash;
-        m_clashHold = 0.8;
-    } else if ((m_clashHold -= seconds) <= 0) {
-        m_clash = clash;
-        m_clashHold = 0.8;
-    }
-    if (m_pVocalClash->get() != m_clash) {
-        m_pVocalClash->forceSet(m_clash);
-    }
-
-    // AUTO: the voice of the track coming in goes down, and back up when
-    // the other one is done singing
-    for (Deck& deck : m_decks) {
-        const bool duck = mode == 2 && m_clash == 2 && &deck == pIn;
-        const QString stem = deck.group.chopped(1) + QStringLiteral("_Stem4]");
-        if (duck && deck.duckedFrom < 0 && get(deck.group, QStringLiteral("stem_count")) >= 4) {
-            deck.duckedFrom = deck.duckedTo = get(stem, QStringLiteral("volume"));
-            deck.duckQuiet = 0.0;
-            qInfo() << "Vocal Guard: baixando o vocal de" << deck.group;
-        }
-        if (deck.duckedFrom < 0) {
-            continue;
-        }
-        const double volume = get(stem, QStringLiteral("volume"));
-        if (std::abs(volume - deck.duckedTo) > 0.02) {
-            // The DJ took over
-            deck.duckedFrom = -1.0;
-            continue;
-        }
-        deck.duckQuiet = duck ? 0.0 : deck.duckQuiet + seconds;
-        const double target = deck.duckQuiet < 0.5 && mode == 2
-                ? std::min(kDuckLevel, deck.duckedFrom)
-                : deck.duckedFrom;
-        const double step = seconds / 0.3;
-        const double next = target < volume ? std::max(target, volume - step)
-                                            : std::min(target, volume + step);
-        if (next != volume) {
-            set(stem, QStringLiteral("volume"), next);
-            deck.duckedTo = get(stem, QStringLiteral("volume"));
-        } else if (target == deck.duckedFrom && deck.duckQuiet >= 0.5) {
-            deck.duckedFrom = -1.0;
-        }
-    }
-}
-
 // ----------------------------------------------------------- Transitions
 
 void MixAssistant::updateTransition(double seconds) {
@@ -666,8 +493,7 @@ void MixAssistant::finishTransition() {
         return;
     }
     const double drift = m_mix.driftCount > 0 ? m_mix.driftSum / m_mix.driftCount : 0.0;
-    double score = 100.0 - std::min(45.0, 1.5 * std::max(0.0, drift - 4.0)) -
-            std::min(25.0, 2.5 * m_mix.vocalSeconds);
+    double score = 100.0 - std::min(45.0, 1.5 * std::max(0.0, drift - 4.0));
     score -= m_mix.keyFits ? 0.0 : 12.0;
     score -= m_mix.beats < 16 ? 6.0 : 0.0;
     m_mix.score = static_cast<int>(std::lround(std::clamp(score, 0.0, 100.0)));
@@ -1234,20 +1060,6 @@ void MixAssistant::publishState() {
         }
     }
     state.insert(QStringLiteral("saving"), saving);
-    state.insert(QStringLiteral("clash"), m_clash);
-    state.insert(QStringLiteral("ducking"),
-            std::any_of(m_decks.begin(), m_decks.end(), [](const Deck& deck) {
-                return deck.duckedFrom >= 0;
-            }));
-    // The guard needs the vocals of both tracks
-    int voices = 0;
-    int loaded = 0;
-    for (const Deck& deck : m_decks) {
-        loaded += deck.pTrack ? 1 : 0;
-        voices += deck.pTrack && deck.pVocals ? 1 : 0;
-    }
-    state.insert(QStringLiteral("loaded"), loaded);
-    state.insert(QStringLiteral("voices"), voices);
     const bool previewing = !m_rendering && !m_previewTitle.isEmpty() &&
             get(kPreviewDeck, QStringLiteral("play")) > 0;
     state.insert(QStringLiteral("rendering"), m_rendering);

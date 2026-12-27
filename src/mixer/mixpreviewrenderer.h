@@ -25,9 +25,5 @@ struct Side {
 /// Returns an error text, empty when the file was written.
 QString render(const Side& out, const Side& in, const QString& wavPath);
 
-/// Where someone sings, in steps of 100 ms, from the vocals stem of the
-/// track (empty when there is none)
-std::vector<bool> vocalMap(const QString& vocalsFile);
-
 } // namespace mixpreview
 } // namespace mixxx

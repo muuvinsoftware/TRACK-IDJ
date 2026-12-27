@@ -37,7 +37,7 @@
 >
 > 👉 Open an **[issue](../../issues)** or write to **[muuvinsoftware@gmail.com](mailto:muuvinsoftware@gmail.com)**. ⭐ If you like TRACK IDJ, a star on this repository really helps.
 
-**TRACK IDJ** is a two-deck DJ application for Windows. It plays, mixes and records your music with a club-style mixer, beat-synced effects, AI stems, smart cues and a library that suggests the next track. It works out of the box with the **Pioneer DDJ-FLX4** and sets up more than **160 other controllers** by itself.
+**TRACK IDJ** is a two-deck DJ application for Windows. It plays, mixes and records your music with a club-style mixer, beat-synced effects, smart cues and a library that suggests the next track. It works out of the box with the **Pioneer DDJ-FLX4** and sets up more than **160 other controllers** by itself.
 
 TRACK IDJ is built on **[Mixxx](https://mixxx.org)**, the free and open source DJ software, and is free software under the **GNU GPL v2 or later**. See [License](#-license--a-derivative-of-mixxx).
 
@@ -99,29 +99,15 @@ Press **SMART MIX** on the top bar and the panel opens over the library, in the 
 
 - 🎧 **Mix Preview**: pick the next track and hear in your headphones how the transition will sound, before you play it. The decks and the audience hear nothing.
 - ❤️ **Mix Memory**: save a transition you liked with one click. When that track plays again, TRACK IDJ suggests the same mix and brings the next track to the same point.
-- 🎙️ **Vocal Guard**: warns when two vocals are about to sing over each other. In **AUTO** it lowers the vocal of the track coming in and brings it back afterwards. It needs the [stems](#-stems-how-they-work) of both tracks.
 - 📈 **Energy Path**: draws the energy of your set and suggests tracks to go up, hold or let it breathe, matching in tempo and key.
 - 🛟 **Save My Mix**: when a track is ending and nothing else is playing, it holds the last 4 bars in a clean loop, on the beat, until you are ready. It is off until you switch it on.
 - 📋 **Set Report**: the tracks with their times, your best mixes and where the beat slipped, saved as a page you can open and share.
 
 ---
 
-## 🎤 Stems: how they work
+## 🔬 Stems: being studied
 
-Stems are the separate parts of a track. TRACK IDJ splits every track into four: **VOCAL**, **DRUMS**, **BASS** and **MELODY** (everything else: synths, keys, guitars, pads). Play the vocal of one track over the beat of another, drop the bass out of a track while mixing, or put an echo on the vocal only.
-
-![STEMS pad mode](images/stems_deck.png)
-
-1. **🧠 Separation by AI.** A neural network, **HTDemucs** (Meta AI Research), listens to the track and rebuilds each of the four parts. It runs on the **processor**, so no graphics card is needed. It works in 30-second blocks joined with a short crossfade, so memory stays low for tracks of any length.
-2. **🔇 In the background, never hurting the audio.** The separation runs at the lowest Windows priority with few threads: the audio of the decks always comes first. The track loaded on a deck jumps to the front of the queue, and the rest of the library is separated little by little.
-3. **💾 Done once per track.** The four parts are saved as lossless FLAC files (about 200 MB per track) in the TRACK IDJ stems cache. Your music files are only read, never changed.
-4. **🎛️ Played as one track.** When the stems are ready, the deck plays the four parts together, **in perfect sync** with the original (TRACK IDJ measures and corrects any offset), and controls the volume of each part. The beat grid, cues, waveform and tags still come from the original file.
-
-**On the deck:** in **STEMS** pad mode, the top row turns each part on or off and the bottom row plays one part alone (**SOLO**). **STEM FX** puts an effect (echo, roll) on a single part.
-
-> ✅ The AI stems engine is installed with TRACK IDJ and works **offline**: nothing is downloaded and no account is needed.
-
-> 🛠️ **Stems are being improved.** This feature is in an improvement phase: separation speed, the quality of each part and memory use will get better in the next updates. On computers with little free memory the separation can take longer, because it waits so as never to disturb the audio.
+Separating a track into vocal, drums, bass and melody (**stems**) is being studied and will be available further ahead, in a future version. It is not part of this version.
 
 ---
 
@@ -146,10 +132,9 @@ Stems are the separate parts of a track. TRACK IDJ splits every track into four:
 - **Intelligent cues**: up to 8 colored hot cues placed automatically at the sections of the music (intro, build-ups, drops, breaks, outro), only on tracks that have no cues yet. They are placed on the start of the kick, measured on the audio itself.
 - **Smart Cue**: the hot cue you play becomes the main CUE point.
 
-### 🥁 Pads, loops and stems
-- Pad modes: **HOT CUE, PAD FX, BEAT JUMP, BEAT LOOP / ROLL, SLICE, SAMPLER, KEYBOARD, KEY SHIFT, STEMS**.
+### 🥁 Pads and loops
+- Pad modes: **HOT CUE, PAD FX, BEAT JUMP, BEAT LOOP / ROLL, SLICE, SAMPLER, KEYBOARD, KEY SHIFT**.
 - Auto loops from 1/8 to 32 beats, manual LOOP IN / OUT, RELOOP/EXIT and loop adjust.
-- **AI stems**: each track split into **VOCAL, DRUMS, BASS and MELODY** by AI, done once in the background (see [Stems](#-stems-how-they-work)). Mute a part, play one alone (SOLO) or put an effect on one part only (**STEM FX**).
 
 ### 🎛️ Mixer and effects
 - Trim, 3-band EQ, filter (CFX), channel faders, smooth crossfader, headphone cue and booth.
@@ -246,7 +231,6 @@ What this means for this project:
 - 📜 The complete license text, the GNU GPL v2 plus the licenses of the bundled libraries, is in **[LICENSE](LICENSE)** and **[COPYING](COPYING)**. It is also installed with the program and shown by the installer.
 - 🙏 All original Mixxx author attributions and copyright notices are kept. The original Mixxx README is preserved in **[README.MIXXX.md](README.MIXXX.md)**.
 - ™️ "Mixxx" is a registered trademark of Mixxx e.V. TRACK IDJ uses its own name and is **not made, endorsed or supported** by the Mixxx Development Team or Mixxx e.V.
-- 🧠 The stem separation uses the **HTDemucs** model of [Demucs](https://github.com/facebookresearch/demucs) (Meta AI Research, MIT license).
 - ™️ "rekordbox" is a trademark of AlphaTheta Corporation; "Pioneer DJ" and "DDJ-FLX4" are trademarks of their owners; "Serato" is a trademark of Serato Limited. They are named, and shown in the drawing of the controller in the FLEX 4 - PIONEER DJ skin, only to describe compatibility. **TRACK IDJ is an independent project: it is not affiliated with, made, sponsored or endorsed by any of them.**
 - 🧩 Bundled components (Qt, FFmpeg, PortAudio, Rubber Band, SoundTouch, TagLib, Chromaprint, libKeyFinder and others) keep their own licenses, listed in [LICENSE](LICENSE).
 

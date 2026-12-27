@@ -45,6 +45,11 @@ PadModeControl::PadModeControl(const QString& group, UserSettingsPointer pConfig
             ConfigKey(group, QStringLiteral("pad_mode")), true, false, true);
     m_pControllerPadMode = std::make_unique<ControlObject>(
             ConfigKey(group, QStringLiteral("controller_pad_mode")), true, false, true);
+    // 0 HOT CUE .. 7 KEY SHIFT: a mode saved by another version that does not
+    // exist here starts in SAMPLER
+    if (m_pControllerPadMode->get() < 0.0 || m_pControllerPadMode->get() > 7.0) {
+        m_pControllerPadMode->set(3.0);
+    }
     m_pControllerVinylMode = std::make_unique<ControlPushButton>(
             ConfigKey(group, QStringLiteral("controller_vinyl_mode")), false, 1.0);
     m_pControllerVinylMode->setButtonMode(mixxx::control::ButtonMode::Toggle);

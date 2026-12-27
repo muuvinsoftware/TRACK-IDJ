@@ -8,7 +8,6 @@
 #include <vector>
 
 #include "engine/channels/enginechannel.h"
-#include "engine/channels/trackidjstemfx.h"
 #include "preferences/usersettings.h"
 #include "soundio/soundmanagerutil.h"
 #include "track/track_decl.h"
@@ -71,48 +70,14 @@ class EngineDeck : public EngineChannel, public AudioDestination {
     // Return whether or not passthrough is active
     bool isPassthroughActive() const;
 
-    // [ChannelN] -> [ChannelN_StemM] (stemIdx 0..3)
-    static QString getGroupForStem(QStringView deckGroup, int stemIdx);
-
-
   signals:
     void noPassthroughInputConfigured();
 
   public slots:
     void slotPassthroughToggle(double v);
     void slotPassthroughChangeRequest(double v);
-    void slotTrackLoaded(TrackPointer pNewTrack, TrackPointer pOldTrack);
 
   private:
-    // Mixes the 4 stereo stems of a stem track (TRACK IDJ stems cache) into
-    // pOutput with the volume/mute of each stem
-    void processStem(CSAMPLE* pOutput, const std::size_t bufferSize);
-    // Updates stem_separation / stem_separation_pct (main thread, every 2 s)
-    void updateStemSeparation();
-
-    std::unique_ptr<ControlObject> m_pStemCount;
-    std::vector<std::unique_ptr<ControlPotmeter>> m_stemGain;
-    std::vector<std::unique_ptr<ControlPushButton>> m_stemMute;
-    // [ChannelN_StemM] solo: like the solo of a mixer, one or more stems at
-    // once; while any stem is in solo only the stems in solo play
-    std::vector<std::unique_ptr<ControlObject>> m_stemSolo;
-    std::vector<CSAMPLE_GAIN> m_stemGainOld;
-    // [ChannelN_StemM] fx: 0 none, 1 ECHO, 2 ROLL, 3 FILTER, 4 REVERB
-    std::vector<std::unique_ptr<ControlObject>> m_stemFx;
-    std::vector<std::unique_ptr<TrackIdjStemFx>> m_stemFxState;
-    // [ChannelN] stem_fx_select: the effect the STEM FX pads apply (1..4)
-    std::unique_ptr<ControlObject> m_pStemFxSelect;
-    // Set when a track was loaded, the audio thread then clears the tails
-    std::atomic<bool> m_stemFxReset{false};
-    // [ChannelN] stem_separation: the loaded track has no stems yet and is
-    // 0 not asked, 1 in the queue, 2 being separated (stem_separation_pct),
-    // 3 separated (load it again to play the stems)
-    std::unique_ptr<ControlObject> m_pStemSeparation;
-    std::unique_ptr<ControlObject> m_pStemSeparationPct;
-    QMutex m_loadedFileMutex;
-    QString m_loadedFile;
-    mixxx::SampleBuffer m_stemBuffer;
-    mixxx::SampleBuffer m_stemStereo;
     UserSettingsPointer m_pConfig;
     EngineBuffer* m_pBuffer;
     EnginePregain* m_pPregain;

@@ -121,7 +121,6 @@ class BaseTrackPlayerImpl : public BaseTrackPlayer {
     void slotPlayToggled(double);
     // TRACK IDJ: the stems of the loaded track got ready: load it again with the
     // stems while the deck is stopped, keeping the position
-    void maybeReloadWithStems();
 
   private slots:
     void slotCloneChannel(EngineChannel* pChannel);
@@ -274,10 +273,6 @@ class BaseTrackPlayerImpl : public BaseTrackPlayer {
 
     parented_ptr<ControlProxy> m_pReplayGain;
     parented_ptr<ControlProxy> m_pPlay;
-    parented_ptr<ControlProxy> m_pStemSeparation;
-    bool m_stemReload = false;
-    double m_stemReloadPosition = -1.0;
-    TrackId m_stemReloadedTrack;
     parented_ptr<ControlProxy> m_pLowFilter;
     parented_ptr<ControlProxy> m_pMidFilter;
     parented_ptr<ControlProxy> m_pHighFilter;

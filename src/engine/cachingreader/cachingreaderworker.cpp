@@ -191,8 +191,6 @@ void CachingReaderWorker::loadTrack(const TrackPointer& pTrack) {
 
     mixxx::AudioSource::OpenParams config;
     config.setChannelCount(m_maxSupportedChannel);
-    // Decks with room for 4 stereo stems play the TRACK IDJ stems if there are
-    config.setTrackIdjStems(m_maxSupportedChannel >= mixxx::audio::ChannelCount::stem());
     m_pAudioSource = SoundSourceProxy(pTrack).openAudioSource(config);
     if (!m_pAudioSource) {
         kLogger.warning()

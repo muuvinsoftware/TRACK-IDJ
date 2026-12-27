@@ -42,8 +42,8 @@ Item {
 
     // Pad mode of the deck, shared with the controller (its mode keys set it)
     readonly property var padModes: ["hotcue", "padfx1", "beatjump", "sampler",
-        "keyboard", "padfx2", "beatloop", "keyshift", "stems", "stemfx"]
-    readonly property int padModeIndex: Math.max(0, Math.min(9, Math.round(padModeProxy.value)))
+        "keyboard", "padfx2", "beatloop", "keyshift"]
+    readonly property int padModeIndex: Math.max(0, Math.min(7, Math.round(padModeProxy.value)))
     readonly property var tempoRanges: [0.06, 0.10, 0.16, 0.25]
 
     function px(x) {
@@ -915,8 +915,7 @@ Item {
             {"base": 0, "text": qsTr("HOT CUE"), "shiftText": qsTr("KEYBOARD")},
             {"base": 1, "text": qsTr("PAD FX1"), "shiftText": qsTr("PAD FX2")},
             {"base": 2, "text": qsTr("BEAT JUMP"), "shiftText": qsTr("BEAT LOOP")},
-            {"base": 3, "text": qsTr("SAMPLER"), "shiftText": qsTr("KEY SHIFT")},
-            {"base": 8, "text": qsTr("STEMS"), "shiftText": qsTr("STEM FX")}
+            {"base": 3, "text": qsTr("SAMPLER"), "shiftText": qsTr("KEY SHIFT")}
         ]
 
         Rectangle {
@@ -925,15 +924,13 @@ Item {
             required property var modelData
             required property int index
             readonly property bool baseOn: root.padModeIndex === modelData.base
-            readonly property bool shiftOn: (modelData.base < 4 &&
-                    root.padModeIndex === modelData.base + 4 ||
-                    modelData.base === 8 && root.padModeIndex === 9)
+            readonly property bool shiftOn: root.padModeIndex === modelData.base + 4
             readonly property bool on: baseOn || shiftOn
 
-            // 5 tabs over the 358 px of the pads, 8 px apart
-            x: root.bx(354 + index * 73.2)
+            // 4 tabs over the 358 px of the pads, 8 px apart
+            x: root.bx(354 + index * 91.5)
             y: root.py(188)
-            width: root.bw(65.2)
+            width: root.bw(83.5)
             height: root.py(28)
             radius: Theme.radius + 1
             color: on ? "#111214" : (tabMouse.containsMouse ? Theme.buttonHover : Theme.button)
@@ -961,7 +958,7 @@ Item {
                 onClicked: mouse => {
                     const shifted = root.shift || mouse.button === Qt.RightButton;
                     padModeProxy.value = tab.modelData.base +
-                            (shifted && tab.modelData.base < 4 ? 4 : (tab.modelData.base === 8 && root.padModeIndex === 8 ? 1 : 0));
+                            (shifted ? 4 : 0);
                 }
             }
         }

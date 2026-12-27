@@ -11,8 +11,8 @@ import "../Waveforms" as Waveforms
 //   modos dos pads | 8 pads | SYNC, CUE PLAY e o loop < AUTO 4 LOOP >
 // No deck 2 o cabecalho fica a esquerda com o lapis e o numero a direita, e
 // os pads e o transporte trocam de lado. Tudo segue a Pioneer DDJ-FLX4:
-// modos dos pads (HOT CUE, PAD FX, BEAT JUMP, SAMPLER e os modos com SHIFT,
-// STEMS e STEM FX), SYNC, CUE, PLAY, 4 BEAT/EXIT, RELOOP e CUE/LOOP CALL.
+// modos dos pads (HOT CUE, PAD FX, BEAT JUMP, SAMPLER e os modos com SHIFT),
+// SYNC, CUE, PLAY, 4 BEAT/EXIT, RELOOP e CUE/LOOP CALL.
 Item {
     id: root
 
@@ -53,8 +53,8 @@ Item {
     }
 
     readonly property var padModes: ["hotcue", "padfx1", "beatjump", "sampler",
-        "keyboard", "padfx2", "beatloop", "keyshift", "stems", "stemfx"]
-    readonly property int padModeIndex: Math.max(0, Math.min(9, Math.round(padModeProxy.value)))
+        "keyboard", "padfx2", "beatloop", "keyshift"]
+    readonly property int padModeIndex: Math.max(0, Math.min(7, Math.round(padModeProxy.value)))
 
     Mixxx.ControlProxy {
         id: padModeProxy
@@ -392,13 +392,12 @@ font.family: "Open Sans"
     }
     // ---------------- modos dos pads (FLX4) ----------------
     // 1: HOT CUE (botao direito: KEYBOARD)
-    // 2: SAMPLER; tocar de novo passa para STEMS e STEM FX, como o SAMPLER
-    //    da FLX4 (botao direito: KEY SHIFT)
+    // 2: SAMPLER (botao direito: KEY SHIFT)
     // 3: PAD FX e BEAT JUMP, alternando (botao direito: PAD FX 2 e BEAT LOOP)
     Repeater {
         model: [
             {"icon": "tag", "modes": [0, 4]},
-            {"icon": "sampler", "modes": [3, 7, 8, 9]},
+            {"icon": "sampler", "modes": [3, 7]},
             {"icon": "", "modes": [1, 2, 5, 6]}
         ]
 
@@ -425,7 +424,7 @@ font.family: "Open Sans"
                 if (index === 0) {
                     padModeProxy.value = 0;
                 } else if (index === 1) {
-                    padModeProxy.value = m === 3 ? 8 : (m === 8 ? 9 : 3);
+                    padModeProxy.value = 3;
                 } else {
                     padModeProxy.value = m === 1 ? 2 : 1;
                 }

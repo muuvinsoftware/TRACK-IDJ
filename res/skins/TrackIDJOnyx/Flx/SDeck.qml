@@ -89,8 +89,8 @@ Item {
 
     // Pad mode of the deck, shared with the controller (its mode keys set it)
     readonly property var padModes: ["hotcue", "padfx1", "beatjump", "sampler",
-        "keyboard", "padfx2", "beatloop", "keyshift", "stems", "stemfx"]
-    readonly property int padModeIndex: Math.max(0, Math.min(9, Math.round(padModeProxy.value)))
+        "keyboard", "padfx2", "beatloop", "keyshift"]
+    readonly property int padModeIndex: Math.max(0, Math.min(7, Math.round(padModeProxy.value)))
 
     Mixxx.ControlProxy {
         id: padModeProxy
@@ -301,8 +301,7 @@ Item {
                 {"base": 0, "text": "HOT\nCUE", "shiftText": "KEY\nBOARD"},
                 {"base": 1, "text": "PAD\nFX", "shiftText": "PAD\nFX 2"},
                 {"base": 2, "text": "BEAT\nJUMP", "shiftText": "BEAT\nLOOP"},
-                {"base": 3, "text": "SAM\nPLER", "shiftText": "KEY\nSHIFT"},
-                {"base": 8, "text": "STEMS", "shiftText": "STEM FX"}
+                {"base": 3, "text": "SAM\nPLER", "shiftText": "KEY\nSHIFT"}
             ]
 
             Rectangle {
@@ -310,10 +309,10 @@ Item {
 
                 required property var modelData
                 readonly property bool baseOn: root.padModeIndex === modelData.base
-                readonly property bool shiftOn: (modelData.base < 4 && root.padModeIndex === modelData.base + 4 || modelData.base === 8 && root.padModeIndex === 9)
+                readonly property bool shiftOn: root.padModeIndex === modelData.base + 4
 
                 width: root.px(48)
-                height: Math.round((root.lowerHeight * root.sy - 4 * root.py(3)) / 5)
+                height: Math.round((root.lowerHeight * root.sy - 3 * root.py(3)) / 4)
                 radius: Math.round(3 * root.s)
                 color: baseOn || shiftOn ? Theme.accent : (modeMouse.containsMouse ? Theme.buttonHover : Theme.keyDark)
 
@@ -337,7 +336,7 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: mouse => {
                         padModeProxy.value = modeKey.modelData.base +
-                                (mouse.button === Qt.RightButton && modeKey.modelData.base < 4 ? 4 : (modeKey.modelData.base === 8 && root.padModeIndex === 8 ? 1 : 0));
+                                (mouse.button === Qt.RightButton ? 4 : 0);
                     }
                 }
             }

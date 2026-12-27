@@ -5,7 +5,7 @@ import QtQuick
 // The pad tabs of the deck follow any controller, not only the DDJ-FLX4
 // (whose script sets controller_pad_mode itself): a hot cue, beat jump or
 // beat loop played on the controller shows that mode on the screen. It only
-// moves between these three modes; pad FX, keyboard, key shift and stems are
+// moves between these three modes; pad FX, keyboard and key shift are
 // chosen on purpose and use the same controls, so they are left alone.
 Item {
     id: follower

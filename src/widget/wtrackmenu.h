@@ -153,8 +153,6 @@ class WTrackMenu : public QMenu {
 
     // Analysis
     void slotAnalyze();
-    // TRACK IDJ: separate the stems of the selected tracks before the library
-    void slotSeparateStems();
     void slotReanalyze();
     void slotReanalyzeWithFixedTempo();
     void slotReanalyzeWithVariableTempo();
@@ -375,7 +373,6 @@ class WTrackMenu : public QMenu {
 
     // Analysis actions
     parented_ptr<QAction> m_pAnalyzeAction;
-    parented_ptr<QAction> m_pSeparateStemsAction;
     parented_ptr<QAction> m_pReanalyzeAction;
     parented_ptr<QAction> m_pReanalyzeConstBpmAction;
     parented_ptr<QAction> m_pReanalyzeVarBpmAction;

@@ -23,9 +23,9 @@ Rectangle {
     property bool shift: false
     // Pad mode of the deck, shared with the controller (its mode keys set it)
     readonly property var padModes: ["hotcue", "padfx1", "beatjump", "sampler",
-        "keyboard", "padfx2", "beatloop", "keyshift", "stems", "stemfx"]
+        "keyboard", "padfx2", "beatloop", "keyshift"]
     readonly property string padMode: root.padModes[Math.max(0,
-            Math.min(9, Math.round(padModeProxy.value)))]
+            Math.min(7, Math.round(padModeProxy.value)))]
     function setPadMode(mode) {
         padModeProxy.value = Math.max(0, root.padModes.indexOf(mode));
     }
@@ -747,7 +747,7 @@ Rectangle {
             Layout.column: root.wide ? 1 : 0
             Layout.columnSpan: root.wide ? 1 : 2
             Layout.fillWidth: true
-            columns: 6
+            columns: 5
             columnSpacing: Math.round(6 * root.s)
             rowSpacing: 1
 
@@ -765,8 +765,7 @@ Rectangle {
                     {mode: "hotcue", shiftMode: "keyboard", text: "HOT CUE", shiftText: "KEYBOARD"},
                     {mode: "padfx1", shiftMode: "padfx2", text: "PAD FX1", shiftText: "PAD FX2"},
                     {mode: "beatjump", shiftMode: "beatloop", text: "BEAT JUMP", shiftText: "BEAT LOOP"},
-                    {mode: "sampler", shiftMode: "keyshift", text: "SAMPLER", shiftText: "KEY SHIFT"},
-                    {mode: "stems", shiftMode: "stemfx", text: "STEMS", shiftText: "STEM FX"}
+                    {mode: "sampler", shiftMode: "keyshift", text: "SAMPLER", shiftText: "KEY SHIFT"}
                 ]
 
                 FlxKey {
@@ -781,7 +780,7 @@ Rectangle {
                     keyWidth: Math.round(60 * root.s)
                     keyHeight: root.keyHeight
                     lit: root.padMode === modelData.mode || root.padMode === modelData.shiftMode
-                    onPressed: root.setPadMode(root.shift || modelData.mode === "stems" && root.padMode === "stems"
+                    onPressed: root.setPadMode(root.shift
                             ? modelData.shiftMode : modelData.mode)
                 }
             }
@@ -789,7 +788,7 @@ Rectangle {
                 Layout.preferredWidth: root.sideColumn
             }
             Repeater {
-                model: ["KEYBOARD", "PAD FX2", "BEAT LOOP", "KEY SHIFT", ""]
+                model: ["KEYBOARD", "PAD FX2", "BEAT LOOP", "KEY SHIFT"]
 
                 Text {
                     renderType: Text.NativeRendering

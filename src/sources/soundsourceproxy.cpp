@@ -33,7 +33,6 @@
 #include "sources/soundsourcewv.h"
 #endif
 #include "sources/soundsourceflac.h"
-#include "sources/soundsourcetrackidjstems.h"
 #ifdef __MEDIAFOUNDATION__
 #include "sources/soundsourcemediafoundation.h"
 #endif
@@ -951,22 +950,5 @@ mixxx::AudioSourcePointer SoundSourceProxy::openAudioSource(
     // Overwrite metadata with actual audio properties
     m_pTrack->updateStreamInfoFromSource(
             m_pSoundSource->getStreamInfo());
-    // A deck that plays stems asks for 8 channels: when the TRACK IDJ stems
-    // service already separated this file, play its 4 stems instead
-    if (params.trackIdjStems() &&
-            params.getSignalInfo().getChannelCount() >= mixxx::audio::ChannelCount::stem()) {
-        const QString stemsDir = mixxx::SoundSourceTrackIdjStems::findStemsDir(
-                getUrl().toLocalFile());
-        if (!stemsDir.isEmpty()) {
-            auto pStems = std::make_shared<mixxx::SoundSourceTrackIdjStems>(
-                    getUrl(), stemsDir, m_pSoundSource);
-            if (pStems->open(mixxx::SoundSource::OpenMode::Strict, params) ==
-                    mixxx::SoundSource::OpenResult::Succeeded) {
-                return mixxx::AudioSourceTrackProxy::create(m_pTrack, pStems);
-            }
-        }
-        // Not separated yet: nothing is started here. The stems are made only
-        // when the DJ chooses "Separar stems" in the menu of the track
-    }
     return mixxx::AudioSourceTrackProxy::create(m_pTrack, m_pSoundSource);
 }

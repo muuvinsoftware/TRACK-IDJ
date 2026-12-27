@@ -13,9 +13,11 @@ Item {
     property real ah: 0
     property real cx: 0
     property real topo: 0
+    // A foto de fundo, para o que tem que cair exatamente em cima dela
+    readonly property alias fundo: fundoArt
 
     x: Math.round((cx - ax - aw / 2) * k)
     y: Math.round((topo - ay) * k)
 
-    Peca { k: parent.k; peca: parent.art; rx: parent.ax; ry: parent.ay; rw: parent.aw; rh: parent.ah }
+    Peca { id: fundoArt; k: parent.k; peca: parent.art; rx: parent.ax; ry: parent.ay; rw: parent.aw; rh: parent.ah }
 }

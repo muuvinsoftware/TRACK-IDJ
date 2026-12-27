@@ -77,8 +77,8 @@ Item {
 
     // Pad mode of the deck, shared with the controller (its mode keys set it)
     readonly property var padModes: ["hotcue", "padfx1", "beatjump", "sampler",
-        "keyboard", "padfx2", "beatloop", "keyshift", "stems", "stemfx"]
-    readonly property int padModeIndex: Math.max(0, Math.min(9, Math.round(padModeProxy.value)))
+        "keyboard", "padfx2", "beatloop", "keyshift"]
+    readonly property int padModeIndex: Math.max(0, Math.min(7, Math.round(padModeProxy.value)))
 
     Mixxx.ControlProxy {
         id: padModeProxy
@@ -450,19 +450,16 @@ Item {
                     {"base": 0, "text": qsTr("HOT CUE"), "shiftText": qsTr("KEYBOARD")},
                     {"base": 1, "text": qsTr("PAD FX"), "shiftText": qsTr("PAD FX 2")},
                     {"base": 2, "text": qsTr("JUMP"), "shiftText": qsTr("BEAT LOOP")},
-                    {"base": 3, "text": qsTr("SAMPLER"), "shiftText": qsTr("KEY SHIFT")},
-                    {"base": 8, "text": qsTr("STEMS"), "shiftText": qsTr("STEM FX")}
+                    {"base": 3, "text": qsTr("SAMPLER"), "shiftText": qsTr("KEY SHIFT")}
                 ]
 
                 Key3D {
                     required property var modelData
                     readonly property bool baseOn: root.padModeIndex === modelData.base
-                    readonly property bool shiftOn: (modelData.base < 4 &&
-                            root.padModeIndex === modelData.base + 4 ||
-                            modelData.base === 8 && root.padModeIndex === 9)
+                    readonly property bool shiftOn: root.padModeIndex === modelData.base + 4
 
-                    // 5 tabs over the width of the 4 pad columns
-                    width: (4 * root.padSize - root.gap) / 5
+                    // One tab over each pad column
+                    width: root.padSize
                     height: root.tabsH
                     lit: baseOn || shiftOn
                     litColor: root.deckColor
@@ -470,7 +467,7 @@ Item {
                     fontSize: Math.round(9 * root.s)
                     acceptRight: true
                     onClicked: right => {
-                        padModeProxy.value = modelData.base + (right && modelData.base < 4 ? 4 : (modelData.base === 8 && root.padModeIndex === 8 ? 1 : 0));
+                        padModeProxy.value = modelData.base + (right ? 4 : 0);
                     }
                 }
             }

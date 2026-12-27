@@ -214,15 +214,6 @@ class AudioSource : public UrlResource, public virtual /*implements*/ IAudioSour
         }
 
 
-        // Only the deck reader plays the TRACK IDJ stems of a track; the
-        // analyzer always reads the original file
-        bool trackIdjStems() const {
-            return m_trackIdjStems;
-        }
-        void setTrackIdjStems(bool trackIdjStems) {
-            m_trackIdjStems = trackIdjStems;
-        }
-
         void setSampleRate(
                 audio::SampleRate sampleRate) {
             m_signalInfo.setSampleRate(sampleRate);
@@ -230,7 +221,6 @@ class AudioSource : public UrlResource, public virtual /*implements*/ IAudioSour
 
       private:
         audio::SignalInfo m_signalInfo;
-        bool m_trackIdjStems = false;
     };
 
     // Opens the AudioSource for reading audio data.

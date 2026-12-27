@@ -73,6 +73,21 @@ Rectangle {
         }
     }
 
+    // Tambem quando a musica vai para um pad do SAMPLER
+    Repeater {
+        model: 16
+
+        Item {
+            required property int index
+
+            Mixxx.ControlProxy {
+                group: "[Sampler" + (index + 1) + "]"
+                key: "track_loaded"
+                onValueChanged: if (value > 0) libraryMaximizedProxy.value = 0
+            }
+        }
+    }
+
     Mixxx.ControlProxy { id: libraryMaximizedProxy; group: "[Skin]"; key: "djpros_library_maximized" }
     Mixxx.ControlProxy { id: wavesProxy; group: "[Skin]"; key: "flx4p_show_waves" }
     Mixxx.ControlProxy { id: waveformColorsProxy; group: "[Skin]"; key: "core_waveform_colors" }

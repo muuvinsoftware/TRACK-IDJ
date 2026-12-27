@@ -81,181 +81,6 @@ Item {
         return effectId.replace(/^org\.mixxx\.(effects|djpro)\./, "");
     }
 
-    // STEMS mode (pad mode 8): the top row turns VOCAL, DRUMS, BASS and
-    // MELODY on or off, the bottom row plays one stem alone (SOLO). Only for
-    // tracks the TRACK IDJ stems service already separated (stem_count > 0).
-    readonly property bool stemsMode: mode === "stems"
-    // STEM FX: the top row puts the chosen effect on one stem, the bottom row
-    // chooses the effect; choosing another one changes the stems that have one
-    readonly property bool stemFxMode: mode === "stemfx"
-    readonly property var stemFxNames: ["ECHO", "ROLL", "FILTER", "REVERB"]
-    readonly property var stemFxProxies: [stemFx1, stemFx2, stemFx3, stemFx4]
-    readonly property int stemFxSelected: Math.max(1, Math.min(4, Math.round(stemFxSelectProxy.value)))
-    function stemFxOf(i) {
-        return Math.round(root.stemFxProxies[root.stemOrder[i] - 1].value);
-    }
-    function pressStemFx(index) {
-        if (!root.hasStems) {
-            return;
-        }
-        const i = index % 4;
-        if (index < 4) {
-            root.stemFxProxies[root.stemOrder[i] - 1].value =
-                    root.stemFxOf(i) === root.stemFxSelected ? 0 : root.stemFxSelected;
-            return;
-        }
-        stemFxSelectProxy.value = i + 1;
-        for (let k = 0; k < 4; k++) {
-            if (root.stemFxOf(k) > 0) {
-                root.stemFxProxies[root.stemOrder[k] - 1].value = i + 1;
-            }
-        }
-    }
-    // Stems of the cache: 1 drums, 2 bass, 3 other (melody), 4 vocals
-    readonly property var stemOrder: [4, 1, 2, 3]
-    readonly property var stemNames: ["VOCAL", "DRUMS", "BASS", "MELODY"]
-    readonly property var stemColors: ["#22c7e0", "#f0455f", "#f2a516", "#9a5cf0"]
-    readonly property bool hasStems: stemCountProxy.value > 0
-    // Track without stems yet: where it is in the TRACK IDJ stems service
-    readonly property string stemStatusText: {
-        switch (Math.round(stemSeparationProxy.value)) {
-        case 1:
-            return qsTr("NA FILA");
-        case 2:
-            return Math.round(stemSeparationPctProxy.value) + "%";
-        case 3:
-            return qsTr("RECARREGUE");
-        default:
-            return "—";
-        }
-    }
-    readonly property var stemMuteProxies: [stemMute1, stemMute2, stemMute3, stemMute4]
-    function stemMuted(i) {
-        return root.stemMuteProxies[root.stemOrder[i] - 1].value > 0;
-    }
-    // SOLO like a mixer: one or more stems at once; while any stem is in
-    // solo only the stems in solo play
-    readonly property var stemSoloProxies: [stemSolo1, stemSolo2, stemSolo3, stemSolo4]
-    function stemSolo(i) {
-        return root.stemSoloProxies[root.stemOrder[i] - 1].value > 0;
-    }
-    readonly property bool anyStemSolo: stemSolo1.value > 0 || stemSolo2.value > 0 ||
-            stemSolo3.value > 0 || stemSolo4.value > 0
-    // The stem is heard: not muted and not left out by a solo
-    function stemPlays(i) {
-        return !root.stemMuted(i) && (!root.anyStemSolo || root.stemSolo(i));
-    }
-    function pressStem(index) {
-        if (!root.hasStems) {
-            return;
-        }
-        const i = index % 4;
-        if (index < 4) {
-            root.setStemMuted(i, !root.stemMuted(i));
-        } else {
-            root.stemSoloProxies[root.stemOrder[i] - 1].value = root.stemSolo(i) ? 0 : 1;
-        }
-    }
-    function setStemMuted(i, muted) {
-        root.stemMuteProxies[root.stemOrder[i] - 1].value = muted ? 1 : 0;
-    }
-    Mixxx.ControlProxy {
-        id: stemCountProxy
-
-        group: root.group
-        key: "stem_count"
-    }
-    Mixxx.ControlProxy {
-        id: stemMute1
-
-        group: root.group.slice(0, -1) + "_Stem1]"
-        key: "mute"
-    }
-    Mixxx.ControlProxy {
-        id: stemMute2
-
-        group: root.group.slice(0, -1) + "_Stem2]"
-        key: "mute"
-    }
-    Mixxx.ControlProxy {
-        id: stemMute3
-
-        group: root.group.slice(0, -1) + "_Stem3]"
-        key: "mute"
-    }
-    Mixxx.ControlProxy {
-        id: stemMute4
-
-        group: root.group.slice(0, -1) + "_Stem4]"
-        key: "mute"
-    }
-    Mixxx.ControlProxy {
-        id: stemFx1
-
-        group: root.group.slice(0, -1) + "_Stem1]"
-        key: "fx"
-    }
-    Mixxx.ControlProxy {
-        id: stemFx2
-
-        group: root.group.slice(0, -1) + "_Stem2]"
-        key: "fx"
-    }
-    Mixxx.ControlProxy {
-        id: stemFx3
-
-        group: root.group.slice(0, -1) + "_Stem3]"
-        key: "fx"
-    }
-    Mixxx.ControlProxy {
-        id: stemFx4
-
-        group: root.group.slice(0, -1) + "_Stem4]"
-        key: "fx"
-    }
-    Mixxx.ControlProxy {
-        id: stemSolo1
-
-        group: root.group.slice(0, -1) + "_Stem1]"
-        key: "solo"
-    }
-    Mixxx.ControlProxy {
-        id: stemSolo2
-
-        group: root.group.slice(0, -1) + "_Stem2]"
-        key: "solo"
-    }
-    Mixxx.ControlProxy {
-        id: stemSolo3
-
-        group: root.group.slice(0, -1) + "_Stem3]"
-        key: "solo"
-    }
-    Mixxx.ControlProxy {
-        id: stemSolo4
-
-        group: root.group.slice(0, -1) + "_Stem4]"
-        key: "solo"
-    }
-    Mixxx.ControlProxy {
-        id: stemSeparationProxy
-
-        group: root.group
-        key: "stem_separation"
-    }
-    Mixxx.ControlProxy {
-        id: stemSeparationPctProxy
-
-        group: root.group
-        key: "stem_separation_pct"
-    }
-    Mixxx.ControlProxy {
-        id: stemFxSelectProxy
-
-        group: root.group
-        key: "stem_fx_select"
-    }
-
     readonly property bool slicerOn: slicerEnabledProxy.value > 0
 
     // Leaving PAD FX1 ends the slicer, the same as the controller mapping
@@ -407,31 +232,7 @@ Item {
                     interval: 140
                     onTriggered: pad.flash = false
                 }
-                // STEMS mode: color of the stem when it plays
-                readonly property int stemIdx: pad.index % 4
-                readonly property bool stemLit: root.hasStems && (pad.index < 4
-                        ? root.stemPlays(pad.stemIdx) : root.stemSolo(pad.stemIdx))
-                readonly property string stemLabel: pad.index < 4
-                        ? root.stemNames[pad.stemIdx] + "\n" + (!root.hasStems ? root.stemStatusText
-                                : (root.stemMuted(pad.stemIdx) ? qsTr("MUTE")
-                                        : (root.stemPlays(pad.stemIdx) ? qsTr("ON") : "—")))
-                        : qsTr("SOLO") + "\n" + root.stemNames[pad.stemIdx]
-                // STEM FX mode: the effect of each stem, the effect chosen
-                readonly property int stemFxType: root.stemFxOf(pad.stemIdx)
-                readonly property bool stemFxLit: root.hasStems && (pad.index < 4
-                        ? pad.stemFxType > 0 : root.stemFxSelected === pad.stemIdx + 1)
-                readonly property string stemFxLabel: pad.index < 4
-                        ? root.stemNames[pad.stemIdx] + "\n" + (!root.hasStems ? root.stemStatusText
-                                : (pad.stemFxType > 0 ? root.stemFxNames[pad.stemFxType - 1] : qsTr("FX OFF")))
-                        : root.stemFxNames[pad.stemIdx]
-
                 readonly property bool lit: {
-                    if (root.stemsMode) {
-                        return pad.stemLit;
-                    }
-                    if (root.stemFxMode) {
-                        return pad.stemFxLit;
-                    }
                     switch (root.mode) {
                     case "hotcue":
                         return hotcueStatusProxy.value > 0;
@@ -455,15 +256,6 @@ Item {
                     }
                 }
                 readonly property color fillColor: {
-                    if (root.stemsMode) {
-                        return pad.stemLit ? root.stemColors[pad.stemIdx] : Theme.padEmpty;
-                    }
-                    if (root.stemFxMode) {
-                        if (!pad.stemFxLit) {
-                            return Theme.padEmpty;
-                        }
-                        return pad.index < 4 ? root.stemColors[pad.stemIdx] : Theme.flxOrangeDark;
-                    }
                     if (root.mode === "hotcue") {
                         return pad.lit ? pad.cueColor : Theme.padEmpty;
                     }
@@ -473,12 +265,6 @@ Item {
                     return pad.lit || pad.pressedLook ? Theme.flxOrange : Theme.padEmpty;
                 }
                 readonly property string label: {
-                    if (root.stemsMode) {
-                        return pad.stemLabel;
-                    }
-                    if (root.stemFxMode) {
-                        return pad.stemFxLabel;
-                    }
                     switch (root.mode) {
                     case "hotcue":
                         // An empty hot cue shows "+", like the reference
@@ -667,16 +453,6 @@ Item {
                 property string heldAction: ""
 
                 function press(keyShift) {
-                    if (root.stemsMode) {
-                        pad.heldAction = "";
-                        root.pressStem(pad.index);
-                        return;
-                    }
-                    if (root.stemFxMode) {
-                        pad.heldAction = "";
-                        root.pressStemFx(pad.index);
-                        return;
-                    }
                     const shift = root.shift || keyShift;
                     pad.heldAction = "";
                     if (root.padFxMode && shift) {
@@ -733,6 +509,10 @@ Item {
                                 samplerEjectProxy.value = 1;
                                 samplerEjectProxy.value = 0;
                             }
+                        } else if (samplerPlayProxy.value > 0) {
+                            // Pressed again: stops, back at its start
+                            samplerStopProxy.value = 1;
+                            samplerStopProxy.value = 0;
                         } else if (samplerLoadedProxy.value > 0) {
                             samplerStartProxy.value = 1;
                             samplerStartProxy.value = 0;

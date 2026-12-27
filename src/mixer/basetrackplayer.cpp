@@ -354,13 +354,6 @@ BaseTrackPlayerImpl::BaseTrackPlayerImpl(
     m_pReplayGain = make_parented<ControlProxy>(getGroup(), "replaygain", this);
     m_pPlay = make_parented<ControlProxy>(getGroup(), "play", this);
     m_pPlay->connectValueChanged(this, &BaseTrackPlayerImpl::slotPlayToggled);
-    if (getGroup().startsWith(QStringLiteral("[Channel"))) {
-        m_pStemSeparation = make_parented<ControlProxy>(
-                getGroup(), QStringLiteral("stem_separation"), this);
-        m_pStemSeparation->connectValueChanged(this, [this](double) {
-            maybeReloadWithStems();
-        });
-    }
 
     m_phraseWaitLastBeat = 0.0;
     m_pPhraseAnchor = std::make_unique<ControlObject>(ConfigKey(getGroup(), "phrase_anchor"));
@@ -767,7 +760,6 @@ void BaseTrackPlayerImpl::slotTrackLoaded(TrackPointer pNewTrack,
             pOldTrack &&
             pOldTrack == m_pLoadedTrack) {
         // eject Track
-        m_stemReload = false;
         unloadTrack();
 
         // Causes the track's data to be saved back to the library database and
@@ -782,20 +774,6 @@ void BaseTrackPlayerImpl::slotTrackLoaded(TrackPointer pNewTrack,
         m_pLoadedTrack.reset();
         emit playerEmpty();
         emit trackRatingChanged(0);
-    } else if (pNewTrack && pNewTrack == m_pLoadedTrack && m_stemReload) {
-        // Same track, now with the stems: EQ, gain, tempo, cues and sync
-        // stay as they were; only the position comes back
-        m_stemReload = false;
-        const double position = m_stemReloadPosition;
-        QTimer::singleShot(300, this, [this, position, pTrack = pNewTrack]() {
-            if (pTrack == m_pLoadedTrack && position >= 0 && !m_pPlay->toBool()) {
-                ControlObject::set(ConfigKey(getGroup(), QStringLiteral("playposition")),
-                        position);
-            }
-        });
-        emit newTrackLoaded(m_pLoadedTrack);
-        PlayerInfo::instance().setTrackInfo(getGroup(), m_pLoadedTrack);
-        return;
     } else if (pNewTrack && pNewTrack == m_pLoadedTrack) {
         // NOTE(uklotzde): In a previous version track metadata was reloaded
         // from the source file at this point again. This is no longer necessary
@@ -1222,24 +1200,6 @@ void BaseTrackPlayerImpl::slotPlayToggled(double value) {
         setReplayGain(m_pLoadedTrack->getReplayGain().getRatio());
     }
     updateMixTimer();
-    if (value == 0) {
-        maybeReloadWithStems();
-    }
-}
-
-void BaseTrackPlayerImpl::maybeReloadWithStems() {
-    // stem_separation 3: the stems service finished the loaded track. Never
-    // while it plays, and once per track (no loop if the stems don't open)
-    if (!m_pStemSeparation || m_stemReload || !m_pLoadedTrack ||
-            m_pPlay->toBool() || m_pStemSeparation->get() != 3.0 ||
-            m_stemReloadedTrack == m_pLoadedTrack->getId()) {
-        return;
-    }
-    m_stemReloadedTrack = m_pLoadedTrack->getId();
-    m_stemReload = true;
-    m_stemReloadPosition = ControlObject::get(ConfigKey(getGroup(), QStringLiteral("playposition")));
-    qInfo() << getGroup() << "stems prontos: recarregando a faixa com os stems";
-    slotLoadTrack(m_pLoadedTrack, false);
 }
 
 namespace {
