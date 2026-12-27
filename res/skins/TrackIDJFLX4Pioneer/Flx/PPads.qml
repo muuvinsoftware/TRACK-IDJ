@@ -287,18 +287,48 @@ Item {
 
                 // O pad apagado e o do desenho (moldura laranja). Aceso, a cor
                 // enche a borracha dentro da moldura
-                x: (index % 4) * 57.35 * root.k - 0.35 * root.k
-                y: Math.floor(index / 4) * 57.3 * root.k - 0.35 * root.k
-                width: 41.1 * root.k
-                height: 41.5 * root.k
-                radius: 0.8 * root.k
+                x: (index % 4) * 57.35 * root.k - 0.4 * root.k
+                y: Math.floor(index / 4) * 57.3 * root.k - 0.93 * root.k
+                width: 41.17 * root.k
+                height: 43.33 * root.k
+                radius: 2 * root.k
                 antialiasing: true
                 color: pad.lit ? (pad.pressedLook ? Qt.lighter(pad.fillColor, 1.25) : pad.fillColor)
                         : (pad.pressedLook ? "#5a3412" : (pad.fillColor === Theme.flxOrangeDark ? Theme.flxOrangeDark : "transparent"))
 
+                // O brilho do pad aceso no corpo, em volta dele
+                Repeater {
+                    model: pad.lit ? 6 : 0
+
+                    Rectangle {
+                        required property int index
+                        readonly property real spread: (1.5 + 1.9 * index) * root.k
+
+                        z: -1
+                        x: -spread
+                        y: -spread
+                        width: pad.width + 2 * spread
+                        height: pad.height + 2 * spread
+                        radius: spread
+                        color: Qt.alpha(pad.color, 0.018)
+                    }
+                }
+                // A luz e a sombra da borracha, por cima da cor
+                Image {
+                    x: -root.k
+                    y: -root.k
+                    width: parent.width + 2 * root.k
+                    height: parent.height + 2 * root.k
+                    visible: pad.color.a > 0
+                    source: Theme.artScale > 0 ? Qt.resolvedUrl("../images/padcor.png") : ""
+                    sourceSize.width: Math.max(1, Math.round(43.17 * Theme.artScale))
+                    sourceSize.height: Math.max(1, Math.round(45.33 * Theme.artScale))
+                    smooth: true
+                }
                 Text {
                     renderType: Text.NativeRendering
                     anchors.centerIn: parent
+                    anchors.verticalCenterOffset: -3.4 * root.k // o topo da borracha
                     text: pad.label
                     // No modo HOT CUE o pad vazio fica igual ao da controladora
                     visible: pad.lit || root.mode !== "hotcue"

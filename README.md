@@ -51,7 +51,7 @@ TRACK IDJ ships with four hand-made skins. Switch at any time in **VIEW › Skin
 
 ### FLEX 4 - PIONEER DJ — the DDJ-FLX4 itself, on the screen
 
-The whole controller drawn in 4K, in its real proportions. **Every key, knob, fader, jog wheel and light follows the controller**, and everything also works with the mouse. On top: the waveforms of both decks, the overview of each track and the beat grid keys. The library opens over the decks with **LIBRARY** and closes by itself when a track is loaded.
+The whole controller in **3D and 4K**, in its real proportions, with relief, light and shadow on every piece. **Every key, knob, fader, jog wheel and light follows the controller**, and everything also works with the mouse. On top: the waveforms of both decks, the overview of each track and the beat grid keys. The library opens over the decks with **LIBRARY** and closes by itself when a track is loaded.
 
 ![FLEX 4 - PIONEER DJ skin](images/skin_flx4pioneer.png)
 
@@ -124,7 +124,7 @@ Separating a track into vocal, drums, bass and melody (**stems**) is being studi
 - Automatic analysis of BPM, key (Camelot) and beat grid, with a **flexible beat grid** for tracks with a variable tempo.
 - **Lines on the attack of the drums**: the grid is measured on the whole hit (click and body), beat by beat, so two synced tracks hit together. Tracks whose tempo moves a little (tape, vinyl, samples) get a flexible grid by themselves, whatever sync engine you use.
 - Beat grid row on every deck: move, BPM −/+, SET, ALIGN, MATCH, ½, ×2, TAP and LOCK. The grid is drawn in white in every skin, easy to see.
-- **ALIGN, the whole track in one click**: stop near the first kick of a bar and press ALIGN. TRACK IDJ reads the audio of the whole track, puts every beat line on the drums and makes that kick the 1 of the bar. A steady tempo gets one exact BPM; a tempo that moves is followed beat by beat. The result is the same from any kick you point at. ↶ undoes it, and the choice is saved with the track.
+- **ALIGN, the whole track in one click**: stop near the first kick of a bar and press ALIGN. TRACK IDJ reads the audio of the whole track, puts every beat line on the drums and makes that kick the 1 of the bar. A steady tempo gets one exact BPM; a tempo that moves is followed beat by beat, and a part that runs ahead or behind (an edit, a loop) is moved onto its own kicks. The track is read in the background when it is loaded, so the key answers in less than a second. The result is the same from any kick you point at. ↶ undoes it, and the choice is saved with the track.
 - **New tracks are aligned by themselves**: the analysis uses the same engine as ALIGN and keeps the grid that sits better on the drums. Grids adjusted by hand stay as they are.
 
 ### 🎯 Cues

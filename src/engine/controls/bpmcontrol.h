@@ -50,6 +50,7 @@ class BpmControl : public EngineControl {
     static SyncEngine syncEngine();
 
     BpmControl(const QString& group, UserSettingsPointer pConfig);
+    ~BpmControl() override;
 
     mixxx::Bpm getBpm() const;
     mixxx::Bpm getLocalBpm() const {
@@ -326,6 +327,10 @@ class BpmControl : public EngineControl {
     // ALIGN: the whole track is measured in this thread, below the sound
     void alignWholeTrack(mixxx::audio::FramePos pointed);
     QThreadPool m_alignPool;
+    /// Reads the track of the deck ahead of the ALIGN key
+    void prepareAlign();
+    std::atomic<int> m_prepareTurn{0};
+    QThreadPool m_preparePool;
     std::unique_ptr<ControlObject> m_pAlignRunning;
 
     FRIEND_TEST(EngineSyncTest, UserTweakPreservedInSeek);

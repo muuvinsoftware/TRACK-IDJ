@@ -16,6 +16,8 @@ Image {
     property real rw: 0
     property real rh: 0
     property string peca: ""
+    // Em volta da peca vem a sombra dela: 20 medidas; nas luzes acesas, 8
+    readonly property int m: peca === "simbolo" ? 0 : (/^(in|out|exit|sync|cue|play|shift|fone|cfx|smart|master|fx|modo.*)$/.test(peca) ? 8 : 20)
     // Onde o pai comeca, na janela
     property real originX: 0
     property real originY: 0
@@ -29,13 +31,13 @@ Image {
         originY = p.y;
     }
 
-    x: Math.round((originX + rx * k) * dpr) / dpr - originX
-    y: Math.round((originY + ry * k) * dpr) / dpr - originY
-    width: Math.max(1, Math.round(rw * k * dpr)) / dpr
-    height: Math.max(1, Math.round(rh * k * dpr)) / dpr
+    x: Math.round((originX + (rx - m) * k) * dpr) / dpr - originX
+    y: Math.round((originY + (ry - m) * k) * dpr) / dpr - originY
+    width: Math.max(1, Math.round((rw + 2 * m) * k * dpr)) / dpr
+    height: Math.max(1, Math.round((rh + 2 * m) * k * dpr)) / dpr
     // So depois que a janela para de mudar de tamanho
-    sourceSize.width: Math.max(1, Math.round(rw * Theme.artScale))
-    sourceSize.height: Math.max(1, Math.round(rh * Theme.artScale))
+    sourceSize.width: Math.max(1, Math.round((rw + 2 * m) * Theme.artScale))
+    sourceSize.height: Math.max(1, Math.round((rh + 2 * m) * Theme.artScale))
     source: peca === "" || Theme.artScale <= 0 ? "" : Qt.resolvedUrl("../images/" + peca + ".png")
     smooth: true
     Component.onCompleted: place()

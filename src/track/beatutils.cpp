@@ -727,7 +727,8 @@ mixxx::AudioSourcePointer openStereo(const TrackPointer& pTrack) {
 void readBands(const mixxx::AudioSourcePointer& pAudioSource,
         SINT from,
         SINT to,
-        gridalign::Bands* pBands) {
+        gridalign::Bands* pBands,
+        const std::function<bool()>& wanted) {
     const auto silence = [](int) { return 0.0; };
     const mixxx::IndexRange all = pAudioSource->frameIndexRange();
     const SINT first = std::clamp(all.start(), from, to);
@@ -735,7 +736,7 @@ void readBands(const mixxx::AudioSourcePointer& pAudioSource,
     mixxx::SampleBuffer buffer(kAlignChunkFrames * 2);
     mixxx::IndexRange remaining =
             mixxx::IndexRange::between(first, std::clamp(all.end(), first, to));
-    while (!remaining.empty()) {
+    while (!remaining.empty() && (!wanted || wanted())) {
         const auto chunk = remaining.splitAndShrinkFront(
                 std::min(kAlignChunkFrames, remaining.length()));
         const auto frames = pAudioSource->readSampleFrames(mixxx::WritableSampleFrames(
@@ -762,12 +763,15 @@ struct TrackBands {
 };
 
 /// The bands of the whole track. The last tracks are kept: the second ALIGN
-/// on a track does not read its file again.
-std::shared_ptr<const TrackBands> bandsOf(
-        const TrackPointer& pTrack, const gridattack::Run& run, int threads) {
+/// on a track does not read its file again. Stops with null as soon as it is
+/// not `wanted` any more.
+std::shared_ptr<const TrackBands> bandsOf(const TrackPointer& pTrack,
+        const gridattack::Run& run,
+        int threads,
+        const std::function<bool()>& wanted = nullptr) {
     static QMutex s_mutex;
     static std::deque<std::shared_ptr<const TrackBands>> s_last;
-    constexpr std::size_t kKept = 4;
+    constexpr std::size_t kKept = 6;
     const QFileInfo info(pTrack->getLocation());
     const QString file = QStringLiteral("%1|%2|%3")
                                  .arg(info.filePath(),
@@ -805,9 +809,9 @@ std::shared_ptr<const TrackBands> bandsOf(
             failed = true;
             return;
         }
-        readBands(pSource, part == 0 ? 0 : from - early, to, &pieces[part]);
+        readBands(pSource, part == 0 ? 0 : from - early, to, &pieces[part], wanted);
     });
-    if (failed) {
+    if (failed || (wanted && !wanted())) {
         return nullptr;
     }
     for (int part = 0; part < parts; ++part) {
@@ -823,6 +827,7 @@ std::shared_ptr<const TrackBands> bandsOf(
     pBands->low.assign(low.begin(), low.end());
     pBands->high.assign(bands.high().begin(), bands.high().end());
     const QMutexLocker locker(&s_mutex);
+    std::erase_if(s_last, [&](const auto& pOther) { return pOther->file == file; });
     s_last.push_front(pBands);
     if (s_last.size() > kKept) {
         s_last.pop_back();
@@ -831,6 +836,19 @@ std::shared_ptr<const TrackBands> bandsOf(
 }
 
 } // namespace
+
+// static
+void BeatUtils::prepareAlign(const TrackPointer& pTrack, const std::function<bool()>& wanted) {
+    if (!pTrack || !wanted()) {
+        return;
+    }
+    QElapsedTimer timer;
+    timer.start();
+    if (bandsOf(pTrack, gridattack::oneByOne, 1, wanted)) {
+        qInfo().noquote() << QStringLiteral("ALIGN: musica do deck pronta em %1 ms")
+                                     .arg(timer.elapsed());
+    }
+}
 
 // static
 mixxx::BeatsPointer BeatUtils::alignWholeTrack(const TrackPointer& pTrack,
@@ -919,7 +937,8 @@ mixxx::BeatsPointer BeatUtils::alignWholeTrack(const TrackPointer& pTrack,
             mixxx::audio::FramePos(result.lines[result.anchor] * hop));
     qInfo().noquote() << QStringLiteral(
             "ALIGN: 1 do compasso em %1 s (clique em %2 s, %3), grade %4 de %5 batidas, "
-            "%6 medidas na bateria, distancia %7 ms, em %8 ms (leitura %9 ms)")
+            "%6 medidas na bateria, distancia %7 ms, em %8 ms (leitura %9 ms), "
+            "%10 trechos acertados")
                                  .arg(QString::number(one.value() / sampleRate, 'f', 4),
                                          QString::number(pointed.value() / sampleRate, 'f', 4),
                                          result.kick ? QStringLiteral("no bumbo")
@@ -931,7 +950,8 @@ mixxx::BeatsPointer BeatUtils::alignWholeTrack(const TrackPointer& pTrack,
                                          QString::number(
                                                  result.miss * 1000.0 / pBands->rate, 'f', 2),
                                          QString::number(timer.elapsed()),
-                                         QString::number(readTime));
+                                         QString::number(readTime),
+                                         QString::number(result.moved));
     return pAligned;
 }
 

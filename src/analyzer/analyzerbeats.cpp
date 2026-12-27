@@ -1067,7 +1067,13 @@ mixxx::BeatsPointer AnalyzerBeats::alignWholeTrack(const mixxx::BeatsPointer& pB
             ++it) {
         old.push_back(it->value() / m_onsetHop);
     }
-    gridalign::Result result = gridalign::align(low, high, rate, old, -1.0);
+    gridalign::Result result = gridalign::align(low,
+            high,
+            rate,
+            old,
+            -1.0,
+            gridattack::oneByOne,
+            !m_bPreferencesFixedTempo);
     if (result.lines.size() < 64 || (m_bPreferencesFixedTempo && !result.constant)) {
         return pBeats;
     }

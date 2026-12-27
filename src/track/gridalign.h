@@ -166,6 +166,8 @@ struct Result {
     double miss = 0.0;
     /// There is a kick where the DJ pointed
     bool kick = false;
+    /// Parts of the track that were moved onto their own kicks
+    int moved = 0;
 };
 
 namespace detail {
@@ -1233,18 +1235,206 @@ inline double kickStart(const std::vector<double>& low,
     return shift;
 }
 
+/// The last look, bar by bar: where the kicks of a part of the track start a
+/// little before or after their lines (an edit, a loop put in by hand, a part
+/// played from another record), that part is moved onto them. The rest keeps
+/// its lines exactly. Returns how many parts were moved.
+inline int settle(const std::vector<double>& low,
+        const std::vector<double>& high,
+        double rate,
+        const gridattack::Rises& rise,
+        const gridattack::Run& run,
+        std::vector<double>* pLines) {
+    std::vector<double>& lines = *pLines;
+    const double ms = rate / 1000.0;
+    const int count = static_cast<int>(lines.size());
+    const int size = static_cast<int>(std::min(low.size(), high.size()));
+    std::vector<double> sound(size + 1, 0.0);
+    std::vector<double> bass(size + 1, 0.0);
+    for (int i = 0; i < size; ++i) {
+        sound[i + 1] = sound[i] + low[i] + high[i];
+        bass[i + 1] = bass[i] + low[i];
+    }
+    const double loud = 0.1 * sound[size] / std::max(1, size) + 1e-12;
+    const int span = static_cast<int>(10 * ms);
+    const int reach = static_cast<int>(30 * ms);
+    const int states = 2 * reach + 1;
+    // How much louder the 10 ms after a place are than the 10 ms before it
+    const auto changeAt = [&](double place) {
+        const int at = static_cast<int>(std::lround(place));
+        if (at - 1 - span < 0 || at + span >= size) {
+            return 0.0;
+        }
+        const double after = (sound[at + span] - sound[at]) / span;
+        const double before = (sound[at - 1] - sound[at - 1 - span]) / span;
+        return std::clamp(std::log((after + loud) / (before + loud)), -0.5, 6.0);
+    };
+    // Only the beats with a kick say something
+    std::vector<double> level(count, 0.0);
+    std::vector<double> sorted;
+    for (int i = 0; i < count; ++i) {
+        const int from = std::clamp(static_cast<int>(lines[i]), 0, size);
+        const int to = std::clamp(from + static_cast<int>(50 * ms), 0, size);
+        level[i] = to > from ? (bass[to] - bass[from]) / (to - from) : 0.0;
+        sorted.push_back(level[i]);
+    }
+    std::sort(sorted.begin(), sorted.end());
+    const double kick = 0.5 * sorted[count * 3 / 4];
+    std::vector<int> kicks;
+    for (int i = 0; i < count; ++i) {
+        if (level[i] >= kick) {
+            kicks.push_back(i);
+        }
+    }
+    const int used = static_cast<int>(kicks.size());
+    if (used < 32) {
+        return 0;
+    }
+    std::vector<double> change(static_cast<std::size_t>(used) * states);
+    for (int k = 0; k < used; ++k) {
+        for (int s = 0; s < states; ++s) {
+            change[static_cast<std::size_t>(k) * states + s] =
+                    changeAt(lines[kicks[k]] + s - reach);
+        }
+    }
+    // The best way through all of them that hardly ever changes its place
+    constexpr double kChange = 7.0;
+    std::vector<double> best(change.begin(), change.begin() + states);
+    std::vector<int> from(static_cast<std::size_t>(used) * states, 0);
+    for (int s = 0; s < states; ++s) {
+        best[s] -= s == reach ? 0.0 : kChange;
+    }
+    for (int k = 1; k < used; ++k) {
+        const int top = static_cast<int>(
+                std::max_element(best.begin(), best.end()) - best.begin());
+        const double other = best[top] - kChange;
+        for (int s = 0; s < states; ++s) {
+            const bool stays = best[s] >= other;
+            from[static_cast<std::size_t>(k) * states + s] = stays ? s : top;
+            best[s] = (stays ? best[s] : other) +
+                    change[static_cast<std::size_t>(k) * states + s];
+        }
+    }
+    std::vector<int> way(used);
+    int state = static_cast<int>(std::max_element(best.begin(), best.end()) - best.begin());
+    for (int k = used - 1; k >= 0; --k) {
+        way[k] = state;
+        state = from[static_cast<std::size_t>(k) * states + state];
+    }
+    struct Part {
+        int first;
+        int last;
+        double shift;
+    };
+    std::vector<Part> parts;
+    const auto placeOf = [&](int a, int b) {
+        // The clearest start of these kicks put on top of each other
+        double top = -1e9;
+        int place = reach;
+        for (int s = 0; s < states; ++s) {
+            double sum = 0.0;
+            for (int k = a; k < b; ++k) {
+                sum += change[static_cast<std::size_t>(k) * states + s];
+            }
+            if (sum > top) {
+                top = sum;
+                place = s;
+            }
+        }
+        return place;
+    };
+    // The parts that are on their lines say where a kick starts here
+    std::vector<int> usual;
+    for (int a = 0; a < used;) {
+        int b = a + 1;
+        while (b < used && way[b] == way[a]) {
+            ++b;
+        }
+        parts.push_back({a, b, static_cast<double>(way[a] - reach)});
+        usual.insert(usual.end(), b - a, way[a]);
+        a = b;
+    }
+    std::nth_element(usual.begin(), usual.begin() + used / 2, usual.end());
+    const int home = usual[used / 2];
+    int moved = 0;
+    std::vector<double> shifts(count, 0.0);
+    // The whole sound of the drums has the second word: a kick with another
+    // sound can seem to start elsewhere though it is on the beat
+    std::vector<double> places;
+    double middle = 0.0;
+    const auto drums = [&](const Part& part) {
+        if (places.empty()) {
+            places = gridattack::measure(low, high, rate, lines, rise, run).starts;
+            std::vector<double> all;
+            for (int i = 0; i < count; ++i) {
+                places[i] -= lines[i];
+                if (!std::isnan(places[i])) {
+                    all.push_back(places[i]);
+                }
+            }
+            middle = median(all);
+        }
+        std::vector<double> own;
+        for (int k = part.first; k < part.last; ++k) {
+            if (!std::isnan(places[kicks[k]])) {
+                own.push_back(places[kicks[k]] - middle);
+            }
+        }
+        return own.size() >= 6 ? median(own) : kNaN;
+    };
+    for (const Part& part : parts) {
+        const int place = placeOf(part.first, part.last);
+        const double shift = place - home;
+        if (std::abs(shift) < 2.5 * ms || part.last - part.first < 8) {
+            continue;
+        }
+        // Clearly better, on most of its kicks
+        double gain = 0.0;
+        int agree = 0;
+        for (int k = part.first; k < part.last; ++k) {
+            const double* pRow = &change[static_cast<std::size_t>(k) * states];
+            double here = -1e9;
+            for (int s = std::max(0, home - 2); s <= std::min(states - 1, home + 2); ++s) {
+                here = std::max(here, pRow[s]);
+            }
+            gain += pRow[place] - here;
+            agree += pRow[place] > here ? 1 : 0;
+        }
+        const int length = part.last - part.first;
+        if (gain < 0.2 * length || agree * 4 < length * 3) {
+            continue;
+        }
+        const double heard = drums(part);
+        if (!(std::abs(heard - shift) < std::min(1.5 * ms, 0.4 * std::abs(shift)))) {
+            continue;
+        }
+        const int a = part.first == 0 ? 0 : kicks[part.first];
+        const int b = part.last == used ? count : kicks[part.last - 1] + 1;
+        for (int i = a; i < b; ++i) {
+            shifts[i] = heard; // the finer one of the two
+        }
+        ++moved;
+    }
+    for (int i = 0; i < count; ++i) {
+        lines[i] += shifts[i];
+    }
+    return moved;
+}
+
 } // namespace detail
 
 /// `old` are the lines of the grid the track has (they say how long a beat
 /// is), `pointed` the place where the DJ pressed the key, both in values of
 /// the bands. Nobody points at the tracks that are only analyzed: with -1 the
-/// kicks of the whole track decide.
+/// kicks of the whole track decide. Without `bars` a track of one tempo stays
+/// on one straight line.
 inline Result align(const std::vector<double>& low,
         const std::vector<double>& high,
         double rate,
         const std::vector<double>& old,
         double pointed,
-        const gridattack::Run& run = gridattack::oneByOne) {
+        const gridattack::Run& run = gridattack::oneByOne,
+        bool bars = true) {
     Result result;
     const int values = static_cast<int>(std::min(low.size(), high.size()));
     if (old.size() < 33 || values < 20 * rate) {
@@ -1431,6 +1621,8 @@ inline Result align(const std::vector<double>& low,
                     static_cast<int>(lines.size()) - 1);
             result.constant = true;
             result.length = length;
+            result.moved = bars ? detail::settle(low, high, rate, rise, run, &lines) : 0;
+            result.constant = result.moved == 0;
             result.lines = std::move(lines);
             return result;
         }
@@ -1667,6 +1859,10 @@ inline Result align(const std::vector<double>& low,
         }
     }
     result.miss = detail::median(misses);
+    if (bars) {
+        result.moved = detail::settle(low, high, rate, rise, run, &lines);
+        result.constant = result.constant && result.moved == 0;
+    }
     result.lines = std::move(lines);
     return result;
 }

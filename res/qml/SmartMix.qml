@@ -184,6 +184,20 @@ Item {
         color: alert ? "#c9302c" : (root.open ? root.skinTheme.buttonActive : root.skinTheme.button)
         height: root.keyHeight
         opacity: tabMouse.pressed ? 0.7 : 1
+
+        // Skins with raised keys (Theme.keyRelief) give this one the same edge
+        BorderImage {
+            readonly property real f: root.px(100) / 200
+
+            x: -30 * f
+            y: -30 * f
+            width: parent.width / f + 60
+            height: parent.height / f + 60
+            scale: f
+            transformOrigin: Item.TopLeft
+            border { left: 44; right: 44; top: 44; bottom: 44 }
+            source: root.skinTheme.keyRelief || ""
+        }
         radius: 2
         width: root.logoX > root.keyX
                 ? Math.max(root.px(56), Math.min(root.px(104), root.logoX - root.keyX - root.px(6)))

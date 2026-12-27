@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import "Controls"
+import "Flx" as Flx
 import "Theme"
 
 // Barra de menu igual a das outras skins do TRACK IDJ: relogio com a carga do
@@ -525,6 +526,8 @@ Rectangle {
         radius: 0
         color: lit ? Theme.accent : (barMouse.pressed ? "#303030" : (barMouse.containsMouse ? Theme.buttonHover : Theme.button))
 
+        Flx.Relevo { nome: "tecla"; canto: 44; f: root.s / 2 }
+
         Row {
             anchors.centerIn: parent
             spacing: Math.round(6 * root.s)
@@ -656,6 +659,8 @@ Rectangle {
                     : (recMouse.pressed ? "#303030" : (recMouse.containsMouse ? Theme.buttonHover : Theme.button))
             border.width: waiting ? 1 : 0
             border.color: "#e5302f"
+
+            Flx.Relevo { nome: "tecla"; canto: 44; f: root.s / 2 }
 
             Row {
                 anchors.centerIn: parent

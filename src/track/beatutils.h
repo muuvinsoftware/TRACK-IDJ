@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <vector>
 #include <QHash>
 #include <QSharedPointer>
@@ -73,6 +74,9 @@ class BeatUtils {
     static mixxx::BeatsPointer alignWholeTrack(const TrackPointer& pTrack,
             const mixxx::BeatsPointer& pBeats,
             mixxx::audio::FramePos pointed);
+    /// Reads the audio of the track ahead of the ALIGN key, on one thread, so
+    /// that the key itself has nothing to read. Ends early when not `wanted`.
+    static void prepareAlign(const TrackPointer& pTrack, const std::function<bool()>& wanted);
     /// The grid was made by alignWholeTrack
     static bool isWholeTrackAligned(const mixxx::BeatsPointer& pBeats);
     /// The beat next to each smart cue: hot cue number -> beats from the

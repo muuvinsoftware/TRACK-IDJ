@@ -1,5 +1,6 @@
 #include "engine/controls/bpmcontrol.h"
 
+#include <QTimer>
 #include <QtConcurrentRun>
 #include <chrono>
 #include <cmath>
@@ -12,6 +13,7 @@
 #include "engine/enginebuffer.h"
 #include "engine/sync/autosync.h"
 #include "engine/sync/enginesync.h"
+#include "mixer/playermanager.h"
 #include "moc_bpmcontrol.cpp"
 #include "track/beatutils.h"
 #include "track/track.h"
@@ -381,6 +383,8 @@ BpmControl::BpmControl(const QString& group,
     // drums. Owned by this object.
     m_alignPool.setMaxThreadCount(1);
     m_alignPool.setThreadPriority(QThread::LowPriority);
+    m_preparePool.setMaxThreadCount(1);
+    m_preparePool.setThreadPriority(QThread::LowestPriority);
     m_pAlignRunning = std::make_unique<ControlObject>(ConfigKey(group, "beats_align_running"));
     m_pAlignRunning->setReadOnly();
     auto* pBarStart = new ControlPushButton(
@@ -567,6 +571,7 @@ void BpmControl::alignWholeTrack(mixxx::audio::FramePos pointed) {
         return;
     }
     m_pAlignRunning->forceSet(1.0);
+    ++m_prepareTurn; // it reads the track itself, on more threads
     // The track comes back with the result, so its last reference is not
     // dropped in the worker thread
     struct Aligned {
@@ -1633,6 +1638,39 @@ void BpmControl::trackLoaded(TrackPointer pNewTrack) {
         pBeats = pNewTrack->getBeats();
     }
     trackBeatsUpdated(pBeats);
+    // What was read for the track before is not needed any more
+    const int turn = ++m_prepareTurn;
+    if (pNewTrack && PlayerManager::isDeckGroup(getGroup())) {
+        // After the load itself, which comes first
+        QMetaObject::invokeMethod(
+                this,
+                [this, turn]() {
+                    QTimer::singleShot(1500, this, [this, turn]() {
+                        if (turn == m_prepareTurn.load()) {
+                            prepareAlign();
+                        }
+                    });
+                },
+                Qt::QueuedConnection);
+    }
+}
+
+BpmControl::~BpmControl() {
+    ++m_prepareTurn; // the reading ahead ends at once
+}
+
+void BpmControl::prepareAlign() {
+    const TrackPointer pTrack = getEngineBuffer()->getLoadedTrack();
+    if (!pTrack) {
+        return;
+    }
+    const int turn = m_prepareTurn.load();
+    // The track comes back, so its last reference is not dropped in the
+    // worker thread
+    QtConcurrent::run(&m_preparePool, [this, pTrack, turn]() mutable {
+        BeatUtils::prepareAlign(pTrack, [this, turn]() { return turn == m_prepareTurn.load(); });
+        return std::move(pTrack);
+    }).then(this, [](const TrackPointer&) {});
 }
 
 mixxx::audio::FramePos BpmControl::getClosestBeatPosition(

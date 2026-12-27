@@ -51,6 +51,7 @@ Item {
     // jog em movimento, e some parada
     Item {
         anchors.centerIn: parent
+        anchors.verticalCenterOffset: -9.8 * root.k
         rotation: root.angle
         opacity: playing.value > 0 || moving.running || mouseArea.pressed ? 1 : 0
 
@@ -70,7 +71,7 @@ Item {
         k: root.k
         peca: "simbolo"
         rx: 170.6 - 21
-        ry: 170.4 - 21
+        ry: 170.4 - 21 - 10.2 // o centro do prato, na vista inclinada
         rw: 42
         rh: 42
         rotation: root.angle
@@ -92,6 +93,8 @@ Item {
         }
 
         anchors.fill: parent
+        anchors.topMargin: -9 * root.k
+        anchors.bottomMargin: 9 * root.k
         containmentMask: QtObject {
             function contains(point: point): bool {
                 const c = mouseArea.width / 2;

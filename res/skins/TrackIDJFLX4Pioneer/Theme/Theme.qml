@@ -251,6 +251,8 @@ QtObject {
     // As imagens da controladora: pixels da tela por medida do desenho, e por
     // unidade do QML. A janela avisa (artPlaced) quando elas mudam de lugar
     property real artScale: 0
+    // O relevo das teclas do menu
+    readonly property url keyRelief: Qt.resolvedUrl("../images/tecla.png")
     property real artPixelRatio: 1
     signal artPlaced
 

@@ -140,20 +140,9 @@ Rectangle {
     readonly property int edge: dp(8)
 
     // O corpo da controladora, atras de tudo
-    Repeater {
-        model: 3
-
-        Image {
-            required property int index
-
-            x: stage.x + (index === 0 ? 0 : (index === 1 ? stage.deckWidth : stage.width - stage.deckWidth))
-            width: index === 1 ? stage.width - 2 * stage.deckWidth : stage.deckWidth
-            height: root.height
-            sourceSize.width: Math.round((index === 1 ? 394 : 424) * Theme.artScale)
-            sourceSize.height: Math.round(687 * Theme.artScale)
-            source: Theme.artScale > 0 ? Qt.resolvedUrl("images/corpo" + index + ".png") : ""
-            smooth: true
-        }
+    Rectangle {
+        anchors.fill: parent
+        color: "#353535"
     }
     // As pecas da controladora no tamanho exato da tela: refeitas quando a
     // janela muda de tamanho ou de monitor, uma vez so, no fim
@@ -207,13 +196,15 @@ Rectangle {
             ctx.rect(0, 0, width, height);
             ctx.roundedRect(x, y, w, h, corner, corner);
             ctx.fill();
-            // A aresta, fina, para a lateral aparecer no fundo preto
-            ctx.strokeStyle = "#626262";
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.roundedRect(x + 0.5, y + 0.5, w - 1, h - 1, corner, corner);
-            ctx.stroke();
         }
+    }
+
+    // A borda do corpo, arredondada
+    Item {
+        anchors.fill: parent
+        anchors.margins: root.edge
+
+        Flx.Relevo { nome: "borda"; folga: 20; canto: 100; f: stage.k / 2.1447 }
     }
 
     TopBar {
@@ -273,6 +264,7 @@ Rectangle {
             height: strip.headHeight - y
             color: root.libraryMaximized ? Theme.accent : (libraryMouse.containsMouse ? Theme.buttonHover : Theme.button)
 
+            Flx.Relevo { nome: "tecla"; canto: 44; f: root.s / 2 }
             Text {
                 anchors.centerIn: parent
                 renderType: Text.NativeRendering
@@ -298,6 +290,21 @@ Rectangle {
             width: parent.width
             height: root.dp(158)
             sy: root.s * 1.8
+        }
+        // As telas ficam embutidas no corpo
+        Repeater {
+            model: [[0, 0, strip.width / 2 - libraryKey.width / 2 - strip.gap, strip.headHeight], [strip.width / 2 + libraryKey.width / 2 + strip.gap, 0, strip.width / 2 - libraryKey.width / 2 - strip.gap, strip.headHeight], [beatMeter.x, 0, beatMeter.width, beatMeter.height], [0, waves.y, waves.width, waves.height]]
+
+            Item {
+                required property var modelData
+
+                x: Math.round(modelData[0])
+                y: modelData[1]
+                width: Math.round(modelData[2])
+                height: modelData[3]
+
+                Flx.Relevo { f: root.s / 2 }
+            }
         }
     }
 
@@ -325,9 +332,14 @@ Rectangle {
                 required property int index
 
                 x: index === 0 ? stage.deckWidth : stage.width - stage.deckWidth
-                width: Math.max(1, root.dp(1.6))
+                width: Math.max(3, root.dp(3))
                 height: stage.height
-                color: "#0b0b0b"
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: "#1d1d1d" }
+                    GradientStop { position: 0.45; color: "#0a0a0a" }
+                    GradientStop { position: 1; color: "#454545" }
+                }
             }
         }
         Flx.PDeck {

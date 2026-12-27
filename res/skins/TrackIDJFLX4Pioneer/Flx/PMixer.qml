@@ -146,6 +146,7 @@ Item {
     Mixxx.ControlProxy { id: cfx2; group: "[QuickEffectRack1_[Channel2]]"; key: "smart_cfx" }
     Mixxx.ControlProxy { id: cfxCount; group: "[QuickEffectRack1_[Channel1]]"; key: "smart_cfx_count" }
     Mixxx.ControlProxy { id: cfxPreset; group: "[Flx4]"; key: "smart_cfx_preset" }
+    Mixxx.ControlProxy { id: wavesKey; group: "[Flx4]"; key: "waves" }
     Mixxx.ControlProxy { id: masterCue; group: "[Flx4]"; key: "master_cue" }
     Mixxx.ControlProxy { id: autoButton; group: "[Flx4]"; key: "fx_auto"; onValueChanged: if (value > 0) root.setFxBeats(1) }
     Mixxx.ControlProxy { id: tapButton; group: "[Flx4]"; key: "fx_tap"; onValueChanged: if (value > 0) root.tapFx() }
@@ -174,14 +175,15 @@ Item {
                 required property int index
 
                 k: root.k; rx: index === 0 ? 533.2 : 701; ry: 42.6; rw: 40.4; rh: 19.6; press: "press_load_" + (index + 1)
-                onClicked: root.loadPressed(index + 1)
+                // SHIFT, como na controladora: tela cheia e VIEW
+                onClicked: !root.shift ? root.loadPressed(index + 1) : (index === 0 ? root.expandPressed() : root.viewPressed())
             }
         }
         Tecla { k: root.k; rx: 540.2; ry: 65.2; rw: 27.6; rh: 11; onClicked: root.expandPressed() }
         Tecla { k: root.k; rx: 708.2; ry: 67; rw: 26.8; rh: 8; onClicked: root.viewPressed() }
         Tecla {
-            k: root.k; rx: 615.7; ry: 21.5; rw: 43.6; rh: 43.6; press: "press_browse"; round: true
-            onClicked: root.browsePressed()
+            k: root.k; rx: 615.7; ry: 13.5; rw: 43.6; rh: 43.6; press: "press_browse"; round: true
+            onClicked: root.shift ? root.backPressed() : root.browsePressed()
             onWheeled: steps => root.browseTurned(steps)
         }
         Tecla { k: root.k; rx: 622.8; ry: 71.2; rw: 29; rh: 8.2; onClicked: root.backPressed() }
@@ -205,7 +207,7 @@ Item {
                 Mixxx.ControlProxy { id: quantize; group: strip.group; key: "quantize" }
                 Mixxx.ControlProxy { id: vu; group: strip.group; key: "vu_meter" }
 
-                Knob { k: root.k; cx: 585.9 + strip.dx; cy: 106.4; r: 16.4; group: strip.group; key: "pregain"; mirrorKey: "pos_trim_" + (strip.index + 1) }
+                Knob { k: root.k; cx: 585.9 + strip.dx; cy: 106.4; r: 16.4; topo: 11.6; altura: 7.7; group: strip.group; key: "pregain"; mirrorKey: "pos_trim_" + (strip.index + 1) }
                 Knob { k: root.k; cx: 585.9 + strip.dx; cy: 169.7; group: strip.eq; key: "parameter3"; mirrorKey: "pos_high_" + (strip.index + 1) }
                 Knob { k: root.k; cx: 585.9 + strip.dx; cy: 232.6; group: strip.eq; key: "parameter2"; mirrorKey: "pos_mid_" + (strip.index + 1) }
                 Knob { k: root.k; cx: 585.9 + strip.dx; cy: 295.6; group: strip.eq; key: "parameter1"; mirrorKey: "pos_low_" + (strip.index + 1) }
@@ -221,23 +223,23 @@ Item {
                         id: led
 
                         required property int index
-                        readonly property real kx: canais.fundo.width / canais.aw
-                        readonly property real ky: canais.fundo.height / canais.ah
+                        readonly property real kx: canais.fundo.width / (canais.aw + 2 * canais.fundo.m)
+                        readonly property real ky: canais.fundo.height / (canais.ah + 2 * canais.fundo.m)
 
                         // 0 em cima; os cortes ficam no meio do vao entre as luzes
-                        x: canais.fundo.x + (620 + 22.7 * strip.index - canais.ax) * kx
-                        y: canais.fundo.y + (177 + 1.25 + 22 * index - canais.ay) * ky
-                        width: 13 * kx
+                        x: canais.fundo.x + (620 - 8 + 22.7 * strip.index - canais.ax + canais.fundo.m) * kx
+                        y: canais.fundo.y + (177 + 1.25 + 22 * index - canais.ay + canais.fundo.m) * ky
+                        width: 29 * kx
                         height: 22 * ky
                         visible: strip.leds >= 5 - index
                         clip: true
 
                         Image {
-                            y: -(1.25 + 22 * led.index) * led.ky
-                            width: 13 * led.kx
-                            height: 112 * led.ky
-                            sourceSize.width: Math.max(1, Math.round(13 * Theme.artScale))
-                            sourceSize.height: Math.max(1, Math.round(112 * Theme.artScale))
+                            y: -(8 + 1.25 + 22 * led.index) * led.ky
+                            width: 29 * led.kx
+                            height: 128 * led.ky
+                            sourceSize.width: Math.max(1, Math.round(29 * Theme.artScale))
+                            sourceSize.height: Math.max(1, Math.round(128 * Theme.artScale))
                             source: Theme.artScale > 0 ? Qt.resolvedUrl("../images/vu.png") : ""
                             smooth: true
                         }
@@ -314,6 +316,11 @@ Item {
         Tecla {
             k: root.k; rx: 766.2; ry: 161.2; rw: 37.1; rh: 16.8; press: "press_master_cue"
             onClicked: {
+                // SHIFT: liga e desliga as waveforms
+                if (root.shift) {
+                    wavesKey.value = wavesKey.value + 1;
+                    return;
+                }
                 masterCue.value = masterCue.value > 0 ? 0 : 1;
                 headMix.value = masterCue.value > 0 ? 0 : -1;
             }
@@ -380,6 +387,7 @@ Item {
                     height: parent.height
                     color: "#cfcfcf"
                 }
+                Relevo { nome: "tecla"; canto: 44; f: root.k / 2.1447 * 0.8 }
             }
         }
         Repeater {
