@@ -152,6 +152,7 @@ Rectangle {
         interval: Theme.artScale > 0 ? 180 : 0
         onTriggered: {
             Theme.artPixelRatio = root.Screen.devicePixelRatio;
+            Theme.artK = stage.k;
             Theme.artScale = stage.k * root.Screen.devicePixelRatio;
             Theme.artPlaced();
         }
@@ -312,9 +313,10 @@ Rectangle {
     Item {
         id: stage
 
-        // Uma escala so para todas as pecas: a altura toda e do desenho, e a
+        // Uma escala so para todas as pecas: o desenho (676) e a margem embaixo
+        // dele, como na controladora; a
         // largura que sobra (a tela e mais larga) e dividida entre as partes
-        readonly property real k: Math.min(height / 676, width / 1256)
+        readonly property real k: Math.min(height / 693, width / 1256)
         readonly property int mixerWidth: Math.round(397 * k + (width - 1256 * k) * 0.26)
         readonly property int deckWidth: Math.floor((width - mixerWidth) / 2)
 

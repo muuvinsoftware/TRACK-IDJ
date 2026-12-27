@@ -650,7 +650,6 @@
  "Controls the bandwidth of Filter 1.\nA lower Q affects a wider band of frequencies,\na higher Q affects a narrower band of frequencies.": "Controla el ancho de banda del Filtro 1.\nUn valor menor de Q afecta una banda de frecuencias mayor,\nmientras que un valor mayor de Q afecta una cantidad más reducida de frecuencias.",
  "Controls the bandwidth of Filter 2.\nA lower Q affects a wider band of frequencies,\na higher Q affects a narrower band of frequencies.": "Controla el ancho de banda del Filtro 2.\nUn valor menor de Q afecta una banda de frecuencias mayor,\nmientras que un valor mayor de Q afecta una cantidad más reducida de frecuencias.",
  "Controls the frequency range across which the notches sweep.": "Controla la gama de frecuencias a través de la cual el muescas barrido.",
- "Converter pastas para MP3 320 kbps...": "Convertir carpetas a MP3 320 kbps...",
  "Converts beats detected by the analyzer into a fixed-tempo beatgrid.\nUse this setting if your tracks have a constant tempo (e.g. most electronic music).\nOften results in higher quality beatgrids, but will not do well on tracks that have tempo shifts.": "Convierte beats detectados por el analizador en una cuadrícula de tiempo fijo.\nutilice este parámetro si sus pistas tienen un tempo constante (ej. la mayoría de música electrónica).\nA menudo resulta en cuadrículas de más calidad, pero no lo hacemos bien en pistas que tienen cambios de tempo.",
  "Cor das músicas que combinam": "Color de las canciones compatibles",
  "Cores das waveforms": "Colores de las formas de onda",

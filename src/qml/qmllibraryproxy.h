@@ -149,7 +149,6 @@ class QmlLibraryProxy : public QObject {
     static void registerLibrary(std::shared_ptr<Library> pLibrary) {
         s_pLibrary = std::move(pLibrary);
         migrateCueColorsToCitrus();
-        updateAutoMp3Conversion();
     }
     /// Once: the hot cues of the library get the citrus colors of TRACK IDJ
     /// (the nearest one), with no color twice in a track
@@ -222,15 +221,6 @@ class QmlLibraryProxy : public QObject {
     /// the Recycle Bin (the best copy of each song stays). Copies loaded in
     /// a deck wait for the next time. Not run by itself any more.
     static void runDuplicateRemoval(bool automatic);
-    /// Converts every music file of the library folders that is not MP3
-    /// 320 kbps into an MP3 320 kbps next to it, with the tags and cover.
-    /// Library tracks move to the MP3 keeping cues, loops, grid, playlists
-    /// and history (positions shifted by the encoder delay). When all are
-    /// done the user picks: the originals go to the Recycle Bin or stay.
-    Q_INVOKABLE void convertFolderToMp3();
-    /// Stops the automatic MP3 conversion (it is off: the files are only
-    /// converted from the menu, with convertFolderToMp3())
-    static void updateAutoMp3Conversion();
     /// Saves the library database (grids, cues, playlists, crates,
     /// history) and the settings into Documents/MIXXX DJ Backups
     Q_INVOKABLE void createBackup();

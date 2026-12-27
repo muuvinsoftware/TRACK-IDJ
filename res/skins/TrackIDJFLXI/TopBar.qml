@@ -367,11 +367,6 @@ Rectangle {
             onTriggered: Mixxx.Library.removeDuplicateTracks()
         }
         SMenuItem {
-            text: qsTr("Converter pastas para MP3 320 kbps...")
-            enabled: !Mixxx.Library.libraryScanActive
-            onTriggered: Mixxx.Library.convertFolderToMp3()
-        }
-        SMenuItem {
             text: qsTr("Fazer backup")
             onTriggered: Mixxx.Library.createBackup()
         }

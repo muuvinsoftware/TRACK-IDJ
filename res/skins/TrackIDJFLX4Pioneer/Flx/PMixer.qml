@@ -158,7 +158,21 @@ Item {
     // A tela e mais larga que a controladora: as tres partes do mixer, nas
     // posicoes do desenho, so se afastam um pouco
     readonly property real spare: width / k - 397
-    readonly property real topY: (height / k - 676) / 2 - 15
+    readonly property real topY: (height / k - 693) / 2 - 15
+
+    // A linha que liga o SMART CFX aos dois CFX, por baixo de tudo
+    component Ligacao: Rectangle {
+        property real de: 0
+        property real ate: 0
+
+        x: Math.round(de * root.k)
+        y: Math.round((360.6 + root.topY) * root.k)
+        width: Math.round((ate - de) * root.k)
+        height: Math.max(1, Math.round(root.k))
+        color: "#181818"
+    }
+    Ligacao { de: 66.5 + root.spare * 0.13; ate: 122 + root.spare * 0.5 }
+    Ligacao { de: 172 + root.spare * 0.5; ate: 225.5 + root.spare * 0.5 }
 
     Grupo {
         id: canais
@@ -207,7 +221,7 @@ Item {
                 Mixxx.ControlProxy { id: quantize; group: strip.group; key: "quantize" }
                 Mixxx.ControlProxy { id: vu; group: strip.group; key: "vu_meter" }
 
-                Knob { k: root.k; cx: 585.9 + strip.dx; cy: 106.4; r: 16.4; topo: 11.6; altura: 7.7; group: strip.group; key: "pregain"; mirrorKey: "pos_trim_" + (strip.index + 1) }
+                Knob { k: root.k; cx: 585.9 + strip.dx; cy: 106.4; r: 16.4; group: strip.group; key: "pregain"; mirrorKey: "pos_trim_" + (strip.index + 1) }
                 Knob { k: root.k; cx: 585.9 + strip.dx; cy: 169.7; group: strip.eq; key: "parameter3"; mirrorKey: "pos_high_" + (strip.index + 1) }
                 Knob { k: root.k; cx: 585.9 + strip.dx; cy: 232.6; group: strip.eq; key: "parameter2"; mirrorKey: "pos_mid_" + (strip.index + 1) }
                 Knob { k: root.k; cx: 585.9 + strip.dx; cy: 295.6; group: strip.eq; key: "parameter1"; mirrorKey: "pos_low_" + (strip.index + 1) }

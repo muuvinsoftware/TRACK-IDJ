@@ -359,11 +359,6 @@ Rectangle {
             onTriggered: Mixxx.Library.removeDuplicateTracks()
         }
         SMenuItem {
-            text: "Convert folders to MP3 320 kbps..."
-            enabled: !Mixxx.Library.libraryScanActive
-            onTriggered: Mixxx.Library.convertFolderToMp3()
-        }
-        SMenuItem {
             text: "Create backup"
             onTriggered: Mixxx.Library.createBackup()
         }

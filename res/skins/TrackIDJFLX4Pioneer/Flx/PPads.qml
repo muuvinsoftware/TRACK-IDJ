@@ -250,15 +250,6 @@ Item {
                         return false;
                     }
                 }
-                readonly property color fillColor: {
-                    if (root.mode === "hotcue") {
-                        return pad.lit ? pad.cueColor : Theme.padEmpty;
-                    }
-                    if (root.mode === "sampler" && !pad.lit && samplerLoadedProxy.value > 0) {
-                        return Theme.flxOrangeDark;
-                    }
-                    return pad.lit || pad.pressedLook ? Theme.flxOrange : Theme.padEmpty;
-                }
                 readonly property string label: {
                     switch (root.mode) {
                     case "hotcue":
@@ -285,65 +276,42 @@ Item {
                     }
                 }
 
-                // O pad apagado e o do desenho (moldura laranja). Aceso, a cor
-                // enche a borracha dentro da moldura
+                // Como na controladora: borracha preta e moldura laranja, igual nos
+                // quatro lados. Aceso, a moldura brilha e o numero fica na cor do cue
                 x: (index % 4) * 57.35 * root.k - 0.4 * root.k
                 y: Math.floor(index / 4) * 57.3 * root.k - 0.93 * root.k
                 width: 41.17 * root.k
                 height: 43.33 * root.k
-                radius: 2 * root.k
-                antialiasing: true
-                color: pad.lit ? (pad.pressedLook ? Qt.lighter(pad.fillColor, 1.25) : pad.fillColor)
-                        : (pad.pressedLook ? "#5a3412" : (pad.fillColor === Theme.flxOrangeDark ? Theme.flxOrangeDark : "transparent"))
+                color: "transparent"
 
-                // O brilho do pad aceso no corpo, em volta dele
-                Repeater {
-                    model: pad.lit ? 6 : 0
-
-                    Rectangle {
-                        required property int index
-                        readonly property real spread: (1.5 + 1.9 * index) * root.k
-
-                        z: -1
-                        x: -spread
-                        y: -spread
-                        width: pad.width + 2 * spread
-                        height: pad.height + 2 * spread
-                        radius: spread
-                        color: Qt.alpha(pad.color, 0.018)
-                    }
-                }
-                // A luz e a sombra da borracha, por cima da cor
-                Image {
-                    x: -root.k
-                    y: -root.k
-                    width: parent.width + 2 * root.k
-                    height: parent.height + 2 * root.k
-                    visible: pad.color.a > 0
-                    source: Theme.artScale > 0 ? Qt.resolvedUrl("../images/padcor.png") : ""
-                    sourceSize.width: Math.max(1, Math.round(43.17 * Theme.artScale))
-                    sourceSize.height: Math.max(1, Math.round(45.33 * Theme.artScale))
-                    smooth: true
+                Peca {
+                    k: root.k
+                    rx: -5.4
+                    ry: -5.17
+                    rw: 52
+                    rh: 53
+                    peca: pad.pressedLook ? "borrachaperta" : pad.lit ? "borrachaluz" : "borracha"
                 }
                 Text {
                     renderType: Text.NativeRendering
                     anchors.centerIn: parent
-                    anchors.verticalCenterOffset: -3.4 * root.k // o topo da borracha
+                    anchors.verticalCenterOffset: 0.2 * root.k
                     text: pad.label
                     // No modo HOT CUE o pad vazio fica igual ao da controladora
                     visible: pad.lit || root.mode !== "hotcue"
-                    color: !pad.lit ? "#c9c9c9"
-                            : (0.299 * pad.color.r + 0.587 * pad.color.g + 0.114 * pad.color.b) > 0.55 ? "#101010" : "#ffffff"
+                    color: root.mode === "hotcue" ? Qt.tint(pad.cueColor, "#30ffffff")
+                            : pad.lit || pad.pressedLook ? "#ffdcb4"
+                            : root.mode === "sampler" && samplerLoadedProxy.value > 0 ? Theme.flxOrange : "#c9c9c9"
                     font.family: "Arial"
-                    width: parent.width - 4 * root.k
-                    height: parent.height - 4 * root.k
+                    width: parent.width - 7 * root.k
+                    height: parent.height - 7 * root.k
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     wrapMode: Text.WordWrap
                     maximumLineCount: 2
                     fontSizeMode: Text.Fit
                     minimumPixelSize: 6
-                    font.pixelSize: Math.max(8, Math.round((text.length <= 3 ? 14 : 8) * root.k))
+                    font.pixelSize: Math.max(8, Math.round((text.length <= 3 ? 14 : /\S{10}/.test(text) ? 5.4 : 8) * root.k))
                     font.bold: text.length <= 3
                 }
 

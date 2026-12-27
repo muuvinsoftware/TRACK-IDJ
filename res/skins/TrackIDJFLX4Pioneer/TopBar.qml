@@ -308,11 +308,6 @@ Rectangle {
             onTriggered: Mixxx.Library.removeDuplicateTracks()
         }
         SMenuItem {
-            text: qsTr("Convert folders to MP3 320 kbps...")
-            enabled: !Mixxx.Library.libraryScanActive
-            onTriggered: Mixxx.Library.convertFolderToMp3()
-        }
-        SMenuItem {
             text: qsTr("Create backup")
             onTriggered: Mixxx.Library.createBackup()
         }
@@ -751,64 +746,10 @@ Rectangle {
             font.family: Theme.fontFamily
             font.pixelSize: Math.round(12 * root.s)
         }
-        // Medidor da master em tracos (arraste para mudar o volume)
-        Item {
+        // O nivel da master (o volume da master e fisico na FLX4)
+        Flx.MasterVu {
             anchors.verticalCenter: parent.verticalCenter
-            // The width of the marks: what comes next never sits on them
-            width: mainVuMarks.width
-            height: Math.round(12 * root.s)
-
-            Mixxx.ControlProxy {
-                id: mainVu
-
-                group: "[Main]"
-                key: "vu_meter"
-            }
-            Mixxx.ControlProxy {
-                id: masterGain
-
-                group: "[Master]"
-                key: "gain"
-            }
-            Row {
-                id: mainVuMarks
-
-                height: parent.height
-                spacing: Math.max(1, Math.round(2 * root.s))
-
-                Repeater {
-                    model: 26
-
-                    Rectangle {
-                        required property int index
-                        readonly property real level: (index + 1) / 26
-
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Math.max(1, Math.round(1.8 * root.s))
-                        height: parent.height
-                        color: mainVu.value >= level - 0.0001
-                                ? Theme.vuColor(level)
-                                : "#3a3a3a"
-                    }
-                }
-            }
-            // So mostra o nivel (o volume da master e fisico na FLX4)
-            Rectangle {
-                visible: false
-                x: parent.width * Math.max(0, Math.min(1, masterGain.parameter)) - 1
-                width: 2
-                height: parent.height
-                color: "#ffffff"
-                opacity: 0.8
-            }
-            MouseArea {
-                enabled: false
-                anchors.fill: parent
-                cursorShape: Qt.SizeHorCursor
-                onPressed: mouse => masterGain.parameter = Math.max(0, Math.min(1, mouse.x / width))
-                onPositionChanged: mouse => masterGain.parameter = Math.max(0, Math.min(1, mouse.x / width))
-                onDoubleClicked: masterGain.value = 1
-            }
+            s: root.s
         }
         // Meia lua: niveis de booth e fone
         Item {

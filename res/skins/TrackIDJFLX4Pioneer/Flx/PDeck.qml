@@ -20,6 +20,10 @@ Item {
 
     required property int deckNumber
     property real k: 1
+    // O que fica embaixo do jog (SHIFT, CUE, PLAY, modos, pads e TEMPO)
+    readonly property real kb: k * 1.25
+    // A linha de cima (IN, OUT, EXIT, CUE/LOOP CALL e BEAT SYNC)
+    readonly property real kt: k * 1.14
     // O tamanho do deck nas medidas do desenho e a largura que sobra
     readonly property real w: width / k
     readonly property real h: height / k
@@ -27,7 +31,7 @@ Item {
     readonly property real leftX: -15
     readonly property real centerX: -15 + spare * 0.5
     readonly property real rightX: -15 + spare
-    readonly property real topY: (h - 676) / 2 - 15
+    readonly property real topY: (h - 693) / 2 - 15
     readonly property string group: "[Channel" + deckNumber + "]"
     // SHIFT da tela ou da controladora
     property bool screenShift: false
@@ -118,23 +122,32 @@ Item {
     component Parte: Item {
         property real dx: 0
         property real dy: root.topY
+        // Um grupo maior: cresce a partir do ponto (px, py) do desenho, que
+        // anda (mx, my). Dentro dele as pecas usam k: kg
+        property bool big: false
+        property real kg: root.kb
+        property real px: 0
+        property real py: 0
+        property real mx: 0
+        property real my: 0
 
-        x: Math.round(dx * root.k)
-        y: Math.round(dy * root.k)
+        x: Math.round(big ? (dx + px + mx) * root.k - px * kg : dx * root.k)
+        y: Math.round(big ? (dy + py + my) * root.k - py * kg : dy * root.k)
     }
 
     // ---------------- linha do loop ----------------
     Parte {
+        big: true; kg: root.kt; px: 52; py: 116
         dx: root.leftX
 
-        Peca { k: root.k; peca: "loopa"; rx: 40; ry: 38; rw: 198; rh: 84 }
+        Peca { k: root.kt; peca: "loopa"; rx: 40; ry: 38; rw: 198; rh: 84 }
         // IN e OUT ficam acesas e piscam com o loop ligado
-        Peca { k: root.k; peca: "in"; rx: 51; ry: 56; rw: 45; rh: 45; visible: root.looping && (root.adjusting === 2 || !root.blink) }
-        Peca { k: root.k; peca: "out"; rx: 117; ry: 56; rw: 45; rh: 45; visible: root.looping && (root.adjusting === 1 || !root.blink) }
-        Peca { k: root.k; peca: "exit"; rx: 188; ry: 62; rw: 34; rh: 33; visible: root.looping }
+        Peca { k: root.kt; peca: "in"; rx: 51; ry: 56; rw: 45; rh: 45; visible: root.looping && (root.adjusting === 2 || !root.blink) }
+        Peca { k: root.kt; peca: "out"; rx: 117; ry: 56; rw: 45; rh: 45; visible: root.looping && (root.adjusting === 1 || !root.blink) }
+        Peca { k: root.kt; peca: "exit"; rx: 188; ry: 62; rw: 34; rh: 33; visible: root.looping }
 
         Tecla {
-            k: root.k; rx: 52.3; ry: 57.3; rw: 42.4; rh: 42.4; press: "press_in_" + root.deckNumber; round: true
+            k: root.kt; rx: 52.3; ry: 57.3; rw: 42.4; rh: 42.4; press: "press_in_" + root.deckNumber; round: true
             holdMs: 500
             onClicked: root.shift ? root.toggleAdjust(1) : root.trigger(loopIn)
             // Segurar: loop das ultimas 4 batidas, como na controladora
@@ -147,7 +160,7 @@ Item {
             }
         }
         Tecla {
-            k: root.k; rx: 118.2; ry: 57.3; rw: 42.4; rh: 42.4; press: "press_out_" + root.deckNumber; round: true
+            k: root.kt; rx: 118.2; ry: 57.3; rw: 42.4; rh: 42.4; press: "press_out_" + root.deckNumber; round: true
             group: root.shift ? "" : root.group
             key: "loop_out"
             onClicked: {
@@ -155,30 +168,32 @@ Item {
                     root.toggleAdjust(2);
             }
         }
-        Tecla { k: root.k; rx: 61.6; ry: 108; rw: 24.4; rh: 8; onClicked: root.toggleAdjust(1) }
-        Tecla { k: root.k; rx: 122.4; ry: 108; rw: 34.1; rh: 8; onClicked: root.toggleAdjust(2) }
+        Tecla { k: root.kt; rx: 61.6; ry: 108; rw: 24.4; rh: 8; onClicked: root.toggleAdjust(1) }
+        Tecla { k: root.kt; rx: 122.4; ry: 108; rw: 34.1; rh: 8; onClicked: root.toggleAdjust(2) }
         Tecla {
-            k: root.k; rx: 189.8; ry: 63.3; rw: 30; rh: 30; press: "press_exit_" + root.deckNumber; round: true
+            k: root.kt; rx: 189.8; ry: 63.3; rw: 30; rh: 30; press: "press_exit_" + root.deckNumber; round: true
             onClicked: root.trigger(root.shift ? reloopStop : (root.looping ? reloop : loop4))
         }
-        Tecla { k: root.k; rx: 190.5; ry: 101.2; rw: 29.1; rh: 8.6; onClicked: root.trigger(reloop) }
+        Tecla { k: root.kt; rx: 190.5; ry: 101.2; rw: 29.1; rh: 8.6; onClicked: root.trigger(reloop) }
     }
     Parte {
+        big: true; kg: root.kt; px: 298; py: 112
         dx: root.centerX
 
-        Peca { k: root.k; peca: "loopb"; rx: 246; ry: 38; rw: 106; rh: 84 }
-        Tecla { k: root.k; rx: 259; ry: 66.5; rw: 24; rh: 24; press: "press_call_left_" + root.deckNumber; round: true; onClicked: root.trigger(root.shift ? partBefore : halve) }
-        Tecla { k: root.k; rx: 313; ry: 66.5; rw: 24; rh: 24; press: "press_call_right_" + root.deckNumber; round: true; onClicked: root.trigger(root.shift ? partAfter : twice) }
-        Tecla { k: root.k; rx: 259.2; ry: 101.2; rw: 23.4; rh: 8.6; onClicked: root.trigger(partBefore) }
-        Tecla { k: root.k; rx: 310.4; ry: 101.2; rw: 29.2; rh: 8.6; onClicked: root.trigger(partAfter) }
+        Peca { k: root.kt; peca: "loopb"; rx: 246; ry: 38; rw: 106; rh: 84 }
+        Tecla { k: root.kt; rx: 259; ry: 66.5; rw: 24; rh: 24; press: "press_call_left_" + root.deckNumber; round: true; onClicked: root.trigger(root.shift ? partBefore : halve) }
+        Tecla { k: root.kt; rx: 313; ry: 66.5; rw: 24; rh: 24; press: "press_call_right_" + root.deckNumber; round: true; onClicked: root.trigger(root.shift ? partAfter : twice) }
+        Tecla { k: root.kt; rx: 259.2; ry: 101.2; rw: 23.4; rh: 8.6; onClicked: root.trigger(partBefore) }
+        Tecla { k: root.kt; rx: 310.4; ry: 101.2; rw: 29.2; rh: 8.6; onClicked: root.trigger(partAfter) }
     }
     Parte {
+        big: true; kg: root.kt; px: 409; py: 112
         dx: root.rightX
 
-        Peca { k: root.k; peca: "loopc"; rx: 356; ry: 38; rw: 62; rh: 84 }
-        Peca { k: root.k; peca: "sync"; rx: 370; ry: 61; rw: 35; rh: 35; visible: sync.value > 0 }
+        Peca { k: root.kt; peca: "loopc"; rx: 356; ry: 38; rw: 62; rh: 84 }
+        Peca { k: root.kt; peca: "sync"; rx: 370; ry: 61; rw: 35; rh: 35; visible: sync.value > 0 }
         Tecla {
-            k: root.k; rx: 369.6; ry: 60.7; rw: 36; rh: 36; press: "press_sync_" + root.deckNumber; round: true
+            k: root.kt; rx: 369.6; ry: 60.7; rw: 36; rh: 36; press: "press_sync_" + root.deckNumber; round: true
             holdMs: 700
             onClicked: {
                 if (root.shift)
@@ -188,7 +203,7 @@ Item {
             }
             onHeld: leader.value = 1
         }
-        Tecla { k: root.k; rx: 365; ry: 101.2; rw: 44.2; rh: 8.6; onClicked: root.cycleTempoRange() }
+        Tecla { k: root.kt; rx: 365; ry: 101.2; rw: 44.2; rh: 8.6; onClicked: root.cycleTempoRange() }
     }
 
     // ---------------- jog ----------------
@@ -224,37 +239,40 @@ Item {
 
     // ---------------- SHIFT ----------------
     Parte {
+        big: true; px: 73.5; py: 490.4; mx: 8.7; my: -14
         dx: root.leftX
 
-        Peca { k: root.k; peca: "teclashift"; rx: 50; ry: 444; rw: 47; rh: 54 }
-        Peca { k: root.k; peca: "shift"; rx: 56; ry: 449; rw: 35; rh: 43; visible: root.shift }
-        Tecla { k: root.k; rx: 58; ry: 451; rw: 31; rh: 39.4; onClicked: root.screenShift = !root.screenShift }
+        Peca { k: root.kb; peca: "teclashift"; rx: 50; ry: 444; rw: 47; rh: 54 }
+        Peca { k: root.kb; peca: "shift"; rx: 56; ry: 449; rw: 35; rh: 43; visible: root.shift }
+        Tecla { k: root.kb; rx: 58; ry: 451; rw: 31; rh: 39.4; onClicked: root.screenShift = !root.screenShift }
     }
 
     // ---------------- CUE, PLAY, modos e pads ----------------
     Parte {
+        big: true; px: 40; py: 669; my: 12.5
         dx: root.leftX
 
-        Peca { k: root.k; peca: "cueplay"; rx: 32; ry: 506; rw: 81; rh: 168 }
-        Peca { k: root.k; peca: "cue"; rx: 38; ry: 513; rw: 72; rh: 72; visible: cueLight.value > 0 }
-        Peca { k: root.k; peca: "play"; rx: 38; ry: 586; rw: 72; rh: 72; visible: playLight.value > 0 }
+        Peca { k: root.kb; peca: "cueplay"; rx: 32; ry: 506; rw: 81; rh: 168 }
+        Peca { k: root.kb; peca: "cue"; rx: 38; ry: 513; rw: 72; rh: 72; visible: cueLight.value > 0 }
+        Peca { k: root.kb; peca: "play"; rx: 38; ry: 586; rw: 72; rh: 72; visible: playLight.value > 0 }
 
         Tecla {
-            k: root.k; rx: 40.2; ry: 515; rw: 67.2; rh: 67.2; press: "press_cue_" + root.deckNumber; round: true
+            k: root.kb; rx: 40.2; ry: 515; rw: 67.2; rh: 67.2; press: "press_cue_" + root.deckNumber; round: true
             group: root.group
             key: root.shift ? "start_stop" : "cue_default"
         }
         Tecla {
-            k: root.k; rx: 40.2; ry: 587.8; rw: 67.2; rh: 67.2; press: "press_play_" + root.deckNumber; round: true
+            k: root.kb; rx: 40.2; ry: 587.8; rw: 67.2; rh: 67.2; press: "press_play_" + root.deckNumber; round: true
             group: root.group
             key: root.shift ? "reverseroll" : "play"
             toggle: !root.shift
         }
     }
     Parte {
+        big: true; px: 230.6; py: 661; my: 20
         dx: root.centerX
 
-        Peca { k: root.k; peca: "pads"; rx: 114; ry: 500; rw: 236; rh: 174 }
+        Peca { k: root.kb; peca: "pads"; rx: 114; ry: 500; rw: 236; rh: 174 }
         Repeater {
             model: 4
 
@@ -265,18 +283,18 @@ Item {
                 readonly property real cx: 144.6 + 57.35 * index
                 readonly property bool on: root.padMode === index || (index === 3 && root.padMode > 7)
 
-                Peca { k: root.k; peca: "modo" + mode.index; rx: Math.round(mode.cx - 27); ry: 505; rw: Math.round(mode.cx + 27) - rx; rh: 24; visible: mode.on }
-                Peca { k: root.k; peca: "modo" + mode.index + "s"; rx: Math.round(mode.cx - 25); ry: 529; rw: Math.round(mode.cx + 25) - rx; rh: 14; visible: root.padMode === mode.index + 4 }
-                Tecla { k: root.k; rx: mode.cx - 22.4; ry: 509.7; rw: 44.8; rh: 16.4; press: "press_mode" + (mode.index + 1) + "_" + root.deckNumber; onClicked: root.pressMode(mode.index, root.shift); onRightClicked: root.pressMode(mode.index, true) }
-                Tecla { k: root.k; rx: mode.cx - 20.8; ry: 530.8; rw: 41.6; rh: 8.9; onClicked: root.pressMode(mode.index, true) }
+                Peca { k: root.kb; peca: "modo" + mode.index; rx: Math.round(mode.cx - 27); ry: 505; rw: Math.round(mode.cx + 27) - rx; rh: 24; visible: mode.on }
+                Peca { k: root.kb; peca: "modo" + mode.index + "s"; rx: Math.round(mode.cx - 25); ry: 529; rw: Math.round(mode.cx + 25) - rx; rh: 14; visible: root.padMode === mode.index + 4 }
+                Tecla { k: root.kb; rx: mode.cx - 22.4; ry: 509.7; rw: 44.8; rh: 16.4; press: "press_mode" + (mode.index + 1) + "_" + root.deckNumber; onClicked: root.pressMode(mode.index, root.shift); onRightClicked: root.pressMode(mode.index, true) }
+                Tecla { k: root.kb; rx: mode.cx - 20.8; ry: 530.8; rw: 41.6; rh: 8.9; onClicked: root.pressMode(mode.index, true) }
             }
         }
         PPads {
-            x: 124.4 * root.k
-            y: 556.6 * root.k
-            width: 213 * root.k
-            height: 99 * root.k
-            k: root.k
+            x: 124.4 * root.kb
+            y: 556.6 * root.kb
+            width: 213 * root.kb
+            height: 99 * root.kb
+            k: root.kb
             s: root.k
             group: root.group
             deckNumber: root.deckNumber
@@ -287,14 +305,15 @@ Item {
 
     // ---------------- TEMPO ----------------
     Parte {
+        big: true; px: 414; py: 669; my: 12.5
         dx: root.rightX
 
-        Peca { k: root.k; peca: "trilho"; rx: 346; ry: 462; rw: 74; rh: 212 }
+        Peca { k: root.kb; peca: "trilho"; rx: 346; ry: 462; rw: 74; rh: 212 }
         Fader {
-            k: root.k
+            k: root.kb
             rx: 362; ry: 466; rw: 52; rh: 182
             peca: "tempo"
-            pecaX: 356; pecaY: 524; pecaW: 72; pecaH: 68
+            pecaX: 356; pecaY: 530.2; pecaW: 72; pecaH: 68
             pecaCenter: 556.44
             from: 489; to: 624
             // Para baixo (+) acelera, seja qual for a opcao de sentido do programa

@@ -148,7 +148,7 @@ Separating a track into vocal, drums, bass and melody (**stems**) is being studi
 - **Track Radar**: up to 50 tracks of your collection that mix best with the track on air, ranked by harmonic key (Camelot), BPM (including half and double tempo) and energy. Recently played tracks and tracks on a deck are left out.
 - **Matching tracks** highlighted in color while you play.
 - **Merge duplicate tracks**: playlists, crates, cues, locked grid, key, rating and play counts are merged into one track (the copies can go to the Recycle Bin).
-- Playlists, crates, full set **history** with export, **Auto DJ**, track properties and tag editing, **MP3 320 kbps** folder converter, **backup and restore**.
+- Playlists, crates, full set **history** with export, **Auto DJ**, track properties and tag editing, **backup and restore**.
 
 ### 🔴 Recording and view
 - **REC** records the master (after the limiter) to WAV, FLAC, MP3 and other formats.

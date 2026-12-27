@@ -14,9 +14,6 @@ Item {
     property real cy: 0
     property real r: 19.4
     property real resetParameter: 0.5
-    // O topo do knob: o raio e o quanto aparece mais alto, na vista inclinada
-    property real topo: 12.6
-    property real altura: 9
     // O knob da controladora, em [Flx4]: o risco gira junto com ele
     property string mirrorKey: ""
 
@@ -39,16 +36,17 @@ Item {
     }
     Item {
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: -root.altura * root.k
         width: 0
         height: 0
         rotation: -148 + 296 * Math.max(0, Math.min(1, fisico.shown))
 
         Rectangle {
+            // Do centro ate perto da borda, como na controladora
             x: -width / 2
-            y: -(root.topo - 0.6) * root.k
-            width: 2.1 * root.k
-            height: (root.topo - 2.6) * root.k
+            y: -root.r * 0.86 * root.k
+            width: 2 * root.k
+            height: root.r * 0.86 * root.k
+            radius: width / 2
             color: "#ececec"
             antialiasing: true
         }
