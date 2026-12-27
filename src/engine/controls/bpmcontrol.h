@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include <gtest/gtest_prod.h>
+#include <QThreadPool>
 
 #include "control/controlobject.h"
 #include "control/controlproxy.h"
@@ -322,6 +323,10 @@ class BpmControl : public EngineControl {
 
     // m_pBeats is written from an engine worker thread
     mixxx::BeatsPointer m_pBeats;
+    // ALIGN: the whole track is measured in this thread, below the sound
+    void alignWholeTrack(mixxx::audio::FramePos pointed);
+    QThreadPool m_alignPool;
+    std::unique_ptr<ControlObject> m_pAlignRunning;
 
     FRIEND_TEST(EngineSyncTest, UserTweakPreservedInSeek);
     FRIEND_TEST(EngineSyncTest, FollowerUserTweakPreservedInLeaderChange);

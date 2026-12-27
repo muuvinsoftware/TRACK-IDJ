@@ -175,6 +175,7 @@ Item {
             gainMid: Mixxx.Config.waveformVisualGainMedium
             highColor: Theme.waveformHigh
             layered: true
+            look: Theme.waveformLook
             lowColor: Theme.waveformLow
             midColor: Theme.waveformMid
         }

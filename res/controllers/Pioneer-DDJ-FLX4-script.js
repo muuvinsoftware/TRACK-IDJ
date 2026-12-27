@@ -54,9 +54,13 @@
 //  BEAT FX ON/OFF: echoes and reverbs fade out when switched off (echo out)
 //  SHIFT + LEVEL/DEPTH: browse all the Beat FX effect chains
 //
-//  Not implemented yet (but might be in the future):
-//      * Smart CFX
-//      * Smart fader
+//  SMART CFX: the CFX knobs play a combined effect instead of the filter;
+//      SHIFT: next combined effect
+//  SMART FADER: opens SMART MIX
+//  SHIFT + LOAD 1: full screen; SHIFT + LOAD 2 (VIEW): library on and off;
+//  SHIFT + MASTER CUE: waveforms on and off (skin FLEX 4 - PIONEER DJ)
+//  SHIFT + BEAT <: 1 beat (AUTO); SHIFT + BEAT >: beat value by tapping (TAP)
+//  SHIFT + channel fader: fader start (up: play, down: back to the cue)
 
 var PioneerDDJFLX4 = {};
 
@@ -293,8 +297,22 @@ PioneerDDJFLX4.toggleLight = function(midiIn, active) {
 // Init
 //
 
+// PLAY/PAUSE and CUE of both decks (and their SHIFT layer) are always lit
+PioneerDDJFLX4.playCueLights = function(value) {
+    for (const status of [0x90, 0x91]) {
+        for (const note of [0x0B, 0x0C, 0x47, 0x48]) {
+            midi.sendShortMsg(status, note, value);
+        }
+    }
+};
+
 PioneerDDJFLX4.init = function() {
     PioneerDDJFLX4.skinReady = false;
+    PioneerDDJFLX4.playCueLights(0x7F);
+    // Again after the light show of the start and whatever the hardware does
+    engine.beginTimer(2000, function() {
+        PioneerDDJFLX4.playCueLights(0x7F);
+    });
     engine.beginTimer(4000, function() {
         PioneerDDJFLX4.skinReady = true;
     }, true);
@@ -329,10 +347,14 @@ PioneerDDJFLX4.init = function() {
     // the main mix (switch on MASTER)
     PioneerDDJFLX4.applyBeatFxAssignment();
 
-    // CFX knobs are plain filters: load the Filter quick effect (first in the
-    // quick effect list) so turning CFX never switches on another effect
+    // CFX knobs are plain filters: load the Filter quick effect so turning CFX
+    // never switches on another effect. (Number 0 of loaded_chain_preset is "no
+    // effect": the knobs did nothing.) -1 first, so that 0 always loads.
     for (let deck = 1; deck <= 2; deck++) {
-        engine.setValue(`[QuickEffectRack1_[Channel${deck}]]`, "loaded_chain_preset", 0);
+        engine.setValue(`[QuickEffectRack1_[Channel${deck}]]`, "smart_cfx", -1);
+        engine.setValue(`[QuickEffectRack1_[Channel${deck}]]`, "smart_cfx", 0);
+        // Middle: the filter is open until the FLX4 reports its knobs
+        engine.setValue(`[QuickEffectRack1_[Channel${deck}]]`, "super1", 0.5);
     }
 
     const samplerCount = 16;
@@ -391,6 +413,12 @@ PioneerDDJFLX4.init = function() {
             engine.makeConnection(`[Channel${deck}_Stem${stem}]`, "solo", PioneerDDJFLX4.stemsLedsOfGroup);
         }
     }
+
+    // SMART CFX and SMART FADER lights
+    engine.makeConnection("[QuickEffectRack1_[Channel1]]", "smart_cfx", PioneerDDJFLX4.smartCfxLight);
+    engine.makeConnection("[MixAssistant]", "open", PioneerDDJFLX4.smartFaderLight);
+    midi.sendShortMsg(0x96, 0x00, 0x00);
+    midi.sendShortMsg(0x96, 0x01, engine.getValue("[MixAssistant]", "open") ? 0x7F : 0x00);
 
     PioneerDDJFLX4.keepAliveTimer = engine.beginTimer(200, PioneerDDJFLX4.sendKeepAlive);
 
@@ -470,6 +498,7 @@ PioneerDDJFLX4.browsePress = function(_channel, _control, value, _status, _group
     if (!value) {
         return;
     }
+    PioneerDDJFLX4.skinButton("browse");
     const focus = engine.getValue("[Library]", "focused_widget");
     if (focus === PioneerDDJFLX4.focusTracks) {
         engine.setValue("[Library]", "focused_widget", PioneerDDJFLX4.focusSidebar);
@@ -639,20 +668,33 @@ PioneerDDJFLX4.selectBeatFx = function(control) {
     PioneerDDJFLX4.toggleLight(PioneerDDJFLX4.lights.shiftBeatFx, wasOn);
 };
 
-PioneerDDJFLX4.beatFxSelectPressed = function(_channel, _control, value) {
-    if (value === 0) { return; }
+// The BEAT FX buttons come as 0x94 (channel 1) or 0x95 (channel 2), following
+// the CH SELECT switch. A press sent as both counts only once.
+PioneerDDJFLX4.fxPresses = {};
+PioneerDDJFLX4.sameFxPress = function(status, control) {
+    const last = PioneerDDJFLX4.fxPresses[control];
+    const now = Date.now();
+    if (last && last.status !== status && now - last.time < 40) {
+        return true;
+    }
+    PioneerDDJFLX4.fxPresses[control] = {status: status, time: now};
+    return false;
+};
+
+PioneerDDJFLX4.beatFxSelectPressed = function(_channel, control, value, status) {
+    if (value === 0 || PioneerDDJFLX4.sameFxPress(status, control)) { return; }
 
     PioneerDDJFLX4.selectBeatFx("beat_fx_next");
 };
 
-PioneerDDJFLX4.beatFxSelectShiftPressed = function(_channel, _control, value) {
-    if (value === 0) { return; }
+PioneerDDJFLX4.beatFxSelectShiftPressed = function(_channel, control, value, status) {
+    if (value === 0 || PioneerDDJFLX4.sameFxPress(status, control)) { return; }
 
     PioneerDDJFLX4.selectBeatFx("beat_fx_prev");
 };
 
-PioneerDDJFLX4.beatFxLeftPressed = function(_channel, _control, value) {
-    if (value === 0) { return; }
+PioneerDDJFLX4.beatFxLeftPressed = function(_channel, control, value, status) {
+    if (value === 0 || PioneerDDJFLX4.sameFxPress(status, control)) { return; }
 
     if (PioneerDDJFLX4.isBeatFxMode()) {
         engine.setValue(PioneerDDJFLX4.beatFxGroup, "beat_fx_step_down", 1);
@@ -661,8 +703,8 @@ PioneerDDJFLX4.beatFxLeftPressed = function(_channel, _control, value) {
     }
 };
 
-PioneerDDJFLX4.beatFxRightPressed = function(_channel, _control, value) {
-    if (value === 0) { return; }
+PioneerDDJFLX4.beatFxRightPressed = function(_channel, control, value, status) {
+    if (value === 0 || PioneerDDJFLX4.sameFxPress(status, control)) { return; }
 
     if (PioneerDDJFLX4.isBeatFxMode()) {
         engine.setValue(PioneerDDJFLX4.beatFxGroup, "beat_fx_step_up", 1);
@@ -673,8 +715,8 @@ PioneerDDJFLX4.beatFxRightPressed = function(_channel, _control, value) {
 
 // BEAT FX ON: the Beat FX on or off; with an effect chain chosen with SHIFT +
 // LEVEL/DEPTH, the whole chain (all its loaded effects)
-PioneerDDJFLX4.beatFxOnOffPressed = function(_channel, _control, value) {
-    if (value === 0) { return; }
+PioneerDDJFLX4.beatFxOnOffPressed = function(_channel, control, value, status) {
+    if (value === 0 || PioneerDDJFLX4.sameFxPress(status, control)) { return; }
 
     if (PioneerDDJFLX4.isBeatFxMode()) {
         const on = engine.getValue(PioneerDDJFLX4.beatFxGroup, "enabled") === 0;
@@ -699,8 +741,8 @@ PioneerDDJFLX4.beatFxOnOffPressed = function(_channel, _control, value) {
     PioneerDDJFLX4.toggleLight(PioneerDDJFLX4.lights.shiftBeatFx, !anyEnabled);
 };
 
-PioneerDDJFLX4.beatFxOnOffShiftPressed = function(_channel, _control, value) {
-    if (value === 0) { return; }
+PioneerDDJFLX4.beatFxOnOffShiftPressed = function(_channel, control, value, status) {
+    if (value === 0 || PioneerDDJFLX4.sameFxPress(status, control)) { return; }
 
     engine.setParameter("[EffectRack1_EffectUnit1]", "mix", 0);
     engine.softTakeoverIgnoreNextValue("[EffectRack1_EffectUnit1]", "mix");
@@ -746,6 +788,7 @@ PioneerDDJFLX4.toggleLoopAdjustIn = function(channel, _control, value, _status, 
     }
     PioneerDDJFLX4.loopAdjustIn[channel] = !PioneerDDJFLX4.loopAdjustIn[channel];
     PioneerDDJFLX4.loopAdjustOut[channel] = false;
+    PioneerDDJFLX4.showLoopAdjust(channel);
 };
 
 PioneerDDJFLX4.toggleLoopAdjustOut = function(channel, _control, value, _status, group) {
@@ -754,6 +797,7 @@ PioneerDDJFLX4.toggleLoopAdjustOut = function(channel, _control, value, _status,
     }
     PioneerDDJFLX4.loopAdjustOut[channel] = !PioneerDDJFLX4.loopAdjustOut[channel];
     PioneerDDJFLX4.loopAdjustIn[channel] = false;
+    PioneerDDJFLX4.showLoopAdjust(channel);
 };
 
 // Two signals are sent here so that the light stays lit/unlit in its shift state too
@@ -820,6 +864,7 @@ PioneerDDJFLX4.loopToggle = function(value, group, control) {
         PioneerDDJFLX4.stopLoopLightsBlink(group, control, status);
         PioneerDDJFLX4.loopAdjustIn[channel] = false;
         PioneerDDJFLX4.loopAdjustOut[channel] = false;
+        PioneerDDJFLX4.showLoopAdjust(channel);
     }
 };
 
@@ -1190,6 +1235,7 @@ PioneerDDJFLX4.shiftPressTime = [0, 0];
 
 PioneerDDJFLX4.shiftPressed = function(channel, _control, value, _status, _group) {
     PioneerDDJFLX4.shiftButtonDown[channel] = value === 0x7F;
+    engine.setValue("[Flx4]", "shift_" + (channel + 1), value === 0x7F ? 1 : 0);
     // A quick tap on SHIFT toggles the vinyl brake (BRAKE) of the deck;
     // holding SHIFT for the other SHIFT functions does not
     if (value === 0x7F) {
@@ -1749,7 +1795,99 @@ PioneerDDJFLX4.pitchPadShiftPressed = function(_channel, control, value, _status
 // Shutdown
 //
 
+// Loop point being adjusted, shown in the skin
+PioneerDDJFLX4.showLoopAdjust = function(channel) {
+    engine.setValue("[Flx4]", "loop_adjust_" + (channel + 1),
+        PioneerDDJFLX4.loopAdjustIn[channel] ? 1 : (PioneerDDJFLX4.loopAdjustOut[channel] ? 2 : 0));
+};
+
+// SMART CFX: the CFX knobs of both channels play a combined effect; off, they
+// are plain filters again. The knobs always work, on or off.
+PioneerDDJFLX4.setCfxPreset = function(preset) {
+    for (let deck = 1; deck <= 2; deck++) {
+        engine.setValue(`[QuickEffectRack1_[Channel${deck}]]`, "smart_cfx", preset);
+    }
+};
+
+PioneerDDJFLX4.smartCfxPressed = function(_channel, _control, value) {
+    if (value === 0) { return; }
+    const on = engine.getValue("[QuickEffectRack1_[Channel1]]", "smart_cfx") > 0;
+    PioneerDDJFLX4.setCfxPreset(on ? 0 : Math.max(1, engine.getValue("[Flx4]", "smart_cfx_preset")));
+};
+
+// SHIFT + SMART CFX: the next combined effect (it also switches SMART CFX on)
+PioneerDDJFLX4.smartCfxSelectPressed = function(_channel, _control, value) {
+    if (value === 0) { return; }
+    const count = engine.getValue("[QuickEffectRack1_[Channel1]]", "smart_cfx_count");
+    if (count < 1) { return; }
+    const next = engine.getValue("[Flx4]", "smart_cfx_preset") % count + 1;
+    engine.setValue("[Flx4]", "smart_cfx_preset", next);
+    PioneerDDJFLX4.setCfxPreset(next);
+};
+
+PioneerDDJFLX4.smartCfxLight = function(value) {
+    midi.sendShortMsg(0x96, 0x00, value > 0 ? 0x7F : 0x00);
+};
+
+// SMART FADER: opens and closes SMART MIX
+PioneerDDJFLX4.smartFaderPressed = function(_channel, _control, value) {
+    if (value === 0) { return; }
+    script.toggleControl("[MixAssistant]", "open");
+};
+
+PioneerDDJFLX4.smartFaderLight = function(value) {
+    midi.sendShortMsg(0x96, 0x01, value > 0 ? 0x7F : 0x00);
+};
+
+// MASTER CUE: the FLX4 itself sends the master to the headphones; the skin
+// only shows it
+PioneerDDJFLX4.masterCuePressed = function(_channel, _control, value) {
+    if (value === 0) { return; }
+    script.toggleControl("[Flx4]", "master_cue");
+};
+
+// Buttons that act on the window of the skin: each press changes the value
+PioneerDDJFLX4.skinButton = function(key) {
+    engine.setValue("[Flx4]", key, engine.getValue("[Flx4]", key) + 1);
+};
+PioneerDDJFLX4.expandPressed = function(_channel, _control, value) {
+    if (value) { PioneerDDJFLX4.skinButton("expand"); }
+};
+PioneerDDJFLX4.viewPressed = function(_channel, _control, value) {
+    if (value) { PioneerDDJFLX4.skinButton("view"); }
+};
+PioneerDDJFLX4.wavesPressed = function(_channel, _control, value) {
+    if (value) { PioneerDDJFLX4.skinButton("waves"); }
+};
+PioneerDDJFLX4.beatFxAutoPressed = function(_channel, control, value, status) {
+    if (value && !PioneerDDJFLX4.sameFxPress(status, control)) { PioneerDDJFLX4.skinButton("fx_auto"); }
+};
+PioneerDDJFLX4.beatFxTapPressed = function(_channel, control, value, status) {
+    if (value && !PioneerDDJFLX4.sameFxPress(status, control)) { PioneerDDJFLX4.skinButton("fx_tap"); }
+};
+
+// HEADPHONES LEVEL: the FLX4 itself sets the level; the skin only shows it
+PioneerDDJFLX4.headLevel = function(_channel, _control, value) {
+    engine.setValue("[Flx4]", "head_level", value / 0x7F);
+};
+
+// Fader start: only with SHIFT held, so closing a channel in the mix never
+// stops its track
+PioneerDDJFLX4.faderStartPlay = function(channel, _control, value, _status, group) {
+    if (value && PioneerDDJFLX4.shiftButtonDown[channel]) {
+        engine.setValue(group, "play", 1);
+    }
+};
+PioneerDDJFLX4.faderStartCue = function(channel, _control, value, _status, group) {
+    if (value && PioneerDDJFLX4.shiftButtonDown[channel]) {
+        script.triggerControl(group, "cue_gotoandstop");
+    }
+};
+
 PioneerDDJFLX4.shutdown = function() {
+    PioneerDDJFLX4.playCueLights(0x00);
+    PioneerDDJFLX4.smartCfxLight(0);
+    PioneerDDJFLX4.smartFaderLight(0);
     // reset vumeter
     PioneerDDJFLX4.toggleLight(PioneerDDJFLX4.lights.deck1.vuMeter, false);
     PioneerDDJFLX4.toggleLight(PioneerDDJFLX4.lights.deck2.vuMeter, false);

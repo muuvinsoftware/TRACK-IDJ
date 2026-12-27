@@ -104,7 +104,18 @@ void OverviewCache::setLayerColors(const QList<QColor>& colors) {
         return;
     }
     m_layerColors = colors;
-    // Every overview is drawn again in the new colors when it is shown
+    dropOverviews();
+}
+
+void OverviewCache::setLook(mixxx::wavelook::Look look) {
+    if (m_look == look) {
+        return;
+    }
+    m_look = look;
+    dropOverviews();
+}
+
+void OverviewCache::dropOverviews() {
     for (const QString& cacheKey : std::as_const(m_cacheKeysByTrackId)) {
         QPixmapCache::remove(cacheKey);
     }
@@ -223,7 +234,8 @@ QPixmap OverviewCache::requestUncachedOverview(
             pRequester,
             desiredSize,
             std::move(cueSections),
-            m_layerColors);
+            m_layerColors,
+            m_look);
     connect(watcher,
             &QFutureWatcher<FutureResult>::finished,
             this,
@@ -243,13 +255,15 @@ OverviewCache::FutureResult OverviewCache::prepareOverview(
         const QObject* pRequester,
         QSize desiredSize,
         std::optional<std::vector<mixxx::CueColoredSection>> cueSections,
-        const QList<QColor>& layerColors) {
+        const QList<QColor>& layerColors,
+        mixxx::wavelook::Look look) {
     // kLogger.warning() << "prepareOverview" << trackId;
     FutureResult result;
     result.trackId = trackId;
     result.type = type;
     result.requester = pRequester;
     result.layerColors = layerColors;
+    result.look = look;
     result.image = QImage();
     result.resizedToSize = desiredSize;
 
@@ -270,7 +284,12 @@ OverviewCache::FutureResult OverviewCache::prepareOverview(
         ConstWaveformPointer pLoadedTrackWaveformSummary = ConstWaveformPointer(
                 WaveformFactory::loadWaveformFromAnalysis(analyses.first()));
 
-        if (!pLoadedTrackWaveformSummary.isNull()) {
+        if (!pLoadedTrackWaveformSummary.isNull() && look != mixxx::wavelook::Look::None) {
+            result.image = mixxx::wavelook::renderTrack(*pLoadedTrackWaveformSummary,
+                    pLoadedTrackWaveformSummary->getDataSize(),
+                    desiredSize,
+                    look);
+        } else if (!pLoadedTrackWaveformSummary.isNull()) {
             const bool layered = layerColors.size() == 3;
             WaveformSignalColors colors = signalColors;
             if (layered) {
@@ -329,7 +348,7 @@ void OverviewCache::overviewPrepared() {
     watcher->deleteLater();
     // kLogger.warning() << "overviewPrepared" << res.trackId;
 
-    if (res.layerColors != m_layerColors) {
+    if (res.layerColors != m_layerColors || res.look != m_look) {
         // Drawn for the look of before: it is asked for again
         m_currentlyLoading.remove(res.trackId);
         emit overviewReady(res.requester, res.trackId, true);

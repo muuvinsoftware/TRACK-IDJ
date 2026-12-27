@@ -64,12 +64,12 @@ void WLibrarySidebar::setModel(QAbstractItemModel* pModel) {
 }
 
 /// Identifies an item by the chain of its labels, without the trailing
-/// counters like "(1250)" or "(29 / 976)", which change while the item
+/// counters like "(1250)", "(29 / 976)" or "(10) 1:01:17", which change while the item
 /// is still the same.
 // static
 QString WLibrarySidebar::itemPath(const QModelIndex& index) {
     static const QRegularExpression kTrailingCounter(
-            QStringLiteral("\\s*\\([^()]*\\d[^()]*\\)\\s*$"));
+            QStringLiteral("\\s*\\([^()]*\\d[^()]*\\)(\\s+\\d+:\\d\\d(:\\d\\d)?)?\\s*$"));
     QStringList parts;
     for (QModelIndex i = index; i.isValid(); i = i.parent()) {
         QString label = i.data(Qt::DisplayRole).toString();
@@ -77,6 +77,36 @@ QString WLibrarySidebar::itemPath(const QModelIndex& index) {
         parts.prepend(label);
     }
     return parts.join(QChar(0x1F));
+}
+
+bool WLibrarySidebar::activatePath(const QString& path) {
+    if (!model() || path.isEmpty()) {
+        return false;
+    }
+    QModelIndex found;
+    while (true) {
+        QModelIndex next;
+        const int rows = model()->rowCount(found);
+        for (int row = 0; row < rows; ++row) {
+            const QModelIndex child = model()->index(row, 0, found);
+            const QString childPath = itemPath(child);
+            if (childPath == path) {
+                selectIndex(child);
+                emit clicked(child);
+                return true;
+            }
+            if (path.startsWith(childPath + QChar(0x1F))) {
+                next = child;
+                break;
+            }
+        }
+        if (!next.isValid()) {
+            return false;
+        }
+        // Folders of the computer are only read when they are opened
+        expand(next);
+        found = next;
+    }
 }
 
 void WLibrarySidebar::collectExpanded(const QModelIndex& parent) {

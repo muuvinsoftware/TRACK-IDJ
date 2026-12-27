@@ -18,6 +18,7 @@
 #include "track/beatfactory.h"
 #include "track/beatutils.h"
 #include "track/track.h"
+#include "track/gridalign.h"
 #include "track/gridattack.h"
 #include "track/gridconfidence.h"
 #include "util/math.h"
@@ -1051,6 +1052,101 @@ mixxx::BeatsPointer AnalyzerBeats::alignToKickOnsets(const mixxx::BeatsPointer& 
     return pFitted;
 }
 
+mixxx::BeatsPointer AnalyzerBeats::alignWholeTrack(const mixxx::BeatsPointer& pBeats) const {
+    const double sampleRate = m_sampleRate.toDouble();
+    if (!pBeats || sampleRate <= 0 || m_kickBand.size() < 64) {
+        return pBeats;
+    }
+    const double rate = sampleRate / m_onsetHop;
+    const std::vector<double> low = kickEnvelope();
+    const std::vector<double> high(m_attackBand.begin(), m_attackBand.end());
+    const double trackFrames = static_cast<double>(low.size()) * m_onsetHop;
+    std::vector<double> old;
+    for (auto it = pBeats->iteratorFrom(mixxx::audio::kStartFramePos);
+            it != pBeats->cend() && it->value() < trackFrames;
+            ++it) {
+        old.push_back(it->value() / m_onsetHop);
+    }
+    gridalign::Result result = gridalign::align(low, high, rate, old, -1.0);
+    if (result.lines.size() < 64 || (m_bPreferencesFixedTempo && !result.constant)) {
+        return pBeats;
+    }
+    // Only a grid that sits better on the drums replaces the other one, and
+    // another tempo only when it is much better
+    const auto bpmOf = [&](const std::vector<double>& lines) {
+        // The usual beat: a grid that lost some beats on the way still has it
+        std::vector<double> gaps;
+        for (std::size_t i = 0; i + 1 < lines.size(); ++i) {
+            gaps.push_back(lines[i + 1] - lines[i]);
+        }
+        return 60.0 * rate / gridalign::detail::median(std::move(gaps));
+    };
+    const double oldBpm = bpmOf(old);
+    const double newBpm = result.constant ? 60.0 * rate / result.length : bpmOf(result.lines);
+    const gridalign::Fit fit(low, high, rate);
+    const double oldFit = fit.of(old);
+    const double newFit = fit.of(result.lines);
+    const bool sameTempo = std::abs(newBpm - oldBpm) <= 0.015 * oldBpm;
+    // The BPM of the file is kept
+    const bool otherThanFile = m_originalBpm.isValid() &&
+            std::abs(newBpm - m_originalBpm.value()) > 0.015 * m_originalBpm.value();
+    if (otherThanFile || newFit < (sameTempo ? 1.0 : 1.15) * oldFit) {
+        qInfo().noquote() << QStringLiteral(
+                "Grade da musica inteira: mantida a da analise (%1 e %2 BPM, encaixe %3 e %4%5)")
+                                     .arg(QString::number(oldBpm, 'f', 3),
+                                             QString::number(newBpm, 'f', 3),
+                                             QString::number(oldFit, 'f', 3),
+                                             QString::number(newFit, 'f', 3),
+                                             otherThanFile ? QStringLiteral(", BPM do arquivo")
+                                                           : QString());
+        return pBeats;
+    }
+    // The bars start on the same beat as before
+    std::size_t first = 0;
+    const double middle = old[old.size() / 8 * 4];
+    std::size_t nearest = 0;
+    for (std::size_t i = 0; i < result.lines.size(); ++i) {
+        if (std::abs(result.lines[i] - middle) < std::abs(result.lines[nearest] - middle)) {
+            nearest = i;
+        }
+    }
+    first = nearest % 4;
+    while (first < result.lines.size() && result.lines[first] < 0.0) {
+        first += 4;
+    }
+    mixxx::BeatsPointer pAligned;
+    if (result.constant && pBeats->hasConstantTempo()) {
+        pAligned = mixxx::Beats::fromConstTempo(m_sampleRate,
+                mixxx::audio::FramePos(result.lines[first] * m_onsetHop).toNearestFrameBoundary(),
+                mixxx::Bpm(newBpm),
+                pBeats->getSubVersion());
+    } else {
+        QVector<mixxx::audio::FramePos> positions;
+        for (std::size_t i = first; i < result.lines.size(); ++i) {
+            const auto position = mixxx::audio::FramePos(result.lines[i] * m_onsetHop)
+                                          .toNearestFrameBoundary();
+            if (!positions.isEmpty() && position <= positions.back()) {
+                return pBeats;
+            }
+            positions.append(position);
+        }
+        pAligned = mixxx::Beats::fromBeatPositions(
+                m_sampleRate, positions, pBeats->getSubVersion());
+    }
+    if (!pAligned) {
+        return pBeats;
+    }
+    qInfo().noquote() << QStringLiteral(
+            "Grade da musica inteira: %1, %2 -> %3 BPM, encaixe na bateria %4 -> %5")
+                                 .arg(result.constant ? QStringLiteral("reta")
+                                                      : QStringLiteral("flexivel"),
+                                         QString::number(oldBpm, 'f', 3),
+                                         QString::number(newBpm, 'f', 3),
+                                         QString::number(oldFit, 'f', 3),
+                                         QString::number(newFit, 'f', 3));
+    return pAligned;
+}
+
 void AnalyzerBeats::storeResults(TrackPointer pTrack) {
     if (m_confidenceOnly) {
         storeGridConfidence(pTrack, pTrack->getBeats());
@@ -1123,8 +1219,14 @@ void AnalyzerBeats::storeResults(TrackPointer pTrack) {
 
     // The grid or beat map (that follows the tempo changes) on the start of
     // the kicks, measured on the audio itself
-    pBeats = alignToKickOnsets(pBeats);
-    pTrack->trySetBeats(pBeats);
+    pBeats = alignWholeTrack(alignToKickOnsets(pBeats));
+    if (BeatUtils::isWholeTrackAligned(pTrack->getBeats())) {
+        // The DJ pressed ALIGN while this analysis was running (a new
+        // analysis asked for clears the grid first): that grid stays
+        pBeats = pTrack->getBeats();
+    } else {
+        pTrack->trySetBeats(pBeats);
+    }
     storeGridConfidence(pTrack, pBeats);
 }
 

@@ -143,10 +143,10 @@ Rectangle {
 
                     text: modelData.name
                     checkable: true
-                    checked: Math.round(waveformColorsProxy.value) === index
-                    onTriggered: waveformColorsProxy.value = index
+                    checked: Theme.waveformPreset.id === modelData.id
+                    onTriggered: waveformColorsProxy.value = modelData.id
                 }
-                onObjectAdded: (index, object) => colorsMenu.insertItem(index, object)
+                onObjectAdded: (index, object) => colorsMenu.insertSorted(index, object)
                 onObjectRemoved: (index, object) => colorsMenu.removeItem(object)
             }
         }
@@ -754,15 +754,16 @@ Rectangle {
     }
 
     // ---------------- centro: logo TRACK IDJ ----------------
-    // Logo TRACK IDJ no centro da barra, letras grandes para ler bem
+    // Logo TRACK IDJ (BLOCK) no meio da barra, em uma cor so. A imagem e lida ja
+    // no tamanho da tela: fica nitida. O tamanho vem da janela: igual em todas as skins
     Image {
         anchors.centerIn: parent
-        height: Math.round(34 * root.s)
-        width: Math.round(height * sourceSize.width / Math.max(1, sourceSize.height))
-        source: "images/trackidj_logo.png"
+        height: Math.round(18 * Math.max(0.6, Math.min(Window.width / 1920, Window.height / 1054)))
+        width: Math.round(height * 6.31)
+        source: "images/trackidj_logo_block.png"
+        sourceSize.height: Math.ceil(height * Screen.devicePixelRatio)
         fillMode: Image.PreserveAspectFit
         smooth: true
-        mipmap: true
     }
 
     // ---------------- direita ----------------

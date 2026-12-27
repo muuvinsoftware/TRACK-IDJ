@@ -3823,77 +3823,219 @@
             <!-- PAD FX2 MODE END -->
 
             <!-- PAD Section END -->
+            <control>
+                <description>SMART CFX - press - combined effect on the CFX knobs</description>
+                <group>[Master]</group>
+                <key>PioneerDDJFLX4.smartCfxPressed</key>
+                <status>0x96</status>
+                <midino>0x00</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>SMART CFX +SHIFT - press - next combined effect</description>
+                <group>[Master]</group>
+                <key>PioneerDDJFLX4.smartCfxSelectPressed</key>
+                <status>0x96</status>
+                <midino>0x08</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>SMART FADER - press - open SMART MIX</description>
+                <group>[Master]</group>
+                <key>PioneerDDJFLX4.smartFaderPressed</key>
+                <status>0x96</status>
+                <midino>0x01</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>MASTER CUE - press - shown in the skin</description>
+                <group>[Master]</group>
+                <key>PioneerDDJFLX4.masterCuePressed</key>
+                <status>0x96</status>
+                <midino>0x63</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>MASTER CUE +SHIFT - press - waveforms on and off</description>
+                <group>[Master]</group>
+                <key>PioneerDDJFLX4.wavesPressed</key>
+                <status>0x96</status>
+                <midino>0x78</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>LOAD 1 +SHIFT - press - full screen</description>
+                <group>[Master]</group>
+                <key>PioneerDDJFLX4.expandPressed</key>
+                <status>0x96</status>
+                <midino>0x68</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>LOAD 2 +SHIFT - press - VIEW, library on and off</description>
+                <group>[Master]</group>
+                <key>PioneerDDJFLX4.viewPressed</key>
+                <status>0x96</status>
+                <midino>0x7A</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>HEADPHONES LEVEL - rotate - shown in the skin</description>
+                <group>[Master]</group>
+                <key>PioneerDDJFLX4.headLevel</key>
+                <status>0xB6</status>
+                <midino>0x0D</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>BEAT LEFT +SHIFT - press - AUTO, 1 beat</description>
+                <group>[EffectRack1_EffectUnit1]</group>
+                <key>PioneerDDJFLX4.beatFxAutoPressed</key>
+                <status>0x94</status>
+                <midino>0x66</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>BEAT RIGHT +SHIFT - press - TAP</description>
+                <group>[EffectRack1_EffectUnit1]</group>
+                <key>PioneerDDJFLX4.beatFxTapPressed</key>
+                <status>0x94</status>
+                <midino>0x6B</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>Channel fader +SHIFT (DECK1) - fader start, play</description>
+                <group>[Channel1]</group>
+                <key>PioneerDDJFLX4.faderStartPlay</key>
+                <status>0x90</status>
+                <midino>0x66</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>Channel fader +SHIFT (DECK2) - fader start, play</description>
+                <group>[Channel2]</group>
+                <key>PioneerDDJFLX4.faderStartPlay</key>
+                <status>0x91</status>
+                <midino>0x66</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>Channel fader +SHIFT (DECK1) - fader start, cue</description>
+                <group>[Channel1]</group>
+                <key>PioneerDDJFLX4.faderStartCue</key>
+                <status>0x90</status>
+                <midino>0x52</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>Channel fader +SHIFT (DECK2) - fader start, cue</description>
+                <group>[Channel2]</group>
+                <key>PioneerDDJFLX4.faderStartCue</key>
+                <status>0x91</status>
+                <midino>0x52</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>BEAT FX SELECT (CH SELECT on channel 2)</description>
+                <group>[EffectRack1_EffectUnit1]</group>
+                <key>PioneerDDJFLX4.beatFxSelectPressed</key>
+                <status>0x95</status>
+                <midino>0x63</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>BEAT FX SELECT +SHIFT (CH SELECT on channel 2)</description>
+                <group>[EffectRack1_EffectUnit1]</group>
+                <key>PioneerDDJFLX4.beatFxSelectShiftPressed</key>
+                <status>0x95</status>
+                <midino>0x64</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>BEAT LEFT (CH SELECT on channel 2)</description>
+                <group>[EffectRack1_EffectUnit1]</group>
+                <key>PioneerDDJFLX4.beatFxLeftPressed</key>
+                <status>0x95</status>
+                <midino>0x4A</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>BEAT RIGHT (CH SELECT on channel 2)</description>
+                <group>[EffectRack1_EffectUnit1]</group>
+                <key>PioneerDDJFLX4.beatFxRightPressed</key>
+                <status>0x95</status>
+                <midino>0x4B</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>BEAT LEFT +SHIFT AUTO (CH SELECT on channel 2)</description>
+                <group>[EffectRack1_EffectUnit1]</group>
+                <key>PioneerDDJFLX4.beatFxAutoPressed</key>
+                <status>0x95</status>
+                <midino>0x66</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>BEAT RIGHT +SHIFT TAP (CH SELECT on channel 2)</description>
+                <group>[EffectRack1_EffectUnit1]</group>
+                <key>PioneerDDJFLX4.beatFxTapPressed</key>
+                <status>0x95</status>
+                <midino>0x6B</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
+            <control>
+                <description>BEAT FX LEVEL/DEPTH (CH SELECT on channel 2)</description>
+                <group>[EffectRack1_EffectUnit1]</group>
+                <key>PioneerDDJFLX4.beatFxLevelDepthRotate</key>
+                <status>0xB5</status>
+                <midino>0x02</midino>
+                <options>
+                    <Script-Binding/>
+                </options>
+            </control>
         </controls>
         <outputs>
-            <!-- PLAY -->
-            <output>
-                <group>[Channel1]</group>
-                <key>play_indicator</key>
-                <status>0x90</status>  <!-- First byte sent to device -->
-                <midino>0x0B</midino>  <!-- Second byte -->
-                <on>0x7F</on>
-                <minimum>0.5</minimum>
-            </output>
-            <output>
-                <group>[Channel2]</group>
-                <key>play_indicator</key>
-                <status>0x91</status>  <!-- First byte sent to device -->
-                <midino>0x0B</midino>  <!-- Second byte -->
-                <on>0x7F</on>
-                <minimum>0.5</minimum>
-            </output>
-            <output>
-                <group>[Channel1]</group>
-                <key>play_indicator</key>
-                <status>0x90</status>  <!-- First byte sent to device -->
-                <midino>0x47</midino>  <!-- Second byte -->
-                <on>0x7F</on>
-                <minimum>0.5</minimum>
-            </output>
-            <output>
-                <group>[Channel2]</group>
-                <key>play_indicator</key>
-                <status>0x91</status>  <!-- First byte sent to device -->
-                <midino>0x47</midino>  <!-- Second byte -->
-                <on>0x7F</on>
-                <minimum>0.5</minimum>
-            </output>
-
-            <!-- CUE -->
-            <output>
-                <group>[Channel1]</group>
-                <key>cue_indicator</key>
-                <status>0x90</status>
-                <midino>0x0C</midino>
-                <on>0x7F</on>
-                <minimum>0.5</minimum>
-            </output>
-            <output>
-                <group>[Channel2]</group>
-                <key>cue_indicator</key>
-                <status>0x91</status>
-                <midino>0x0C</midino>
-                <on>0x7F</on>
-                <minimum>0.5</minimum>
-            </output>
-
-            <!-- CUE + Shift: the CUE key while SHIFT is held (0x47 is PLAY + Shift) -->
-            <output>
-                <group>[Channel1]</group>
-                <key>cue_indicator</key>
-                <status>0x90</status>
-                <midino>0x48</midino>
-                <on>0x7F</on>
-                <minimum>0.5</minimum>
-            </output>
-            <output>
-                <group>[Channel2]</group>
-                <key>cue_indicator</key>
-                <status>0x91</status>
-                <midino>0x48</midino>
-                <on>0x7F</on>
-                <minimum>0.5</minimum>
-            </output>
+            <!-- PLAY and CUE are always lit: PioneerDDJFLX4.playCueLights in the script -->
 
             <!-- BEAT SYNC Ch1 9058 Shift 9060 Ch2 9158 Shift 9160 -->
             <output>

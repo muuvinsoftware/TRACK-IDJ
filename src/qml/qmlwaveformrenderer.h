@@ -233,6 +233,8 @@ class QmlWaveformRendererFiltered
     // Solid lows, mids and highs, one in front of the other, in the exact
     // colors of the skin
     Q_PROPERTY(bool layered MEMBER m_layered FINAL)
+    // "prism", "horizon" or "comet": drawn in this look instead
+    Q_PROPERTY(QString look MEMBER m_look FINAL)
 
     QML_NAMED_ELEMENT(WaveformRendererFiltered)
 
@@ -247,6 +249,7 @@ class QmlWaveformRendererFiltered
   private:
     bool m_stacked{false};
     bool m_layered{false};
+    QString m_look;
 };
 
 class QmlWaveformRendererHSV

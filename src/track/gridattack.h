@@ -1,7 +1,9 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <functional>
 #include <limits>
 #include <vector>
 
@@ -12,6 +14,14 @@
 /// of a millisecond on electronic music and holds on sampled breaks, where no
 /// two beats sound the same. Pure math, without the rest of the app.
 namespace gridattack {
+
+/// Does `count` independent pieces of work, in any order or at the same time
+using Run = std::function<void(int count, const std::function<void(int)>& piece)>;
+inline void oneByOne(int count, const std::function<void(int)>& piece) {
+    for (int i = 0; i < count; ++i) {
+        piece(i);
+    }
+}
 
 struct Result {
     /// Start of the hit at each line, in values of the bands (NaN: no drums)
@@ -37,12 +47,33 @@ inline std::vector<double> rises(const std::vector<double>& band) {
     return out;
 }
 
+/// The rises of both bands together, and their energy up to each value: the
+/// same for every measure of a track, made once
+struct Rises {
+    std::vector<float> hits;
+    std::vector<double> energy;
+};
+inline Rises risesOf(const std::vector<double>& bass, const std::vector<double>& click) {
+    const std::size_t size = std::min(bass.size(), click.size());
+    Rises out;
+    out.hits.resize(size);
+    out.energy.assign(size + 1, 0.0);
+    for (std::size_t i = 0; i < size; ++i) {
+        const double hit = click[i] + 0.5 * bass[i];
+        out.hits[i] = static_cast<float>(hit);
+        out.energy[i + 1] = out.energy[i] + hit * hit;
+    }
+    return out;
+}
+
 /// `low` is the envelope of the bass, `high` the loudness above it, both at
 /// `rate` values per second; `lines` the beat lines, in values
 inline Result measure(const std::vector<double>& low,
         const std::vector<double>& high,
         double rate,
-        const std::vector<double>& lines) {
+        const std::vector<double>& lines,
+        const Rises& rise,
+        const Run& run = oneByOne) {
     Result result;
     const int lineCount = static_cast<int>(lines.size());
     result.starts.assign(lineCount, std::numeric_limits<double>::quiet_NaN());
@@ -55,13 +86,8 @@ inline Result measure(const std::vector<double>& low,
     if (size < 1000 || reach < 8) {
         return result;
     }
-    std::vector<double> hits = rises(high);
-    {
-        const std::vector<double> bass = rises(low);
-        for (int i = 0; i < size; ++i) {
-            hits[i] += 0.5 * bass[i];
-        }
-    }
+    const std::vector<float>& hits = rise.hits;
+    const std::vector<double>& energy = rise.energy;
     // The beats whose piece of audio is inside the track
     std::vector<int> beats;
     std::vector<int> pieces;
@@ -76,11 +102,6 @@ inline Result measure(const std::vector<double>& low,
     if (count < 32) {
         return result;
     }
-    // Loudness of the piece at each lag
-    std::vector<double> energy(size + 1, 0.0);
-    for (int i = 0; i < size; ++i) {
-        energy[i + 1] = energy[i] + hits[i] * hits[i];
-    }
     constexpr int kClasses = 4; // the beats of a bar sound different
     constexpr int kSmooth = 5;  // the beats around say the same (Hann)
     std::vector<double> weights(2 * kSmooth + 1);
@@ -91,7 +112,11 @@ inline Result measure(const std::vector<double>& low,
     std::vector<double> quality(count, 0.0);
     std::vector<float> match(static_cast<std::size_t>(count) * lags);
     std::vector<double> smooth(lags);
+    std::array<std::vector<float>, kClasses> shapes;
+    std::array<double, kClasses> powers{};
+    constexpr int kPieces = 8;
     for (int pass = 0; pass < 5; ++pass) {
+        double moved = 0.0;
         for (int cls = 0; cls < kClasses; ++cls) {
             // The average hit of this beat of the bar
             std::vector<double> pattern(length, 0.0);
@@ -116,12 +141,19 @@ inline Result measure(const std::vector<double>& low,
                 power += value * value;
             }
             power = std::sqrt(power) + 1e-9;
-            for (int b = cls; b < count; b += kClasses) {
+            shapes[cls].assign(pattern.begin(), pattern.end());
+            powers[cls] = power;
+        }
+        run(kPieces, [&](int piece) {
+            for (int b = count * piece / kPieces; b < count * (piece + 1) / kPieces; ++b) {
+                const float* pShape = shapes[b % kClasses].data();
+                const double power = powers[b % kClasses];
                 for (int l = 0; l < lags; ++l) {
                     const int from = pieces[b] + l;
-                    double sum = 0.0;
+                    const float* pHits = &hits[from];
+                    float sum = 0.0f;
                     for (int n = 0; n < length; ++n) {
-                        sum += pattern[n] * hits[from + n];
+                        sum += pShape[n] * pHits[n];
                     }
                     const double norm =
                             std::sqrt(energy[from + length] - energy[from]) + 1e-6;
@@ -129,7 +161,7 @@ inline Result measure(const std::vector<double>& low,
                             static_cast<float>(sum / norm / power);
                 }
             }
-        }
+        });
         for (int b = 0; b < count; ++b) {
             std::fill(smooth.begin(), smooth.end(), 0.0);
             double sumW = 0.0;
@@ -162,10 +194,16 @@ inline Result measure(const std::vector<double>& low,
                     fraction = 0.5 * (smooth[best - 1] - smooth[best + 1]) / bend;
                 }
             }
-            lag[b] = std::clamp(best + fraction - reach,
+            const double found = std::clamp(best + fraction - reach,
                     static_cast<double>(-reach),
                     static_cast<double>(reach));
+            moved = std::max(moved, std::abs(found - lag[b]));
+            lag[b] = found;
             quality[b] = smooth[best] / sumW;
+        }
+        // The hits stay where they are: nothing left to find
+        if (moved < 0.02) {
+            break;
         }
     }
     std::vector<double> sorted(quality);
@@ -236,6 +274,13 @@ inline Result measure(const std::vector<double>& low,
         }
     }
     return result;
+}
+
+inline Result measure(const std::vector<double>& low,
+        const std::vector<double>& high,
+        double rate,
+        const std::vector<double>& lines) {
+    return measure(low, high, rate, lines, risesOf(rises(low), rises(high)));
 }
 
 } // namespace gridattack

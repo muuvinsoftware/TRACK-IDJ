@@ -14,7 +14,7 @@ Item {
         key: "onyx_waveform_colors"
         persist: true
         // Magenta e ambar, as cores da referencia
-        defaultValue: 2
+        defaultValue: 0
     }
     // Panels toggled in the top bar (FX, MIX, SP)
     Mixxx.SkinControlCreator {

@@ -32,6 +32,10 @@ class WLibrarySidebar : public QTreeView, public WBaseWidget {
     bool isLeafNodeSelected();
     bool isChildIndexSelected(const QModelIndex& index);
     bool isFeatureRootIndexSelected(LibraryFeature* pFeature);
+    /// Identifies an item by the chain of its labels
+    static QString itemPath(const QModelIndex& index);
+    /// Selects and opens the item with that path. False when it is gone.
+    bool activatePath(const QString& path);
 
   public slots:
     void selectIndex(const QModelIndex& index, bool scrollToIndex = true);
@@ -59,7 +63,6 @@ class WLibrarySidebar : public QTreeView, public WBaseWidget {
     // Keep the folders the user opened (and the selection) when a library
     // feature rebuilds its tree, e.g. the smart crates after each analysed
     // track. A model reset would otherwise collapse the whole sidebar.
-    static QString itemPath(const QModelIndex& index);
     void saveTreeState();
     void restoreTreeState();
     void collectExpanded(const QModelIndex& parent);

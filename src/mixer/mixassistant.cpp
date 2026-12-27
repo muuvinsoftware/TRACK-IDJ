@@ -17,6 +17,7 @@
 
 #include "control/controlobject.h"
 #include "control/controlpushbutton.h"
+#include "controllers/midi/flx4mirror.h"
 #include "engine/sync/autosync.h"
 #include "engine/sync/syncable.h"
 #include "library/library.h"
@@ -146,10 +147,46 @@ MixAssistant::MixAssistant(UserSettingsPointer pConfig,
           m_pRecording(std::move(pRecording)),
           m_setStart(QDateTime::currentDateTime()) {
     using control::ButtonMode;
+    // What the DDJ-FLX4 script tells the skin (SHIFT, loop adjusting, ...) and
+    // the buttons of the FLX4 that act on the window (VIEW, full screen, AUTO
+    // and TAP of the BEAT FX). Created here so that they exist in every skin.
+    for (const char* key : {"shift_1", "shift_2", "loop_adjust_1", "loop_adjust_2",
+                 "master_cue", "browse", "view", "expand", "waves", "fx_auto", "fx_tap"}) {
+        m_flx4Controls.push_back(std::make_unique<ControlObject>(
+                ConfigKey(QStringLiteral("[Flx4]"), QString::fromLatin1(key))));
+    }
+    // The knobs, faders, jogs and buttons of the FLX4 as they are moved
+    for (const QString& key : flx4mirror::pressKeys()) {
+        m_flx4Controls.push_back(std::make_unique<ControlObject>(
+                ConfigKey(QStringLiteral("[Flx4]"), key)));
+    }
+    for (const QString& key : flx4mirror::positionKeys()) {
+        m_flx4Controls.push_back(std::make_unique<ControlObject>(
+                ConfigKey(QStringLiteral("[Flx4]"), key)));
+        m_flx4Controls.back()->set(-1.0);
+    }
+    // Position of the HEADPHONES LEVEL knob (0 .. 1), -1 until it moves. The
+    // hardware sets the level; the skin only shows it.
+    m_flx4Controls.push_back(std::make_unique<ControlObject>(
+            ConfigKey(QStringLiteral("[Flx4]"), QStringLiteral("head_level"))));
+    m_flx4Controls.back()->set(-1.0);
+    // Effect of the CFX knobs while SMART CFX is on
+    m_flx4Controls.push_back(std::make_unique<ControlObject>(
+            ConfigKey(QStringLiteral("[Flx4]"), QStringLiteral("smart_cfx_preset"))));
+    m_flx4Controls.back()->set(1.0);
+
     m_pOpen = std::make_unique<ControlPushButton>(ConfigKey(kGroup, QStringLiteral("open")));
     m_pOpen->setButtonMode(ButtonMode::Toggle);
-    m_pSaveMyMix = std::make_unique<ControlPushButton>(
-            ConfigKey(kGroup, QStringLiteral("save_my_mix")), true, 1.0);
+    // The loop at the end of a track is the choice of the DJ: off until it is
+    // turned on. It used to be on, and written as on in the settings of
+    // everybody, so it is turned off once.
+    const ConfigKey saveMyMixKey(kGroup, QStringLiteral("save_my_mix"));
+    const ConfigKey offByDefaultKey(kGroup, QStringLiteral("save_my_mix_off_by_default"));
+    if (!m_pConfig->getValue(offByDefaultKey, false)) {
+        m_pConfig->setValue(saveMyMixKey, 0);
+        m_pConfig->setValue(offByDefaultKey, true);
+    }
+    m_pSaveMyMix = std::make_unique<ControlPushButton>(saveMyMixKey, true, 0.0);
     m_pSaveMyMix->setButtonMode(ButtonMode::Toggle);
     // 0 off, 1 only warns, 2 lowers the voice of the track coming in
     m_pVocalGuard = std::make_unique<ControlPushButton>(

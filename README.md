@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="images/logo.png" width="120" alt="TRACK IDJ logo" />
+<img src="images/logo.png" width="128" alt="TRACK IDJ logo" />
 
 # TRACK IDJ
 
 ### Professional DJ software by MUUVIN SOFTWARE
 
-![Version](https://img.shields.io/badge/version-1.0.0-8a4dff?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.0.0-2b2d31?style=for-the-badge)
 ![Status](https://img.shields.io/badge/status-TEST_VERSION-ff8c00?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/platform-Windows_10%2F11_(64--bit)-1f6feb?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-GPL--2.0--or--later-2ea043?style=for-the-badge)
@@ -45,9 +45,17 @@ TRACK IDJ is built on **[Mixxx](https://mixxx.org)**, the free and open source D
 
 ---
 
-## 🎛️ Three skins, one engine
+## 🎛️ Four skins, one engine
 
-TRACK IDJ ships with three hand-made skins. Switch at any time in **VIEW › Skin**; your library, cues and settings stay the same.
+TRACK IDJ ships with four hand-made skins. Switch at any time in **VIEW › Skin**; your library, cues and settings stay the same.
+
+### FLEX 4 - PIONEER DJ — the DDJ-FLX4 itself, on the screen
+
+The whole controller drawn in 4K, in its real proportions. **Every key, knob, fader, jog wheel and light follows the controller**, and everything also works with the mouse. On top: the waveforms of both decks, the overview of each track and the beat grid keys. The library opens over the decks with **LIBRARY** and closes by itself when a track is loaded.
+
+![FLEX 4 - PIONEER DJ skin](images/skin_flx4pioneer.png)
+
+![The library over the decks](images/skin_flx4pioneer_library.png)
 
 ### FLX4 - DJ — the screen mirrors your controller
 
@@ -72,8 +80,9 @@ Large waveforms on top, a center mixer like a club mixer between two players, an
 
 <br>
 
-The numbers are explained, element by element, in the [User Guide](manuals/TRACK_IDJ_User_Guide_EN.pdf) (chapters 5 to 7).
+The numbers are explained, element by element, in the [User Guide](manuals/TRACK_IDJ_User_Guide_EN.pdf) (chapters 5 to 8).
 
+![FLEX 4 - PIONEER DJ annotated](images/skin_flx4pioneer_annotated.png)
 ![FLX4 - DJ annotated](images/skin_flx4dj_annotated.png)
 ![Titan annotated](images/skin_titan_annotated.png)
 ![Aura annotated](images/skin_aura_annotated.png)
@@ -92,7 +101,7 @@ Press **SMART MIX** on the top bar and the panel opens over the library, in the 
 - ❤️ **Mix Memory**: save a transition you liked with one click. When that track plays again, TRACK IDJ suggests the same mix and brings the next track to the same point.
 - 🎙️ **Vocal Guard**: warns when two vocals are about to sing over each other. In **AUTO** it lowers the vocal of the track coming in and brings it back afterwards. It needs the [stems](#-stems-how-they-work) of both tracks.
 - 📈 **Energy Path**: draws the energy of your set and suggests tracks to go up, hold or let it breathe, matching in tempo and key.
-- 🛟 **Save My Mix**: when a track is ending and nothing else is playing, it holds the last 4 bars in a clean loop, on the beat, until you are ready.
+- 🛟 **Save My Mix**: when a track is ending and nothing else is playing, it holds the last 4 bars in a clean loop, on the beat, until you are ready. It is off until you switch it on.
 - 📋 **Set Report**: the tracks with their times, your best mixes and where the beat slipped, saved as a page you can open and share.
 
 ---
@@ -129,7 +138,8 @@ Stems are the separate parts of a track. TRACK IDJ splits every track into four:
 - Automatic analysis of BPM, key (Camelot) and beat grid, with a **flexible beat grid** for tracks with a variable tempo.
 - **Lines on the attack of the drums**: the grid is measured on the whole hit (click and body), beat by beat, so two synced tracks hit together. Tracks whose tempo moves a little (tape, vinyl, samples) get a flexible grid by themselves, whatever sync engine you use.
 - Beat grid row on every deck: move, BPM −/+, SET, ALIGN, MATCH, ½, ×2, TAP and LOCK. The grid is drawn in white in every skin, easy to see.
-- **ALIGN, the start of the bar**: when the wide grid line is not on the 1 of the bar, stop on the right beat and press ALIGN. That beat becomes the 1; the beats, the BPM and the sync do not move, and the choice is saved with the track.
+- **ALIGN, the whole track in one click**: stop near the first kick of a bar and press ALIGN. TRACK IDJ reads the audio of the whole track, puts every beat line on the drums and makes that kick the 1 of the bar. A steady tempo gets one exact BPM; a tempo that moves is followed beat by beat. The result is the same from any kick you point at. ↶ undoes it, and the choice is saved with the track.
+- **New tracks are aligned by themselves**: the analysis uses the same engine as ALIGN and keeps the grid that sits better on the drums. Grids adjusted by hand stay as they are.
 
 ### 🎯 Cues
 - **8 hot cues** per track, each with its own color.
@@ -143,6 +153,7 @@ Stems are the separate parts of a track. TRACK IDJ splits every track into four:
 
 ### 🎛️ Mixer and effects
 - Trim, 3-band EQ, filter (CFX), channel faders, smooth crossfader, headphone cue and booth.
+- **SMART CFX**: the CFX knobs play a combined effect instead of the filter; SHIFT + SMART CFX on the DDJ-FLX4 picks the next one.
 - **Beat FX** like on the DDJ-FLX4 and effect units with Echo, Delay, Reverb, Flanger, Phaser, Filter, Digital LoFi, Gater, Tremolo, Autopan, Pitch shift, Glitch, Stutter, Beatmasher, Compressor and more.
 - **TRACK IDJ LIMITER**: protects the master and your recordings (gain, true-peak ceiling, character) and shows the loudness of the set in LUFS.
 - **BASS CLASH** warning and **mono bass while mixing**. It only warns, and never touches the EQ, the volume or the knobs.
@@ -157,10 +168,12 @@ Stems are the separate parts of a track. TRACK IDJ splits every track into four:
 ### 🔴 Recording and view
 - **REC** records the master (after the limiter) to WAV, FLAC, MP3 and other formats.
 - Interface size, waveform speed and colors, full-screen library.
+- **Four waveform looks in every skin**: **3 Band**, **PRISM**, **HORIZON** and **COMET**, chosen in **VIEW**. The tracks in the library are drawn with the same look as the decks. FLEX 4 - PIONEER DJ also has Serato RGB.
+- **TRACK IDJ remembers your settings**: skin, waveform look, library folder, loop sizes, headphones and more come back as you left them.
 - Languages: **English, Português (Brasil), Español**. The skins are always in English.
 
 ### 🎮 Controllers: plug and play
-- **Pioneer DDJ-FLX4**: mapping included and enabled at the first start. Jogs, pads and pad modes, mixer, Beat FX, browse and load, and its sound card.
+- **Pioneer DDJ-FLX4**: mapping included and enabled at the first start. Jogs, pads and pad modes, mixer, Beat FX, SMART CFX, SMART FADER (opens SMART MIX), browse and load, and its sound card. The CUE and PLAY/PAUSE keys stay lit.
 - **More than 160 other controllers** (Pioneer, Numark, Hercules, Denon DJ, Reloop, Native Instruments, Behringer, Allen & Heath and more). When a controller is connected for the first time, TRACK IDJ **finds its mapping and enables it by itself**: by USB ids for HID controllers, or by the model name for MIDI controllers.
 - The **pad tabs on the screen follow any controller**: play a hot cue, a beat jump or a beat loop on the controller and the deck shows that pad mode.
 - Generic MIDI and HID controllers, plus the **Learning Wizard** for anything else.
@@ -171,12 +184,15 @@ Stems are the separate parts of a track. TRACK IDJ splits every track into four:
 
 1. Download **TRACK-IDJ-Setup-1.0.0.exe** from **[Releases](../../releases/tag/v1.0.0)**.
 2. Run it. No administrator rights are needed: the program installs for your Windows user.
-3. Follow the wizard (**Next › I accept the agreement › Next › Install › Finish**). The installer is in English and Brazilian Portuguese.
+3. Choose the language: **English** or **Português Brasileiro**.
+4. Follow the wizard: **License Agreement › Read Me › Destination › Shortcut › Install › Finish**.
+
+**License:** TRACK IDJ is a derivative of [Mixxx](https://mixxx.org) and uses the Mixxx license, the **GNU GPL v2 or later**. The installer shows it before anything is copied.
 
 Your library, cues and settings are stored in `%LOCALAPPDATA%\TRACK IDJ`. Updating or uninstalling never deletes them.
 
 <div align="center">
-<img src="images/installer_panel.png" width="200" alt="TRACK IDJ installer" />
+<img src="images/installer.png" width="820" alt="The TRACK IDJ installer: welcome, license, read me, destination, ready and finish" />
 </div>
 
 ### System requirements
@@ -231,7 +247,7 @@ What this means for this project:
 - 🙏 All original Mixxx author attributions and copyright notices are kept. The original Mixxx README is preserved in **[README.MIXXX.md](README.MIXXX.md)**.
 - ™️ "Mixxx" is a registered trademark of Mixxx e.V. TRACK IDJ uses its own name and is **not made, endorsed or supported** by the Mixxx Development Team or Mixxx e.V.
 - 🧠 The stem separation uses the **HTDemucs** model of [Demucs](https://github.com/facebookresearch/demucs) (Meta AI Research, MIT license).
-- ™️ "rekordbox" is a trademark of AlphaTheta Corporation; "Pioneer DJ" and "DDJ-FLX4" are trademarks of their owners. They are named only to describe compatibility and similar features; TRACK IDJ is not affiliated with them.
+- ™️ "rekordbox" is a trademark of AlphaTheta Corporation; "Pioneer DJ" and "DDJ-FLX4" are trademarks of their owners; "Serato" is a trademark of Serato Limited. They are named, and shown in the drawing of the controller in the FLEX 4 - PIONEER DJ skin, only to describe compatibility. **TRACK IDJ is an independent project: it is not affiliated with, made, sponsored or endorsed by any of them.**
 - 🧩 Bundled components (Qt, FFmpeg, PortAudio, Rubber Band, SoundTouch, TagLib, Chromaprint, libKeyFinder and others) keep their own licenses, listed in [LICENSE](LICENSE).
 
 ---

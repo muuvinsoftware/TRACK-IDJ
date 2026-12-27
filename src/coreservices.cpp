@@ -105,6 +105,7 @@ QList<ConfigKey> sessionStateKeys() {
     for (int deck = 1; deck <= 4; ++deck) {
         const QString group = QStringLiteral("[Channel%1]").arg(deck);
         for (const char* item : {"keylock",
+                     "repeat",
                      "quantize",
                      "rateRange",
                      "beatloop_size",
@@ -112,8 +113,14 @@ QList<ConfigKey> sessionStateKeys() {
             keys.append(ConfigKey(group, QString::fromLatin1(item)));
         }
     }
-    for (const char* item : {"gain", "balance", "headphone_gain", "headMix", "headSplit"}) {
+    for (const char* item : {"gain", "balance", "headGain", "booth_gain", "headMix", "headSplit"}) {
         keys.append(ConfigKey(QStringLiteral("[Master]"), QString::fromLatin1(item)));
+    }
+    // The effect chosen for SMART CFX
+    keys.append(ConfigKey(QStringLiteral("[Flx4]"), QStringLiteral("smart_cfx_preset")));
+    for (int sampler = 1; sampler <= 4; ++sampler) {
+        keys.append(ConfigKey(
+                QStringLiteral("[Sampler%1]").arg(sampler), QStringLiteral("pregain")));
     }
     for (int unit = 1; unit <= 4; ++unit) {
         const QString group = QStringLiteral("[EffectRack1_EffectUnit%1]").arg(unit);
@@ -127,7 +134,13 @@ QString sessionItemName(const ConfigKey& key) {
     return key.group + key.item;
 }
 
-void saveSessionState(const UserSettingsPointer& pConfig) {
+// Closed before the settings were set again: the saved ones stay
+bool s_sessionStateRestored = false;
+
+int storeSessionState(const UserSettingsPointer& pConfig) {
+    if (!s_sessionStateRestored) {
+        return 0;
+    }
     int count = 0;
     for (const ConfigKey& key : sessionStateKeys()) {
         ControlObject* pControl = ControlObject::getControl(key, ControlFlag::NoWarnIfMissing);
@@ -137,7 +150,12 @@ void saveSessionState(const UserSettingsPointer& pConfig) {
         pConfig->setValue(ConfigKey(kSessionGroup, sessionItemName(key)), pControl->get());
         ++count;
     }
-    qInfo().noquote() << QStringLiteral("Ajustes de deck e mixer gravados: %1").arg(count);
+    return count;
+}
+
+void saveSessionState(const UserSettingsPointer& pConfig) {
+    qInfo().noquote() << QStringLiteral("Ajustes de deck e mixer gravados: %1")
+                                 .arg(storeSessionState(pConfig));
 }
 
 void restoreSessionState(const UserSettingsPointer& pConfig) {
@@ -158,6 +176,7 @@ void restoreSessionState(const UserSettingsPointer& pConfig) {
             ++count;
         }
     }
+    s_sessionStateRestored = true;
     qInfo().noquote() << QStringLiteral("Ajustes de deck e mixer restaurados: %1").arg(count);
 }
 constexpr int kMicrophoneCount = 4;
@@ -883,6 +902,17 @@ void CoreServices::initialize(QApplication* pApp) {
         UserSettingsPointer pConfig = m_pSettingsManager->settings();
         QTimer::singleShot(2500, this, [pConfig]() {
             restoreSessionState(pConfig);
+        });
+        // Kept up to date while the app is open, so they are not lost when
+        // the computer goes off or the app does not close normally
+        auto* pSessionTimer = new QTimer(this);
+        connect(pSessionTimer, &QTimer::timeout, this, [pConfig]() {
+            storeSessionState(pConfig);
+        });
+        pSessionTimer->start(20000);
+        // While every part of the app still exists
+        connect(qApp, &QCoreApplication::aboutToQuit, this, [pConfig]() {
+            storeSessionState(pConfig);
         });
     }
     // Late audio buffers (clicks, drop outs on every deck at once) are

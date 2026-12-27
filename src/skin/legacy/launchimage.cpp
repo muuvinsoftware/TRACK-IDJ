@@ -20,7 +20,7 @@ namespace {
 
 LaunchImage::LaunchImage(QWidget* pParent, const QString& styleSheet)
         : QWidget(pParent) {
-    // TRACK IDJ: simbolo do disco com o anel em degrade na abertura, o ano todo
+    // TRACK IDJ: o logo em uma cor so na abertura, o ano todo
 
     if (styleSheet.isEmpty()) {
         setStyleSheet(
@@ -30,24 +30,22 @@ LaunchImage::LaunchImage(QWidget* pParent, const QString& styleSheet)
                 "padding:0;"
                 "margin:0;"
                 "border:none;"
-                "min-width: 220px;"
-                "min-height: 220px;"
-                "max-width: 220px;"
-                "max-height: 220px;"
+                "min-width: 442px;"
+                "min-height: 70px;"
+                "max-width: 442px;"
+                "max-height: 70px;"
                 "}"
                 "QProgressBar {"
                 "background-color: #23242c; "
                 "border:none;"
                 "border-radius: 2px;"
-                "min-width: 220px;"
+                "min-width: 442px;"
                 "min-height: 4px;"
-                "max-width: 220px;"
+                "max-width: 442px;"
                 "max-height: 4px;"
                 "margin-top: 18px;"
                 "}"
-                "QProgressBar::chunk { border-radius: 2px; background-color: "
-                "qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #00e5ff, "
-                "stop:0.5 #7c4dff, stop:1 #ff2bd6); }");
+                "QProgressBar::chunk { border-radius: 2px; background-color: #e8e8e8; }");
     } else {
         setStyleSheet(styleSheet);
     }

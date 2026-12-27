@@ -159,6 +159,7 @@ SkinPointer SkinLoader::getConfiguredSkin() const {
     QStringList candidates;
     candidates << renamed(configSkin) << m_pConfig->getValueString(lastQmlSkinKey)
                << renamed(m_pConfig->getValueString(lastQmlSkinKey))
+               << QStringLiteral("TrackIDJFLX4Pioneer")
                << QStringLiteral("TrackIDJCore") << QStringLiteral("TrackIDJFLX4C")
                << QStringLiteral("TrackIDJFLXLight")
                << QStringLiteral("TrackIDJFLX4DJ");
@@ -205,9 +206,11 @@ SkinPointer SkinLoader::getConfiguredSkin() const {
 
 QString SkinLoader::getDefaultSkinName() const {
 #ifdef MIXXX_USE_QML
-    // TRACK IDJ opens in TRACK IDJ CORE until the DJ chooses a skin (TRACK IDJ FLX 4 C
-    // if it is missing)
-    for (const QString& name : {QStringLiteral("TrackIDJCore"), QStringLiteral("TrackIDJFLX4C")}) {
+    // TRACK IDJ opens in FLEX 4 - PIONEER DJ until the DJ chooses a skin (TRACK IDJ
+    // CORE or FLX 4 C if it is missing)
+    for (const QString& name : {QStringLiteral("TrackIDJFLX4Pioneer"),
+                 QStringLiteral("TrackIDJCore"),
+                 QStringLiteral("TrackIDJFLX4C")}) {
         const SkinPointer pAppSkin = getSkin(name);
         if (pAppSkin && pAppSkin->isValid() && pAppSkin->type() == SkinType::QML) {
             return pAppSkin->name();

@@ -690,6 +690,11 @@ void BaseTrackPlayerImpl::slotSmartCuesFollowGrid() {
                 }
             }
         }
+        if (BeatUtils::isWholeTrackAligned(pBeats)) {
+            // The old grid may have lost beats on the way: the cues stay on
+            // the hit they are at, not on the number of their beat
+            beats = BeatUtils::nearestSmartCueBeats(pTrack);
+        }
         m_smartCueGrid = pBeats;
         if (pBeats && hadGrid) {
             BeatUtils::moveSmartCuesToBeats(pTrack, beats);

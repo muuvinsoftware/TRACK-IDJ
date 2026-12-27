@@ -44,6 +44,10 @@ class QmlLegacyLibraryItem : public QQuickPaintedItem {
     /// look.
     Q_PROPERTY(QList<QColor> overviewColors READ overviewColors WRITE setOverviewColors
                     NOTIFY overviewColorsChanged)
+    /// "prism", "horizon" or "comet": the overview column in this look, like
+    /// the decks; empty keeps the overview colors.
+    Q_PROPERTY(QString overviewLook READ overviewLook WRITE setOverviewLook
+                    NOTIFY overviewLookChanged)
     /// Folder (local path) with the skin's own icons of the library
     /// sections; empty keeps the built-in icons.
     Q_PROPERTY(QString sidebarIconDirectory READ sidebarIconDirectory WRITE
@@ -76,6 +80,11 @@ class QmlLegacyLibraryItem : public QQuickPaintedItem {
     }
     void setOverviewColors(const QList<QColor>& colors);
 
+    QString overviewLook() const {
+        return m_overviewLook;
+    }
+    void setOverviewLook(const QString& look);
+
     QString sidebarIconDirectory() const {
         return m_sidebarIconDirectory;
     }
@@ -87,6 +96,7 @@ class QmlLegacyLibraryItem : public QQuickPaintedItem {
     void sidebarHiddenChanged();
     void sidebarIconDirectoryChanged();
     void overviewColorsChanged();
+    void overviewLookChanged();
 
   protected:
     void mousePressEvent(QMouseEvent* pEvent) override;
@@ -177,6 +187,7 @@ class QmlLegacyLibraryItem : public QQuickPaintedItem {
     bool m_sidebarHidden = false;
     QString m_sidebarIconDirectory;
     QList<QColor> m_overviewColors;
+    QString m_overviewLook;
 
     // Non-owning pointers (owned by m_pRootWidget's widget tree)
     WLibrary* m_pLibraryWidget = nullptr;

@@ -94,6 +94,7 @@ Item {
                 colorHigh: Theme.waveformHigh
                 interactive: !root.passthroughEnabled
                 layered: Theme.waveformLayered
+                look: Theme.waveformLook
                 // Loud parts up to the edges, sharp on the pixels
                 fillHeight: true
                 renderer: root.useFilteredOverview || Theme.waveformLayered

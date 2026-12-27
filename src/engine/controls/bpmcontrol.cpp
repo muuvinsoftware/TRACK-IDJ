@@ -1,5 +1,6 @@
 #include "engine/controls/bpmcontrol.h"
 
+#include <QtConcurrentRun>
 #include <chrono>
 #include <cmath>
 
@@ -375,8 +376,13 @@ BpmControl::BpmControl(const QString& group,
             &BpmControl::slotBeatsTranslate,
             Qt::DirectConnection);
 
-    // The red button next to the grid keys: the beat under the play position
-    // becomes the 1 of the bars. Owned by this object.
+    // The red button next to the grid keys: the kick at the play position
+    // becomes the 1 of the bars and all the beats of the track go onto the
+    // drums. Owned by this object.
+    m_alignPool.setMaxThreadCount(1);
+    m_alignPool.setThreadPriority(QThread::LowPriority);
+    m_pAlignRunning = std::make_unique<ControlObject>(ConfigKey(group, "beats_align_running"));
+    m_pAlignRunning->setReadOnly();
     auto* pBarStart = new ControlPushButton(
             ConfigKey(group, "beats_set_bar_start"));
     pBarStart->setParent(this);
@@ -384,16 +390,15 @@ BpmControl::BpmControl(const QString& group,
             &ControlObject::valueChanged,
             this,
             [this](double v) {
-                const TrackPointer pTrack = getEngineBuffer()->getLoadedTrack();
-                const mixxx::BeatsPointer pBeats = pTrack ? pTrack->getBeats() : nullptr;
-                if (v <= 0 || !pBeats) {
+                if (v <= 0) {
                     return;
                 }
-                const mixxx::BeatsPointer pMoved = withBarStartAt(pBeats, frameInfo().currentPosition);
-                if (pMoved) {
-                    pTrack->trySetBeats(BeatUtils::withBarStartByHand(
-                            markEditedByHand(pMoved)));
-                }
+                // Where it plays right now; the rest is not for this thread
+                const auto pointed = frameInfo().currentPosition;
+                QMetaObject::invokeMethod(
+                        this,
+                        [this, pointed]() { alignWholeTrack(pointed); },
+                        Qt::QueuedConnection);
             },
             Qt::DirectConnection);
 
@@ -553,6 +558,45 @@ void BpmControl::translateBeatsBySeconds(double seconds) {
             pTrack->trySetBeats(markEditedByHand(*translatedBeats));
         }
     }
+}
+
+void BpmControl::alignWholeTrack(mixxx::audio::FramePos pointed) {
+    const TrackPointer pTrack = getEngineBuffer()->getLoadedTrack();
+    const mixxx::BeatsPointer pBeats = pTrack ? pTrack->getBeats() : nullptr;
+    if (!pBeats || !pointed.isValid() || pTrack->isBpmLocked() || m_pAlignRunning->toBool()) {
+        return;
+    }
+    m_pAlignRunning->forceSet(1.0);
+    // The track comes back with the result, so its last reference is not
+    // dropped in the worker thread
+    struct Aligned {
+        TrackPointer pTrack;
+        mixxx::BeatsPointer pBefore; // the grid when the key was pressed
+        mixxx::BeatsPointer pAfter;
+    };
+    QtConcurrent::run(&m_alignPool, [pTrack, pBeats, pointed]() mutable {
+        auto pAfter = BeatUtils::alignWholeTrack(pTrack, pBeats, pointed);
+        return std::make_shared<Aligned>(
+                Aligned{std::move(pTrack), std::move(pBeats), std::move(pAfter)});
+    }).then(this, [this, pointed](std::shared_ptr<Aligned> pAligned) {
+        m_pAlignRunning->forceSet(0.0);
+        const mixxx::BeatsPointer pNow = pAligned->pTrack->getBeats();
+        if (!pNow) {
+            return;
+        }
+        if (pNow != pAligned->pBefore &&
+                pNow->getSubVersion().split(QChar('|')).contains(QStringLiteral("edited=1"))) {
+            return; // adjusted by hand meanwhile: that grid stays
+        }
+        // Without drums to follow: only the 1 of the bars
+        const mixxx::BeatsPointer pAfter = pAligned->pAfter
+                ? pAligned->pAfter
+                : withBarStartAt(pNow, pointed);
+        if (pAfter) {
+            pAligned->pTrack->trySetBeats(
+                    BeatUtils::withBarStartByHand(markEditedByHand(pAfter)));
+        }
+    });
 }
 
 void BpmControl::slotBeatsUndoAdjustment(double v) {

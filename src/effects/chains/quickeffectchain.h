@@ -24,4 +24,13 @@ class QuickEffectChain : public PerGroupEffectChain {
 
     void loadChainPreset(EffectChainPresetPointer pPreset) override;
     int numPresets() const override;
+
+  private:
+    /// SMART CFX of the DDJ-FLX4: 0 loads the plain filter, 1 and up the
+    /// combined effects. All of them do nothing with the knob in the middle, and
+    /// the knob stays where it is when they change.
+    void loadSmartCfx(int index);
+
+    std::unique_ptr<ControlObject> m_pControlSmartCfx;
+    std::unique_ptr<ControlObject> m_pControlSmartCfxCount;
 };

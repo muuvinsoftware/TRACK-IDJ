@@ -65,6 +65,19 @@ Rectangle {
         key: "djpros_show_cover"
     }
 
+    // Waveform look chosen in the top bar
+    Mixxx.ControlProxy {
+        id: waveformColorsProxy
+
+        group: "[Skin]"
+        key: "djpros_waveform_colors"
+    }
+    Binding {
+        target: Theme
+        property: "waveformPresetIndex"
+        value: Math.round(waveformColorsProxy.value)
+    }
+
     // Keyboard shortcuts of the application menu (Ctrl+P preferences, ...)
     Skin.ApplicationMenuCommands {
         id: applicationMenuCommands

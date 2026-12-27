@@ -190,6 +190,7 @@ QmlWaveformRendererFactory::Renderer QmlWaveformRendererFiltered::create(
     auto* pFiltered = new allshader::WaveformRendererFiltered(
             waveformWidget, m_stacked, options);
     pFiltered->setLayered(m_layered);
+    pFiltered->setLook(mixxx::wavelook::fromName(m_look));
     pFiltered->setExactColors(m_layered);
     pRenderer.reset(pFiltered);
     setup(dynamic_cast<allshader::WaveformRendererSignalBase*>(pRenderer.get()));

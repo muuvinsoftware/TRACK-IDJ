@@ -13,7 +13,7 @@ Item {
         group: "[Skin]"
         key: "djpros_waveform_colors"
         persist: true
-        defaultValue: 1
+        defaultValue: 0
     }
     // Panels toggled in the top bar (FX, MIX, SP)
     Mixxx.SkinControlCreator {

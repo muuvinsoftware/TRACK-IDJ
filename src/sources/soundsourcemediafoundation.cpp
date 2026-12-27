@@ -665,8 +665,11 @@ bool configureMediaType(
     }
     kLogger.debug() << "Number of channels in input stream" << numChannels;
     if (params.getSignalInfo().getChannelCount().isValid()) {
+        // Never more than stereo: asked for 8 channels (a deck or an analysis
+        // with room for stems) Media Foundation spreads a stereo file over all
+        // of them, and the beats and the key of the track are not analyzed
         numChannels = std::min(params.getSignalInfo().getChannelCount(),
-                mixxx::kMaxEngineChannelInputCount);
+                mixxx::audio::ChannelCount::stereo());
         hr = pAudioType->SetUINT32(
                 MF_MT_AUDIO_NUM_CHANNELS, numChannels);
         if (FAILED(hr)) {

@@ -88,12 +88,16 @@ Item {
                 anchors.margins: 1
                 group: root.group
                 // From each hot cue to the next one the waveform takes the cue color
-                cueColoredSections: Theme.waveformPresetIndex !== 0
+                cueColoredSections: Theme.waveformCueSections
                 colorLow: Theme.waveformLow
                 colorMid: Theme.waveformMid
                 colorHigh: Theme.waveformHigh
                 interactive: !root.passthroughEnabled
-                renderer: root.useFilteredOverview
+                layered: Theme.waveformLayered
+                look: Theme.waveformLook
+                // Loud parts up to the edges, sharp on the pixels
+                fillHeight: true
+                renderer: root.useFilteredOverview || Theme.waveformLayered
                         ? Mixxx.WaveformOverview.Renderer.Filtered
                         : root.useHsvOverview
                         ? Mixxx.WaveformOverview.Renderer.HSV

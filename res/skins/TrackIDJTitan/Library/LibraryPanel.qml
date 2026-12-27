@@ -205,6 +205,9 @@ WSearchLineEdit {
         id: libraryItem
 
         anchors.fill: parent
+        // The overviews with the same look as the decks
+        overviewColors: Theme.waveformLayered ? [Theme.waveformLow, Theme.waveformMid, Theme.waveformHigh] : []
+        overviewLook: Theme.waveformLook
         // Room for the tab that shows the hidden sidebar again
         anchors.leftMargin: root.sidebarHidden ? Math.round(22 * root.s) : Math.round(4 * root.s)
         extraStyleSheet: root.styleSheet

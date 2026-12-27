@@ -14,6 +14,7 @@
 #include "waveform/renderers/cuecoloredsections.h"
 #include "track/trackstructure.h"
 #include "waveform/renderers/tracksections.h"
+#include "waveform/renderers/wavelook.h"
 #include "waveform/waveformwidgetfactory.h"
 
 namespace {
@@ -46,6 +47,9 @@ QmlWaveformOverview::QmlWaveformOverview(QQuickItem* parent)
         }
     });
     connect(this, &QmlWaveformOverview::layeredChanged, this, [this]() {
+        update();
+    });
+    connect(this, &QmlWaveformOverview::lookChanged, this, [this]() {
         update();
     });
     connect(this, &QmlWaveformOverview::fillHeightChanged, this, [this]() {
@@ -263,6 +267,20 @@ void QmlWaveformOverview::paint(QPainter* pPainter) {
     const int waveformCompletion =
             std::clamp(pWaveform->getCompletion(), 0, dataSize) & ~1;
     if (waveformCompletion <= 0) {
+        return;
+    }
+
+    const wavelook::Look look = wavelook::fromName(m_look);
+    if (look != wavelook::Look::None) {
+        // One column per pixel of the screen, also with Windows scaling
+        const double pixelScale = std::max(1.0, std::abs(pPainter->combinedTransform().m11()));
+        const QSize size(static_cast<int>(std::floor(width() * pixelScale)),
+                static_cast<int>(std::floor(height() * pixelScale)));
+        pPainter->drawImage(QRectF(0, 0, size.width() / pixelScale, size.height() / pixelScale),
+                wavelook::renderTrack(*pWaveform, waveformCompletion, size, look));
+        if (m_minuteMarkers) {
+            drawMinuteMarkers(pPainter, m_pTrack->getDuration());
+        }
         return;
     }
 

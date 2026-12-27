@@ -1,5 +1,6 @@
 #include "qml/qmllegacylibraryitem.h"
 
+#include <algorithm>
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QComboBox>
@@ -30,6 +31,7 @@
 #include <QScopeGuard>
 #include <QTimer>
 #include <QToolTip>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <cmath>
 #include <utility>
@@ -62,6 +64,11 @@ namespace qml {
 
 namespace {
 const QColor kLegacyLibraryBackgroundColor(0x1e, 0x1e, 0x1e);
+const ConfigKey kLastSidebarItemConfigKey(
+        QStringLiteral("[Library]"), QStringLiteral("LastSidebarItem"));
+// Width of the sidebar in thousandths of the library
+const ConfigKey kSidebarWidthConfigKey(
+        QStringLiteral("[Library]"), QStringLiteral("SidebarWidthPermille"));
 
 struct SchemeStyle {
     QString qssName;
@@ -116,6 +123,9 @@ QmlLegacyLibraryItem::~QmlLegacyLibraryItem() {
     if (!m_overviewColors.isEmpty() && OverviewCache::instance()) {
         OverviewCache::instance()->setLayerColors({});
     }
+    if (!m_overviewLook.isEmpty() && OverviewCache::instance()) {
+        OverviewCache::instance()->setLook(mixxx::wavelook::Look::None);
+    }
 }
 
 void QmlLegacyLibraryItem::setOverviewColors(const QList<QColor>& colors) {
@@ -127,6 +137,18 @@ void QmlLegacyLibraryItem::setOverviewColors(const QList<QColor>& colors) {
         OverviewCache::instance()->setLayerColors(colors);
     }
     emit overviewColorsChanged();
+    repaintEmbeddedViews();
+}
+
+void QmlLegacyLibraryItem::setOverviewLook(const QString& look) {
+    if (m_overviewLook == look) {
+        return;
+    }
+    m_overviewLook = look;
+    if (OverviewCache::instance()) {
+        OverviewCache::instance()->setLook(mixxx::wavelook::fromName(look));
+    }
+    emit overviewLookChanged();
     repaintEmbeddedViews();
 }
 
@@ -358,7 +380,14 @@ QmlLegacyLibraryItem::QmlLegacyLibraryItem(QQuickItem* pParent)
     pSidebarPage->setVisible(!m_sidebarHidden);
     pSplitter->setCollapsible(0, true);
     pSplitter->setCollapsible(1, false);
-    pSplitter->setSizes({200, 600});
+    const int sidebarWidth = std::clamp(pConfig->getValue(kSidebarWidthConfigKey, 250), 50, 800);
+    pSplitter->setSizes({sidebarWidth, 1000 - sidebarWidth});
+    connect(pSplitter, &QSplitter::splitterMoved, this, [pSplitter, pConfig]() {
+        const QList<int> sizes = pSplitter->sizes();
+        if (sizes.size() == 2 && sizes[0] > 0 && sizes[1] > 0) {
+            pConfig->setValue(kSidebarWidthConfigKey, sizes[0] * 1000 / (sizes[0] + sizes[1]));
+        }
+    });
 
     // 5. Root layout
     auto* pRootLayout = new QVBoxLayout(m_pRootWidget.get());
@@ -437,6 +466,26 @@ QmlLegacyLibraryItem::QmlLegacyLibraryItem(QQuickItem* pParent)
 
     // Initialize default view to Tracks collection to avoid black screen
     pLibrary->searchTracksInCollection();
+
+    // Back to the folder, playlist or crate the user chose the last time.
+    // Once the event loop runs: the skin is loaded by then.
+    const auto rememberFolder = [pConfig](const QModelIndex& index) {
+        if (index.isValid()) {
+            pConfig->setValue(kLastSidebarItemConfigKey,
+                    QString::fromLatin1(WLibrarySidebar::itemPath(index)
+                                    .toUtf8()
+                                    .toPercentEncoding()));
+        }
+    };
+    connect(m_pSidebar, &WLibrarySidebar::pressed, this, rememberFolder);
+    connect(m_pSidebar, &WLibrarySidebar::clicked, this, rememberFolder);
+    QTimer::singleShot(0, this, [this, pConfig]() {
+        const QString path = QUrl::fromPercentEncoding(
+                pConfig->getValueString(kLastSidebarItemConfigKey).toLatin1());
+        if (m_pSidebar && !path.isEmpty() && !m_pSidebar->activatePath(path)) {
+            qInfo() << "The last library folder is not there anymore:" << path;
+        }
+    });
 
     // 9. Apply the LateNight classic stylesheet so the embedded
     //    QWidget tree renders branch arrows, preview button icons, and other

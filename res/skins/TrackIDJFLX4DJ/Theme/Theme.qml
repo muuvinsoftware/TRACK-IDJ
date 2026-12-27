@@ -117,57 +117,105 @@ QtObject {
 
     // Waveform color presets (low / mid / high frequencies), chosen in the
     // top bar (CORES); MainWindow binds the index to [Skin] djpros_waveform_colors
+    // "id" is the number saved in the settings: it never changes
     readonly property var waveformPresets: [
         {
-            "name": "Azul gelo",
-            "low": Qt.rgba(24 / 255, 56 / 255, 96 / 255, 1),
-            "mid": Qt.rgba(80 / 255, 160 / 255, 160 / 255, 1),
-            "high": Qt.rgba(208 / 255, 255 / 255, 248 / 255, 1)
+            // Three solid layers like the picture of the user: the kick and
+            // the bass in blue at the back, the mids in orange, the highs in
+            // white in front along the whole center line, on black. The beat
+            // grid is in front of the signal, light, with the 1 of the bar red
+            "id": 0,
+            "name": "3 Band",
+            "low": "#1f5dfc",
+            "mid": "#ee9a40",
+            "high": "#eff0f5",
+            "background": "#000000",
+            "layered": true,
+            "beat": "#b9b9be",
+            "bar": "#ff4b4b",
+            "playhead": "#e6e6e6",
+            "preroll": "#00000000",
+            "loopOpacity": 0.8,
+            "flat": true,
+            "savedLoopOpacity": 0.0,
+            "cueSections": false
         },
         {
-            // Serato DJ Pro look, like the library overviews: bass in
-            // pink/magenta, mids in peach/yellow and highs in white
-            "name": "Magenta e âmbar",
-            "low": "#ff2d7a",
-            "mid": "#ffcf6e",
-            "high": "#ffffff"
+            // PRISM: drawn by src/waveform/renderers/wavelook.h, the same in the
+            // decks, in the whole track and in the library
+            "id": 10,
+            "name": "PRISM",
+            "look": "prism",
+            "low": "#ff2929",
+            "mid": "#29ff29",
+            "high": "#2929ff",
+            "background": "#000000",
+            "layered": true,
+            "beat": "#8c8c8c",
+            "bar": "#ff3b3b",
+            "playhead": "#ffffff",
+            "preroll": "#00000000",
+            "loopOpacity": 0.8,
+            "flat": true,
+            "savedLoopOpacity": 0.0,
+            "cueSections": false
         },
         {
-            "name": "Azul e laranja",
-            "low": "#1d4bd6",
-            "mid": "#e8892a",
-            "high": "#f2f2f2"
+            // HORIZON: drawn by src/waveform/renderers/wavelook.h, the same in the
+            // decks, in the whole track and in the library
+            "id": 11,
+            "name": "HORIZON",
+            "look": "horizon",
+            "low": "#ff2d55",
+            "mid": "#16d6a0",
+            "high": "#3f7bff",
+            "background": "#000000",
+            "layered": true,
+            "beat": "#8c8c8c",
+            "bar": "#ff3b3b",
+            "playhead": "#ffffff",
+            "preroll": "#00000000",
+            "loopOpacity": 0.8,
+            "flat": true,
+            "savedLoopOpacity": 0.0,
+            "cueSections": false
         },
         {
-            "name": "Ultravioleta",
-            "low": "#3d1a78",
-            "mid": "#9b4fe0",
-            "high": "#f0d8ff"
-        },
-        {
-            "name": "Verde neon",
-            "low": "#0f6b3a",
-            "mid": "#3ddc84",
-            "high": "#e9ffe9"
-        },
-        {
-            "name": "Fogo",
-            "low": "#b3170f",
-            "mid": "#ff8a1f",
-            "high": "#fff3c4"
-        },
-        {
-            "name": "Mono",
-            "low": "#6e6e6e",
-            "mid": "#b4b4b4",
-            "high": "#ffffff"
+            // COMET: drawn by src/waveform/renderers/wavelook.h, the same in the
+            // decks, in the whole track and in the library
+            "id": 12,
+            "name": "COMET",
+            "look": "comet",
+            "low": "#b0209b",
+            "mid": "#ffa12e",
+            "high": "#6fd8ff",
+            "background": "#000000",
+            "layered": true,
+            "beat": "#8c8c8c",
+            "bar": "#ff3b3b",
+            "playhead": "#ffffff",
+            "preroll": "#00000000",
+            "loopOpacity": 0.8,
+            "flat": true,
+            "savedLoopOpacity": 0.0,
+            "cueSections": false
         }
     ]
-    property int waveformPresetIndex: 1
-    readonly property var waveformPreset: waveformPresets[Math.max(0, Math.min(waveformPresets.length - 1, waveformPresetIndex))]
+    property int waveformPresetIndex: 0
+    readonly property var waveformPreset: waveformPresets.find(preset => preset.id === waveformPresetIndex) || waveformPresets[0]
+    readonly property bool waveformLayered: waveformPreset.layered === true
+    readonly property string waveformLook: waveformPreset.look !== undefined ? waveformPreset.look : ""
     readonly property color waveformLow: waveformPreset.low
     readonly property color waveformMid: waveformPreset.mid
     readonly property color waveformHigh: waveformPreset.high
+    // Background of the scrolling waveforms and whether each stretch between
+    // hot cues takes the cue color
+    readonly property color waveformPresetBackground: waveformPreset.background !== undefined ? waveformPreset.background : "#000000"
+    readonly property bool waveformCueSections: waveformPreset.cueSections !== false
+    readonly property color waveformGrid: waveformPreset.grid !== undefined ? waveformPreset.grid : beatGrid
+    readonly property color waveformPreroll: waveformPreset.preroll !== undefined ? waveformPreset.preroll : "#8a8a8a"
+    readonly property real waveformLoopOpacity: waveformPreset.loopOpacity !== undefined ? waveformPreset.loopOpacity : 0.8
+    readonly property real waveformSavedLoopOpacity: waveformPreset.savedLoopOpacity !== undefined ? waveformPreset.savedLoopOpacity : 0.6
 
     // Platter
     readonly property color platterFace: "#ffffff"

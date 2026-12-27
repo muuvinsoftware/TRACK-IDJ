@@ -1760,6 +1760,7 @@ add_library(
   src/waveform/renderers/waveformmark.cpp
   src/waveform/renderers/waveformmarkrange.cpp
   src/waveform/renderers/tracksections.cpp
+  src/waveform/renderers/wavelook.cpp
   src/waveform/renderers/waveformmarkset.cpp
   src/waveform/renderers/waveformoverviewrenderer.cpp
   src/waveform/renderers/waveformrenderbackground.cpp

@@ -38,6 +38,9 @@ class AnalyzerBeats : public Analyzer {
     mixxx::BeatsPointer alignToKickOnsets(const mixxx::BeatsPointer& pBeats) const;
     // Envelope of the kick band (no phase lag), one value every hop
     std::vector<double> kickEnvelope() const;
+    // The grid of the ALIGN key without pressing it, when it sits better on
+    // the drums of the whole track than the grid of the analysis
+    mixxx::BeatsPointer alignWholeTrack(const mixxx::BeatsPointer& pBeats) const;
     // Writes how sure the grid is bar by bar (kicks on the lines); the grid
     // itself is not changed
     void storeGridConfidence(const TrackPointer& pTrack, const mixxx::BeatsPointer& pBeats) const;

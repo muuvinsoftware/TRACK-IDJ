@@ -64,6 +64,21 @@ class BeatUtils {
     /// the smart cues, which otherwise find it in the music
     static bool isBarStartByHand(const mixxx::BeatsPointer& pBeats);
     static mixxx::BeatsPointer withBarStartByHand(const mixxx::BeatsPointer& pBeats);
+
+    /// The ALIGN key: reads the audio of the whole track and puts every beat
+    /// line on its drums, starting from the kick next to `pointed`, which
+    /// becomes the 1 of the bars. A tempo that moves is followed beat by beat;
+    /// a steady one gets one exact tempo. Slow (it reads the file): only in a
+    /// worker thread. Null when there are no drums to follow.
+    static mixxx::BeatsPointer alignWholeTrack(const TrackPointer& pTrack,
+            const mixxx::BeatsPointer& pBeats,
+            mixxx::audio::FramePos pointed);
+    /// The grid was made by alignWholeTrack
+    static bool isWholeTrackAligned(const mixxx::BeatsPointer& pBeats);
+    /// The beat next to each smart cue: hot cue number -> beats from the
+    /// first marker of the grid
+    static QHash<int, double> nearestSmartCueBeats(const TrackPointer& pTrack);
+
     static bool placeSmartCues(const TrackPointer& pTrack,
             const QString& label,
             bool redoSmartCues,

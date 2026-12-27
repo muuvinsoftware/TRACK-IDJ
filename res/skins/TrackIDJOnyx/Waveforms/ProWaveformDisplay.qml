@@ -26,7 +26,7 @@ Item {
     readonly property string zoomGroup: Mixxx.Config.waveformZoomSynchronization ? "[Channel1]" : group
 
     readonly property bool isPrimaryDeck: group === "[Channel1]" || group === "[Channel2]"
-    readonly property color waveformBgColor: Theme.waveformBackground
+    readonly property color waveformBgColor: Theme.waveformPresetBackground
 
     readonly property color cueColor: WaveformTheme.waveformCueColor
     readonly property color loopColor: WaveformTheme.waveformLoopColor
@@ -34,7 +34,7 @@ Item {
     // Barra e marcas de intro sempre brancas, em qualquer deck
     readonly property color introColor: "#ffffff"
     readonly property color playPosColor: WaveformTheme.waveformPlayPositionColor
-    readonly property color beatAxesColor: Theme.beatGrid
+    readonly property color beatAxesColor: Theme.waveformGrid
     // Pre-inicio e status em cinza claro, no preto e branco da FLX-B
     readonly property color waveformSignalColor: "#8a8a8a"
     readonly property bool trackLoaded: trackLoadedControl.value > 0
@@ -126,17 +126,18 @@ Item {
             endOfTrackWarningTime: 60
         }
         Mixxx.WaveformRendererPreroll {
-            color: root.waveformSignalColor
+            color: Theme.waveformPreroll
         }
         Mixxx.WaveformRendererMarkRange {
+            showSections: Theme.waveformPreset.flat !== true
             // Loop
             Mixxx.WaveformMarkRange {
                 color: root.loopColor
                 disabledColor: WaveformTheme.waveformDisabledMarkColor
-                disabledOpacity: 0.6
+                disabledOpacity: Theme.waveformSavedLoopOpacity
                 enabledControl: "loop_enabled"
                 endControl: "loop_end_position"
-                opacity: 0.8
+                opacity: Theme.waveformLoopOpacity
                 startControl: "loop_start_position"
             }
             // Intro
@@ -145,7 +146,7 @@ Item {
                 durationTextColor: WaveformTheme.waveformMarkerTextColor
                 durationTextLocation: 'after'
                 endControl: "intro_end_position"
-                opacity: 0.1
+                opacity: Theme.waveformPreset.flat === true ? 0.0 : 0.1
                 startControl: "intro_start_position"
                 visibilityControl: "[Skin],show_intro_outro_cues"
             }
@@ -155,10 +156,37 @@ Item {
                 durationTextColor: WaveformTheme.waveformMarkerTextColor
                 durationTextLocation: 'before'
                 endControl: "outro_end_position"
-                opacity: 0.1
+                opacity: Theme.waveformPreset.flat === true ? 0.0 : 0.1
                 startControl: "outro_start_position"
                 visibilityControl: "[Skin],show_intro_outro_cues"
             }
+        }
+        // 3 Band: the three solid layers; PRISM, HORIZON and COMET
+        Mixxx.WaveformRendererFiltered {
+            axesColor: "transparent"
+            enabled: Theme.waveformLayered
+            gainAll: Mixxx.Config.waveformVisualGainAll
+            gainHigh: Mixxx.Config.waveformVisualGainHigh
+            gainLow: Mixxx.Config.waveformVisualGainLow
+            gainMid: Mixxx.Config.waveformVisualGainMedium
+            highColor: Theme.waveformHigh
+            layered: true
+            look: Theme.waveformLook
+            lowColor: Theme.waveformLow
+            midColor: Theme.waveformMid
+        }
+        // The beats in front of the signal, so the grid is always visible
+        Mixxx.WaveformRendererBeat {
+            color: Theme.waveformPreset.beat !== undefined ? Theme.waveformPreset.beat : "transparent"
+            enabled: Theme.waveformLayered
+            skipBars: true
+            thin: true
+        }
+        Mixxx.WaveformRendererBeat {
+            color: Theme.waveformPreset.bar !== undefined ? Theme.waveformPreset.bar : "transparent"
+            enabled: Theme.waveformLayered
+            barsOnly: true
+            thin: true
         }
         Mixxx.WaveformRendererFiltered {
             axesColor: root.beatAxesColor
@@ -204,8 +232,8 @@ Item {
             // Prism RGB: o espectro puro (as cores dos cues ficam nas marcas e
             // na faixa de secoes); nos outros presets cada trecho pega a cor
             // do seu hot cue
-            cueColoredSections: Theme.waveformPresetIndex !== 0
-            enabled: root.activeWaveformType === Mixxx.WaveformDisplay.Type.RGB
+            cueColoredSections: Theme.waveformCueSections
+            enabled: root.activeWaveformType === Mixxx.WaveformDisplay.Type.RGB && !Theme.waveformLayered
             // A bit fuller than the visual gain of the preferences, so the
             // waveforms read well in the low band
             gainAll: Mixxx.Config.waveformVisualGainAll * 1.35
@@ -220,6 +248,7 @@ Item {
         Mixxx.WaveformRendererBeat {
             // Same beatgrid color in every TRACK IDJ skin
             color: "#ffffff"
+            enabled: !Theme.waveformLayered
         }
         Mixxx.WaveformRendererMark {
             playMarkerBackground: root.trackLoaded ? root.playPosColor : "transparent"
@@ -300,51 +329,6 @@ Item {
                 text: '◣'
                 visibilityControl: "[Skin],show_intro_outro_cues"
             }
-        }
-    }
-    // Relevo 3D da waveform: o sinal parece um tubo de luz, com brilho na
-    // linha do centro e sombra suave nas bordas de cima e de baixo
-    Item {
-        anchors.fill: waveformDisplay
-        visible: waveformDisplay.visible && root.trackLoaded
-        enabled: false
-
-        Rectangle {
-            anchors.fill: parent
-            gradient: Gradient {
-                GradientStop {
-                    position: 0.0
-                    color: Qt.rgba(0, 0, 0, 0.55)
-                }
-                GradientStop {
-                    position: 0.22
-                    color: Qt.rgba(0, 0, 0, 0.12)
-                }
-                GradientStop {
-                    position: 0.47
-                    color: Qt.rgba(1, 1, 1, 0.07)
-                }
-                GradientStop {
-                    position: 0.53
-                    color: Qt.rgba(1, 1, 1, 0.07)
-                }
-                GradientStop {
-                    position: 0.78
-                    color: Qt.rgba(0, 0, 0, 0.12)
-                }
-                GradientStop {
-                    position: 1.0
-                    color: Qt.rgba(0, 0, 0, 0.55)
-                }
-            }
-        }
-        // Linha fina de luz no centro (o eixo)
-        Rectangle {
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width
-            height: 1
-            color: "#ffffff"
-            opacity: 0.10
         }
     }
     // Deck letter (A / B) in the deck color, so each moving waveform shows

@@ -6,6 +6,7 @@
 #include "control/controlobject.h"
 #include "control/controlpotmeter.h"
 #include "controllers/defs_controllers.h"
+#include "controllers/midi/flx4mirror.h"
 #include "controllers/midi/midioutputhandler.h"
 #include "controllers/midi/midiutils.h"
 #include "controllers/scripting/legacy/controllerscriptenginelegacy.h"
@@ -34,7 +35,8 @@ bool MidiInputHandleJSProxy::disconnect() {
 }
 
 MidiController::MidiController(const QString& deviceName)
-        : Controller(deviceName) {
+        : Controller(deviceName),
+          m_isFlx4(deviceName.contains(QStringLiteral("DDJ-FLX4"))) {
 }
 
 void MidiController::slotBeforeEngineShutdown() {
@@ -321,6 +323,10 @@ void MidiController::receivedShortMessage(unsigned char status,
             it != end;
             ++it) {
         processInputMapping(it.value(), status, control, value, timestamp);
+    }
+    // The skin draws the knobs, faders, jogs and buttons as they are moved
+    if (m_isFlx4) {
+        flx4mirror::show(status, control, value);
     }
 }
 

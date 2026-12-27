@@ -41,6 +41,8 @@ class QmlWaveformOverview : public QQuickPaintedItem {
     Q_PROPERTY(QColor colorLow MEMBER m_colorLow NOTIFY colorLowChanged)
     /// Filtered as solid layers in the exact colors: lows, mids, highs in front
     Q_PROPERTY(bool layered MEMBER m_layered NOTIFY layeredChanged)
+    /// "prism", "horizon" or "comet": drawn in this look, like the decks
+    Q_PROPERTY(QString look MEMBER m_look NOTIFY lookChanged)
     /// From each hot cue to the next one the waveform takes the cue color
     Q_PROPERTY(bool cueColoredSections MEMBER m_cueColoredSections NOTIFY
                     cueColoredSectionsChanged)
@@ -123,6 +125,7 @@ class QmlWaveformOverview : public QQuickPaintedItem {
     void colorLowChanged(const QColor& color);
     void cueColoredSectionsChanged();
     void layeredChanged();
+    void lookChanged();
     void fillHeightChanged();
 
   private:
@@ -173,6 +176,7 @@ class QmlWaveformOverview : public QQuickPaintedItem {
     QColor m_colorLow;
     bool m_cueColoredSections{false};
     bool m_layered{false};
+    QString m_look;
     bool m_fillHeight{false};
     // Band colors used while painting (the ones of the hot cue section)
     QColor m_paintColorHigh;

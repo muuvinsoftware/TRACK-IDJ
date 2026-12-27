@@ -239,6 +239,7 @@ WSearchLineEdit {
         extraStyleSheet: root.styleSheet
         // The overviews in the same layers and colors as the decks
         overviewColors: Theme.waveformLayered ? [Theme.waveformLow, Theme.waveformMid, Theme.waveformHigh] : []
+        overviewLook: Theme.waveformLook
         // Shown and hidden without restyling the library: no delay
         sidebarHidden: root.sidebarHidden
         // The tracks shown and how long they play together, at the right

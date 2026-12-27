@@ -124,6 +124,8 @@ class MidiController : public Controller {
     QList<MidiOutputHandler*> m_outputs;
     std::unique_ptr<LegacyMidiControllerMapping> m_pMapping;
     SoftTakeoverCtrl m_st;
+    // The skin shows how a DDJ-FLX4 is moved (flx4mirror.h)
+    const bool m_isFlx4;
     // Last MSB and LSB received for each 14-bit control
     struct FourteenBitValue {
         int msb = -1;

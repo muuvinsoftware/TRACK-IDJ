@@ -6,6 +6,14 @@ import "../Theme"
 Menu {
     id: root
 
+    // The items of an Instantiator arrive in any order while the skin loads
+    function insertSorted(index, object) {
+        let i = 0;
+        while (i < root.count && root.itemAt(i).index < index)
+            i++;
+        root.insertItem(i, object);
+    }
+
     topPadding: 4
     bottomPadding: 4
 

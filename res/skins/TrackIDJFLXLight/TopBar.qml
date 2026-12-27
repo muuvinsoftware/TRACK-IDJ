@@ -108,9 +108,38 @@ Rectangle {
         proxy.value = proxy.value > 0 ? 0 : 1;
     }
 
+    Mixxx.ControlProxy {
+        id: waveformColorsProxy
+
+        group: "[Skin]"
+        key: "djpros_waveform_colors"
+    }
+
     // EXIBIR: panels and look
     SMenu {
         id: viewMenu
+
+        SMenu {
+            id: colorsMenu
+
+            title: qsTr("Cores das waveforms")
+
+            Instantiator {
+                model: Theme.waveformPresets
+
+                delegate: SMenuItem {
+                    required property var modelData
+                    required property int index
+
+                    text: qsTr(modelData.name)
+                    checkable: true
+                    checked: Theme.waveformPreset.id === modelData.id
+                    onTriggered: waveformColorsProxy.value = modelData.id
+                }
+                onObjectAdded: (index, object) => colorsMenu.insertSorted(index, object)
+                onObjectRemoved: (index, object) => colorsMenu.removeItem(object)
+            }
+        }
 
         SMenuItem {
             text: qsTr("Mixer")
@@ -503,15 +532,16 @@ Rectangle {
         anchors.centerIn: parent
         spacing: Math.round(6 * root.s)
 
-        // Logo TRACK IDJ no centro da barra, letras grandes para ler bem
+        // Logo TRACK IDJ (BLOCK) no meio da barra, em uma cor so. A imagem e lida ja
+        // no tamanho da tela: fica nitida. O tamanho vem da janela: igual em todas as skins
         Image {
             anchors.verticalCenter: parent.verticalCenter
-            height: Math.round(33 * root.s)
-            width: Math.round(height * sourceSize.width / Math.max(1, sourceSize.height))
-            source: "images/trackidj_logo.png"
+            height: Math.round(18 * Math.max(0.6, Math.min(Window.width / 1920, Window.height / 1054)))
+            width: Math.round(height * 6.31)
+            source: "images/trackidj_logo_block.png"
+            sourceSize.height: Math.ceil(height * Screen.devicePixelRatio)
             fillMode: Image.PreserveAspectFit
             smooth: true
-            mipmap: true
         }
     }
 

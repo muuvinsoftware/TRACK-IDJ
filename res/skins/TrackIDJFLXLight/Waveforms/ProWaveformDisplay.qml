@@ -26,7 +26,7 @@ Item {
     readonly property string zoomGroup: Mixxx.Config.waveformZoomSynchronization ? "[Channel1]" : group
 
     readonly property bool isPrimaryDeck: group === "[Channel1]" || group === "[Channel2]"
-    readonly property color waveformBgColor: Theme.waveformBackground
+    readonly property color waveformBgColor: Theme.waveformPresetBackground
 
     readonly property color cueColor: WaveformTheme.waveformCueColor
     readonly property color loopColor: WaveformTheme.waveformLoopColor
@@ -34,7 +34,7 @@ Item {
     // Barra e marcas de intro sempre brancas, em qualquer deck
     readonly property color introColor: "#ffffff"
     readonly property color playPosColor: WaveformTheme.waveformPlayPositionColor
-    readonly property color beatAxesColor: Theme.beatGrid
+    readonly property color beatAxesColor: Theme.waveformGrid
     readonly property color waveformSignalColor: isPrimaryDeck ? Theme.waveformHigh : Theme.waveformHigh
     readonly property bool trackLoaded: trackLoadedControl.value > 0
     readonly property bool passthroughEnabled: passthroughControl.value > 0
@@ -125,17 +125,18 @@ Item {
             endOfTrackWarningTime: 60
         }
         Mixxx.WaveformRendererPreroll {
-            color: root.waveformSignalColor
+            color: Theme.waveformPreroll
         }
         Mixxx.WaveformRendererMarkRange {
+            showSections: Theme.waveformPreset.flat !== true
             // Loop
             Mixxx.WaveformMarkRange {
                 color: root.loopColor
                 disabledColor: WaveformTheme.waveformDisabledMarkColor
-                disabledOpacity: 0.6
+                disabledOpacity: Theme.waveformSavedLoopOpacity
                 enabledControl: "loop_enabled"
                 endControl: "loop_end_position"
-                opacity: 0.8
+                opacity: Theme.waveformLoopOpacity
                 startControl: "loop_start_position"
             }
             // Intro
@@ -144,7 +145,7 @@ Item {
                 durationTextColor: WaveformTheme.waveformMarkerTextColor
                 durationTextLocation: 'after'
                 endControl: "intro_end_position"
-                opacity: 0.1
+                opacity: Theme.waveformPreset.flat === true ? 0.0 : 0.1
                 startControl: "intro_start_position"
                 visibilityControl: "[Skin],show_intro_outro_cues"
             }
@@ -154,10 +155,37 @@ Item {
                 durationTextColor: WaveformTheme.waveformMarkerTextColor
                 durationTextLocation: 'before'
                 endControl: "outro_end_position"
-                opacity: 0.1
+                opacity: Theme.waveformPreset.flat === true ? 0.0 : 0.1
                 startControl: "outro_start_position"
                 visibilityControl: "[Skin],show_intro_outro_cues"
             }
+        }
+        // 3 Band: the three solid layers; PRISM, HORIZON and COMET
+        Mixxx.WaveformRendererFiltered {
+            axesColor: "transparent"
+            enabled: Theme.waveformLayered
+            gainAll: Mixxx.Config.waveformVisualGainAll
+            gainHigh: Mixxx.Config.waveformVisualGainHigh
+            gainLow: Mixxx.Config.waveformVisualGainLow
+            gainMid: Mixxx.Config.waveformVisualGainMedium
+            highColor: Theme.waveformHigh
+            layered: true
+            look: Theme.waveformLook
+            lowColor: Theme.waveformLow
+            midColor: Theme.waveformMid
+        }
+        // The beats in front of the signal, so the grid is always visible
+        Mixxx.WaveformRendererBeat {
+            color: Theme.waveformPreset.beat !== undefined ? Theme.waveformPreset.beat : "transparent"
+            enabled: Theme.waveformLayered
+            skipBars: true
+            thin: true
+        }
+        Mixxx.WaveformRendererBeat {
+            color: Theme.waveformPreset.bar !== undefined ? Theme.waveformPreset.bar : "transparent"
+            enabled: Theme.waveformLayered
+            barsOnly: true
+            thin: true
         }
         Mixxx.WaveformRendererFiltered {
             axesColor: root.beatAxesColor
@@ -200,8 +228,8 @@ Item {
         Mixxx.WaveformRendererRGB {
             axesColor: root.beatAxesColor
             // From each hot cue to the next one the waveform takes the cue color
-            cueColoredSections: true
-            enabled: root.activeWaveformType === Mixxx.WaveformDisplay.Type.RGB
+            cueColoredSections: Theme.waveformCueSections
+            enabled: root.activeWaveformType === Mixxx.WaveformDisplay.Type.RGB && !Theme.waveformLayered
             gainAll: Mixxx.Config.waveformVisualGainAll
             gainHigh: Mixxx.Config.waveformVisualGainHigh
             gainLow: Mixxx.Config.waveformVisualGainLow
@@ -214,6 +242,7 @@ Item {
         Mixxx.WaveformRendererBeat {
             // Same beatgrid color in every TRACK IDJ skin
             color: "#ffffff"
+            enabled: !Theme.waveformLayered
         }
         Mixxx.WaveformRendererMark {
             playMarkerBackground: root.trackLoaded ? root.playPosColor : "transparent"

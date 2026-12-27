@@ -1,0 +1,466 @@
+import Mixxx 1.0 as Mixxx
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Window
+import "../../qml" as Skin
+import "Deck" as Deck
+import "Flx" as Flx
+import "Library" as Library
+import "Theme"
+import "Waveforms" as Waveforms
+
+// FLEX 4 - PIONEER DJ: a propria DDJ-FLX4 na tela, com o desenho aprovado
+// . De cima para baixo: a barra de menu, os decks (com a
+// musica inteira e os botoes do beatgrid), as duas waveforms e a controladora, que ocupa todo o resto da tela. A
+// biblioteca abre no lugar dela com BROWSE, SHIFT + LOAD 2 ou a tecla LIBRARY,
+// e fecha quando uma musica entra num deck. O menu e a biblioteca sao os mesmos
+// das outras skins.
+Rectangle {
+    id: root
+
+    required property ApplicationWindow applicationWindow
+
+    readonly property real s: Math.max(0.6, Math.min(4, Math.min(height / 1054, width / 1920)))
+    readonly property bool wavesOn: wavesProxy.value > 0
+    readonly property bool libraryMaximized: libraryMaximizedProxy.value > 0
+
+    function dp(size) {
+        return Math.round(size * s);
+    }
+    function toggle(proxy) {
+        proxy.value = proxy.value > 0 ? 0 : 1;
+    }
+
+    function openLibrary() {
+        if (libraryMaximized)
+            return;
+        libraryMaximizedProxy.value = 1;
+        tracksFocus.restart();
+    }
+
+    // Aberta, a biblioteca comeca nas musicas da ultima pasta. O BROWSE da
+    // controladora tambem manda o foco para as pastas, e girar ele trocaria a
+    // pasta: por isso o foco vai para as musicas logo depois
+    onLibraryMaximizedChanged: tracksFocus.restart()
+
+    Timer {
+        id: tracksFocus
+
+        interval: 40
+        onTriggered: focusedWidget.value = 3
+    }
+
+    color: "#0b0b0b"
+
+    // Musica nova num deck: a controladora volta para a tela
+    Repeater {
+        model: 2
+
+        Item {
+            id: loadWatcher
+
+            required property int index
+            // Guardado aqui: solto, o objeto some e o aviso nunca chega
+            readonly property var player: Mixxx.PlayerManager.getPlayer("[Channel" + (index + 1) + "]")
+
+            Connections {
+                target: loadWatcher.player
+
+                function onTrackLoaded() {
+                    libraryMaximizedProxy.value = 0;
+                }
+            }
+        }
+    }
+
+    Mixxx.ControlProxy { id: libraryMaximizedProxy; group: "[Skin]"; key: "djpros_library_maximized" }
+    Mixxx.ControlProxy { id: wavesProxy; group: "[Skin]"; key: "flx4p_show_waves" }
+    Mixxx.ControlProxy { id: waveformColorsProxy; group: "[Skin]"; key: "core_waveform_colors" }
+    Mixxx.ControlProxy { id: focusedWidget; group: "[Library]"; key: "focused_widget" }
+    Mixxx.ControlProxy { id: libraryUp; group: "[Library]"; key: "MoveUp" }
+    Mixxx.ControlProxy { id: libraryDown; group: "[Library]"; key: "MoveDown" }
+    Mixxx.ControlProxy { id: smartMixOpen; group: "[MixAssistant]"; key: "open" }
+    // Teclas com SHIFT da controladora que mexem na janela
+    Mixxx.ControlProxy { group: "[Flx4]"; key: "browse"; onValueChanged: if (value > 0) root.openLibrary() }
+    Mixxx.ControlProxy { group: "[Flx4]"; key: "view"; onValueChanged: if (value > 0) root.toggle(libraryMaximizedProxy) }
+    Mixxx.ControlProxy { group: "[Flx4]"; key: "expand"; onValueChanged: if (value > 0) applicationMenuCommands.toggleFullScreen() }
+    Mixxx.ControlProxy { group: "[Flx4]"; key: "waves"; onValueChanged: if (value > 0) root.toggle(wavesProxy) }
+
+    Repeater {
+        id: loadProxies
+
+        model: 2
+
+        Item {
+            required property int index
+            property alias load: loadProxy
+
+            Mixxx.ControlProxy { id: loadProxy; group: "[Channel" + (index + 1) + "]"; key: "LoadSelectedTrack" }
+        }
+    }
+
+    Binding {
+        target: Theme
+        property: "waveformPresetIndex"
+        value: Math.round(waveformColorsProxy.value)
+    }
+
+    // Atalhos de teclado do menu do programa (Ctrl+P preferencias, ...)
+    Skin.ApplicationMenuCommands {
+        id: applicationMenuCommands
+
+        applicationWindow: root.applicationWindow
+    }
+    Skin.ApplicationMenuActions {
+        applicationWindow: root.applicationWindow
+        commands: applicationMenuCommands
+        numberOfDecks: 2
+    }
+
+    // A margem dos lados da DDJ-FLX4: da borda ate a tecla CUE. O menu, os decks,
+    // as waveforms, a controladora e a biblioteca comecam e acabam nela
+    readonly property int margin: side + Math.round(24.7 * stage.k)
+    // Em volta da controladora, o fundo preto: as laterais dela aparecem
+    readonly property int side: dp(8)
+    readonly property int edge: dp(8)
+
+    // O corpo da controladora, atras de tudo
+    Repeater {
+        model: 3
+
+        Image {
+            required property int index
+
+            x: stage.x + (index === 0 ? 0 : (index === 1 ? stage.deckWidth : stage.width - stage.deckWidth))
+            width: index === 1 ? stage.width - 2 * stage.deckWidth : stage.deckWidth
+            height: root.height
+            sourceSize.width: Math.round((index === 1 ? 394 : 424) * Theme.artScale)
+            sourceSize.height: Math.round(687 * Theme.artScale)
+            source: Theme.artScale > 0 ? Qt.resolvedUrl("images/corpo" + index + ".png") : ""
+            smooth: true
+        }
+    }
+    // As pecas da controladora no tamanho exato da tela: refeitas quando a
+    // janela muda de tamanho ou de monitor, uma vez so, no fim
+    Timer {
+        id: artTimer
+
+        interval: Theme.artScale > 0 ? 180 : 0
+        onTriggered: {
+            Theme.artPixelRatio = root.Screen.devicePixelRatio;
+            Theme.artScale = stage.k * root.Screen.devicePixelRatio;
+            Theme.artPlaced();
+        }
+    }
+    Connections {
+        target: stage
+
+        function onKChanged() { artTimer.restart(); }
+        function onXChanged() { artTimer.restart(); }
+        function onYChanged() { artTimer.restart(); }
+        function onWidthChanged() { artTimer.restart(); }
+    }
+    Connections {
+        target: root.Screen
+
+        function onDevicePixelRatioChanged() { artTimer.restart(); }
+    }
+    Component.onCompleted: artTimer.restart()
+
+    // As laterais como na foto da DDJ-FLX4: lisas, com os cantos redondos e a
+    // folga em volta. Desenhadas uma vez so, sem custo depois
+    Canvas {
+        id: casing
+
+        readonly property real corner: 23 * stage.k
+
+        anchors.fill: parent
+        onCornerChanged: requestPaint()
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        onPaint: {
+            const ctx = getContext("2d");
+            const x = root.side;
+            const y = root.edge;
+            const w = width - 2 * x;
+            const h = height - 2 * y;
+            ctx.reset();
+            // O fundo em volta
+            ctx.fillStyle = "#000000";
+            ctx.fillRule = Qt.OddEvenFill;
+            ctx.beginPath();
+            ctx.rect(0, 0, width, height);
+            ctx.roundedRect(x, y, w, h, corner, corner);
+            ctx.fill();
+            // A aresta, fina, para a lateral aparecer no fundo preto
+            ctx.strokeStyle = "#626262";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundedRect(x + 0.5, y + 0.5, w - 1, h - 1, corner, corner);
+            ctx.stroke();
+        }
+    }
+
+    TopBar {
+        id: topBar
+
+        x: root.margin
+        y: root.edge
+        width: parent.width - 2 * x
+        color: "transparent"
+        height: root.dp(47)
+        s: root.s
+        menuCommands: applicationMenuCommands
+    }
+
+    // ---------------- beatgrid e waveforms ----------------
+    Item {
+        id: strip
+
+        readonly property int gap: root.dp(4)
+        // A musica e os numeros, a musica inteira e os botoes do beatgrid
+        readonly property int headHeight: root.dp(122)
+
+        x: root.margin
+        y: topBar.y + topBar.height
+        width: parent.width - 2 * x
+        height: visible ? headHeight + waves.height + gap : 0
+        visible: root.wavesOn
+
+        Repeater {
+            model: 2
+
+            Flx.DeckHeader {
+                required property int index
+
+                x: index === 0 ? 0 : strip.width - width
+                width: Math.floor((strip.width - libraryKey.width) / 2) - strip.gap
+                height: strip.headHeight
+                group: "[Channel" + (index + 1) + "]"
+                deckNumber: index + 1
+                s: root.s
+            }
+        }
+        Flx.BeatMeter {
+            id: beatMeter
+
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: libraryKey.width
+            height: root.dp(50)
+            s: root.s
+        }
+        Rectangle {
+            id: libraryKey
+
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: beatMeter.height + strip.gap
+            width: root.dp(124)
+            height: strip.headHeight - y
+            color: root.libraryMaximized ? Theme.accent : (libraryMouse.containsMouse ? Theme.buttonHover : Theme.button)
+
+            Text {
+                anchors.centerIn: parent
+                renderType: Text.NativeRendering
+                text: root.libraryMaximized ? "FLX4" : "LIBRARY"
+                color: root.libraryMaximized ? "#151515" : "#d6d6d6"
+                font.family: Theme.fontFamily
+                font.pixelSize: root.dp(14)
+                font.bold: true
+            }
+            MouseArea {
+                id: libraryMouse
+
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.toggle(libraryMaximizedProxy)
+            }
+        }
+        Waveforms.CoreWaves {
+            id: waves
+
+            y: strip.headHeight + strip.gap
+            width: parent.width
+            height: root.dp(158)
+            sy: root.s * 1.8
+        }
+    }
+
+    // ---------------- a controladora ----------------
+    Item {
+        id: stage
+
+        // Uma escala so para todas as pecas: a altura toda e do desenho, e a
+        // largura que sobra (a tela e mais larga) e dividida entre as partes
+        readonly property real k: Math.min(height / 676, width / 1256)
+        readonly property int mixerWidth: Math.round(397 * k + (width - 1256 * k) * 0.26)
+        readonly property int deckWidth: Math.floor((width - mixerWidth) / 2)
+
+        x: root.side
+        y: strip.y + strip.height
+        width: parent.width - 2 * x
+        height: root.height - y - root.edge
+        visible: !root.libraryMaximized
+
+        // Os frisos entre as partes
+        Repeater {
+            model: 2
+
+            Rectangle {
+                required property int index
+
+                x: index === 0 ? stage.deckWidth : stage.width - stage.deckWidth
+                width: Math.max(1, root.dp(1.6))
+                height: stage.height
+                color: "#0b0b0b"
+            }
+        }
+        Flx.PDeck {
+            id: deck1
+
+            width: stage.deckWidth
+            height: stage.height
+            k: stage.k
+            deckNumber: 1
+        }
+        Flx.PDeck {
+            id: deck2
+
+            x: stage.width - width
+            width: stage.deckWidth
+            height: stage.height
+            k: stage.k
+            deckNumber: 2
+        }
+        Flx.PMixer {
+            id: mixer
+
+            x: stage.deckWidth
+            width: stage.width - 2 * stage.deckWidth
+            height: stage.height
+            k: stage.k
+            shift: deck1.shift || deck2.shift
+            smartFaderOn: smartMixOpen.value > 0
+            onLoadPressed: deck => {
+                const proxy = loadProxies.itemAt(deck - 1).load;
+                proxy.value = 1;
+                proxy.value = 0;
+            }
+            // BROWSE abre a biblioteca, nas musicas; BACK, nas pastas
+            onBrowsePressed: {
+                root.openLibrary();
+            }
+            onBrowseTurned: steps => {
+                root.openLibrary();
+                const proxy = steps > 0 ? libraryUp : libraryDown;
+                if (focusedWidget.value !== 2)
+                    focusedWidget.value = 3;
+                proxy.value = 1;
+                proxy.value = 0;
+            }
+            onBackPressed: {
+                // BACK: a biblioteca nas pastas
+                if (root.libraryMaximized)
+                    focusedWidget.value = 2;
+                else
+                    root.openLibrary();
+            }
+            onExpandPressed: applicationMenuCommands.toggleFullScreen()
+            onViewPressed: root.toggle(libraryMaximizedProxy)
+            onSmartFaderPressed: root.toggle(smartMixOpen)
+        }
+    }
+
+    // ---------------- biblioteca ----------------
+    Library.LibraryPanel {
+        id: library
+
+        visible: root.libraryMaximized
+        x: root.margin
+        y: strip.y + strip.height + root.dp(4)
+        width: parent.width - 2 * x
+        height: statusBar.y - y
+        s: root.s
+        coverVisible: false
+    }
+
+    // Barra de status: as musicas e o tempo da pasta
+    Rectangle {
+        id: statusBar
+
+        visible: root.libraryMaximized
+        x: root.margin
+        y: parent.height - height - root.edge
+        width: parent.width - 2 * x
+        height: root.dp(28)
+        color: "transparent"
+
+        Text {
+            renderType: Text.NativeRendering
+            anchors.verticalCenter: parent.verticalCenter
+            text: {
+                const count = Mixxx.Library.viewTrackCount;
+                const minutes = Math.round(Mixxx.Library.viewSeconds / 60);
+                const hours = Math.floor(minutes / 60);
+                const rest = minutes % 60;
+                const length = (hours > 0 ? hours + (hours === 1 ? " hour " : " hours ") : "")
+                        + rest + (rest === 1 ? " minute" : " minutes");
+                return (count === 1 ? "1 track" : "%1 tracks".arg(count)) + ", " + length;
+            }
+            color: "#9a9a9a"
+            font.family: Theme.fontFamily
+            font.pixelSize: Math.round(12 * root.s)
+        }
+        // A direita: "Analyzing" com a barra, enquanto procura musicas novas
+        Rectangle {
+            visible: Mixxx.Library.libraryScanActive
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: root.dp(292)
+            height: root.dp(21)
+            color: "#000000"
+
+            Rectangle {
+                id: scanBar
+
+                width: parent.width * 0.3
+                height: parent.height
+                color: "#2a2a2a"
+
+                SequentialAnimation on x {
+                    running: Mixxx.Library.libraryScanActive
+                    loops: Animation.Infinite
+                    NumberAnimation {
+                        from: 0
+                        to: scanBar.parent.width * 0.7
+                        duration: 1400
+                    }
+                    NumberAnimation {
+                        from: scanBar.parent.width * 0.7
+                        to: 0
+                        duration: 1400
+                    }
+                }
+            }
+            Text {
+                renderType: Text.NativeRendering
+                x: root.dp(8)
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Analyzing")
+                color: "#9a9a9a"
+                font.family: Theme.fontFamily
+                font.pixelSize: Math.round(10 * root.s)
+            }
+        }
+    }
+
+    // SMART MIX: a tecla na barra de menu e o painel sobre a biblioteca
+    Skin.SmartMix {
+        anchors.leftMargin: root.margin
+        anchors.rightMargin: root.margin
+        anchors.bottomMargin: root.edge
+        skinTheme: Theme
+        topBar: topBar
+        s: root.s
+    }
+}

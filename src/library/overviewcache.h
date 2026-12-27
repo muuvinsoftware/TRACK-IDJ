@@ -14,6 +14,7 @@
 #include "util/singleton.h"
 #include "waveform/overviewtype.h"
 #include "waveform/renderers/cuecoloredsections.h"
+#include "waveform/renderers/wavelook.h"
 
 class Track;
 class WaveformSignalColors;
@@ -26,6 +27,8 @@ class OverviewCache : public QObject, public Singleton<OverviewCache> {
     /// Lows, mids and highs as solid layers in exactly these three colors,
     /// like the waveforms of the decks of the skin; empty: the normal look
     void setLayerColors(const QList<QColor>& colors);
+    /// PRISM, HORIZON or COMET like the decks of the skin, before the colors
+    void setLook(mixxx::wavelook::Look look);
 
     QPixmap requestCachedOverview(
             mixxx::OverviewType type,
@@ -50,6 +53,7 @@ class OverviewCache : public QObject, public Singleton<OverviewCache> {
         QSize resizedToSize;
         const QObject* requester;
         QList<QColor> layerColors;
+        mixxx::wavelook::Look look{mixxx::wavelook::Look::None};
     };
 
   public slots:
@@ -79,7 +83,8 @@ class OverviewCache : public QObject, public Singleton<OverviewCache> {
             const QObject* pRequester,
             QSize desiredSize,
             std::optional<std::vector<mixxx::CueColoredSection>> cueSections,
-            const QList<QColor>& layerColors);
+            const QList<QColor>& layerColors,
+            mixxx::wavelook::Look look);
 
   private:
     /// Hot cue sections of a track loaded in a deck (its cues may not be
@@ -87,7 +92,11 @@ class OverviewCache : public QObject, public Singleton<OverviewCache> {
     std::optional<std::vector<mixxx::CueColoredSection>> loadedTrackCueSections(
             TrackId trackId);
 
+    /// Every overview is drawn again when it is shown
+    void dropOverviews();
+
     QList<QColor> m_layerColors;
+    mixxx::wavelook::Look m_look{mixxx::wavelook::Look::None};
     UserSettingsPointer m_pConfig;
     mixxx::DbConnectionPoolPtr m_pDbConnectionPool;
 

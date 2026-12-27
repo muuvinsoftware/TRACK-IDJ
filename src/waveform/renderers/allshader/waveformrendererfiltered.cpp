@@ -28,7 +28,10 @@ void WaveformRendererFiltered::onSetup(const QDomNode&) {
 }
 
 void WaveformRendererFiltered::preprocess() {
-    if (!(m_layered ? preprocessLayered() : preprocessInner())) {
+    const bool drawn = m_look != mixxx::wavelook::Look::None ? preprocessLook()
+            : m_layered                                       ? preprocessLayered()
+                                                              : preprocessInner();
+    if (!drawn) {
         if (geometry().vertexCount() != 0) {
             geometry().allocate(0);
             markDirtyGeometry();
@@ -330,6 +333,159 @@ bool WaveformRendererFiltered::preprocessLayered() {
         }
     }
     DEBUG_ASSERT(reserved == vertexUpdater.index());
+    markDirtyMaterial();
+    return true;
+}
+
+bool WaveformRendererFiltered::preprocessLook() {
+    using namespace mixxx;
+    const TrackPointer pTrack = m_waveformRenderer->getTrackInfo();
+    if (!pTrack) {
+        return false;
+    }
+    const ConstWaveformPointer pWaveform = pTrack->getWaveform();
+    if (pWaveform.isNull()) {
+        return false;
+    }
+    const int frameCount = pWaveform->getDataSize() / 2;
+    const WaveformData* pData = pWaveform->data();
+    const double audioVisualRatio = pWaveform->getAudioVisualRatio();
+    const double visualRate = audioVisualRatio > 0.0
+            ? pTrack->getSampleRate().toDouble() / audioVisualRatio
+            : 0.0;
+    const double trackSamples = m_waveformRenderer->getTrackSamples();
+    if (frameCount < 1 || !pData || visualRate <= 0.0 || trackSamples <= 0.0) {
+        return false;
+    }
+    const float devicePixelRatio = m_waveformRenderer->getDevicePixelRatio();
+    const int pixelLength = static_cast<int>(m_waveformRenderer->getLength() * devicePixelRatio);
+    if (pixelLength <= 0) {
+        return false;
+    }
+    const float pixel = 1.f / devicePixelRatio;
+
+    // Measured once per track, and again now and then while it is analyzed
+    const int completion = pWaveform->getCompletion();
+    const int dataSize = pWaveform->getDataSize();
+    if (m_pMeasuredWaveform != pWaveform ||
+            (completion != m_measuredCompletion &&
+                    (completion >= dataSize ||
+                            completion - m_measuredCompletion > dataSize / 20))) {
+        m_peaks = wavelook::measure(*pWaveform, completion, visualRate);
+        m_pMeasuredWaveform = pWaveform;
+        m_measuredCompletion = completion;
+    }
+
+    // The same ruler as the beat grid, snapped to whole pixels like its lines
+    const double visualFrames = trackSamples / 2.0 / audioVisualRatio;
+    const double firstFrame = m_waveformRenderer->getFirstDisplayedPosition() * visualFrames;
+    const double lastFrame = m_waveformRenderer->getLastDisplayedPosition() * visualFrames;
+    const double framesPerPixel = (lastFrame - firstFrame) / pixelLength;
+    if (framesPerPixel <= 0.0) {
+        return false;
+    }
+    const double start = qRound64(firstFrame / framesPerPixel) * framesPerPixel;
+
+    // What was heard before the left edge still falls into the picture
+    const int leadFrames = static_cast<int>(visualRate * 0.35);
+    const int begin = std::clamp(
+            static_cast<int>(std::floor(start)) - leadFrames, 0, frameCount);
+    const int end = std::clamp(
+            static_cast<int>(std::ceil(start + pixelLength * framesPerPixel)) + 1,
+            begin,
+            frameCount);
+
+    // The visual gains of the preferences; the track is already measured
+    constexpr float kDefaultAllChannelVisualGain = 2.0f;
+    const float allGain = static_cast<float>(m_allChannelVisualGain) / kDefaultAllChannelVisualGain;
+    const float gains[3] = {allGain * static_cast<float>(m_lowVisualGain),
+            allGain * static_cast<float>(m_midVisualGain),
+            allGain * static_cast<float>(m_highVisualGain)};
+
+    for (int band = 0; band < 3; ++band) {
+        auto& envelope = m_envelopes[band];
+        envelope.resize(end - begin);
+        const auto fall = static_cast<float>(
+                std::exp(-1000.0 / (visualRate * wavelook::kFallMs[band])));
+        const float scale = 1.f / m_peaks.band[band];
+        float level = 0.f;
+        for (int i = begin; i < end; ++i) {
+            const WaveformFilteredData& left = pData[2 * i].filtered;
+            const WaveformFilteredData& right = pData[2 * i + 1].filtered;
+            const uchar value = band == 0 ? math_max(left.low, right.low)
+                    : band == 1           ? math_max(left.mid, right.mid)
+                                          : math_max(left.high, right.high);
+            level = math_max(static_cast<float>(value), level * fall);
+            envelope[i - begin] = level * scale;
+        }
+    }
+    const bool comet = m_look == wavelook::Look::Comet;
+    if (comet) {
+        const auto& lows = m_envelopes[0];
+        const int count = end - begin;
+        const int lead = std::max(1,
+                static_cast<int>(std::lround(visualRate * wavelook::kAttackMs / 1000.0)));
+        const auto fall = static_cast<float>(
+                std::exp(-1000.0 / (visualRate * wavelook::kAttackFallMs)));
+        m_attack.resize(count);
+        float level = 0.f;
+        for (int i = 0; i < count; ++i) {
+            // Nothing is known before the lead-in, except at the track start
+            const float before = i >= lead ? wavelook::curve(0, lows[i - lead])
+                    : begin > 0            ? 1.f
+                                           : 0.f;
+            const float rise = (wavelook::curve(0, lows[i]) - before) / m_peaks.attack;
+            level = math_max(rise, level * fall);
+            m_attack[i] = math_max(level, 0.f);
+        }
+    }
+
+    const float breadth = static_cast<float>(m_waveformRenderer->getBreadth());
+    m_vertices.clear();
+    for (int pos = 0; pos < pixelLength; ++pos) {
+        const double x = start + pos * framesPerPixel;
+        const int from = static_cast<int>(std::floor(x));
+        const int to = std::max(from + 1, static_cast<int>(std::floor(x + framesPerPixel)));
+        float loudest[3]{};
+        float attack = 0.f;
+        for (int i = std::max(from, begin); i < std::min(to, end); ++i) {
+            for (int band = 0; band < 3; ++band) {
+                loudest[band] = math_max(loudest[band], m_envelopes[band][i - begin]);
+            }
+            if (comet) {
+                attack = math_max(attack, m_attack[i - begin]);
+            }
+        }
+        const wavelook::Levels levels{
+                math_min(wavelook::curve(0, loudest[0]) * gains[0], 1.f),
+                math_min(wavelook::curve(1, loudest[1]) * gains[1], 1.f),
+                math_min(wavelook::curve(2, loudest[2]) * gains[2], 1.f),
+                math_min(attack, 1.f)};
+        const float left = static_cast<float>(pos) * pixel;
+        const float right = left + pixel;
+        wavelook::strips(m_look,
+                levels,
+                [&](float y0, float y1, const wavelook::Color& c0, const wavelook::Color& c1) {
+                    const float top = y0 * breadth;
+                    const float bottom = y1 * breadth;
+                    // These looks are on black: opacity is brightness
+                    const QVector3D rgb0(c0.r * c0.a, c0.g * c0.a, c0.b * c0.a);
+                    const QVector3D rgb1(c1.r * c1.a, c1.g * c1.a, c1.b * c1.a);
+                    m_vertices.push_back({{left, top}, rgb0});
+                    m_vertices.push_back({{right, top}, rgb0});
+                    m_vertices.push_back({{left, bottom}, rgb1});
+                    m_vertices.push_back({{left, bottom}, rgb1});
+                    m_vertices.push_back({{right, bottom}, rgb1});
+                    m_vertices.push_back({{right, top}, rgb0});
+                });
+    }
+
+    geometry().setDrawingMode(Geometry::DrawingMode::Triangles);
+    geometry().allocate(static_cast<int>(m_vertices.size()));
+    std::copy(m_vertices.cbegin(),
+            m_vertices.cend(),
+            geometry().vertexDataAs<Geometry::RGBColoredPoint2D>());
+    markDirtyGeometry();
     markDirtyMaterial();
     return true;
 }

@@ -165,6 +165,7 @@ class MixAssistant : public QObject {
     std::unique_ptr<ControlObject> m_pVocalClash;
     std::unique_ptr<ControlPushButton> m_pPreview;
     std::unique_ptr<ControlPushButton> m_pLike;
+    std::vector<std::unique_ptr<ControlObject>> m_flx4Controls;
 
     QTimer m_timer;
     QThreadPool m_worker;
