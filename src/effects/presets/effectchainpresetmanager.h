@@ -95,6 +95,8 @@ class EffectChainPresetManager : public QObject {
     bool savePresetXml(EffectChainPresetPointer pPreset);
 
     void importUserPresets();
+    /// Puts the classic filter back where the PRO one was saved over it
+    void repairFilterPreset();
     void importDefaultPresets();
     void generateDefaultQuickEffectPresets();
     void prependRemainingPresetsToLists();

@@ -17,6 +17,9 @@
 #include "util/xml.h"
 
 namespace {
+// The one sided filter of the PRO effects, named "Filter" like the classic one
+const QString kProFilterId = QStringLiteral("org.mixxx.djpro.filter");
+const QString kProFilterPresetName = QStringLiteral("Filter PRO");
 const QString kEffectChainPresetDirectory = QStringLiteral("/effects/chains");
 const QString kXmlFileExtension = QStringLiteral(".xml");
 const QString kFolderDelimiter = QStringLiteral("/");
@@ -542,6 +545,39 @@ void EffectChainPresetManager::importUserPresets() {
                     pEffectChainPreset->name(), pEffectChainPreset);
         }
     }
+    repairFilterPreset();
+}
+
+void EffectChainPresetManager::repairFilterPreset() {
+    // The PRO filter and the classic filter have the same name, and the preset
+    // of the PRO one was saved over the classic one. It closes to one side
+    // only: the CFX knob of the decks started at LOW and cut the highs in the
+    // middle, where the classic filter lets everything through.
+    const EffectManifestPointer pFilter = m_pBackendManager->getManifest(
+            FilterEffect::getId(), EffectBackendType::BuiltIn);
+    if (!pFilter) {
+        return;
+    }
+    // The preset keeps the name of the language it was saved in
+    QStringList names{QStringLiteral("Filter"), pFilter->displayName()};
+    names.removeDuplicates();
+    for (const QString& name : std::as_const(names)) {
+        const auto pSaved = m_effectChainPresets.value(name);
+        if (!pSaved || pSaved->effectPresets().size() != 1 ||
+                pSaved->effectPresets().constFirst()->id() != kProFilterId) {
+            continue;
+        }
+        if (!m_effectChainPresets.contains(kProFilterPresetName)) {
+            pSaved->setName(kProFilterPresetName);
+            m_effectChainPresets.insert(pSaved->name(), pSaved);
+            savePresetXml(pSaved);
+        }
+        auto pClassic = EffectChainPresetPointer::create(pFilter);
+        pClassic->setName(name);
+        m_effectChainPresets.insert(name, pClassic);
+        savePresetXml(pClassic);
+        qInfo() << "CFX: classic filter restored in the preset" << name;
+    }
 }
 
 void EffectChainPresetManager::importDefaultPresets() {
@@ -593,7 +629,9 @@ void EffectChainPresetManager::generateDefaultQuickEffectPresets() {
     std::sort(manifestList.begin(), manifestList.end(), EffectManifest::sortLexigraphically);
     for (const auto& pManifest : manifestList) {
         auto pChainPreset = EffectChainPresetPointer::create(pManifest);
-        pChainPreset->setName(pManifest->displayName());
+        pChainPreset->setName(pManifest->id() == kProFilterId
+                        ? kProFilterPresetName
+                        : pManifest->displayName());
         m_effectChainPresets.insert(pChainPreset->name(), pChainPreset);
         m_quickEffectChainPresetsSorted.append(pChainPreset);
         savePresetXml(pChainPreset);
