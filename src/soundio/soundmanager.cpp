@@ -710,6 +710,27 @@ SoundDeviceStatus SoundManager::setupDevices() {
         }
     }
 
+    // WASAPI and a single sound card: blocks of half the size, with the same
+    // total delay. PortAudio keeps two buffers in the card; with large blocks
+    // the engine has only about half a buffer of time to fill the next one,
+    // and on battery (slow processor) the sound was cut many times per second
+    // without any underflow reported: a buzz in both decks. With half blocks
+    // the reserve in the card more than doubles.
+    {
+        const unsigned int frames = m_config.getFramesPerBuffer();
+        const auto cards = std::count_if(toOpen.cbegin(),
+                toOpen.cend(),
+                [](const DeviceMode& mode) {
+                    return mode.pDevice->getDeviceId().name != kNetworkDeviceInternalName;
+                });
+        const bool halfBlocks = m_config.getAPI() == QStringLiteral("Windows WASAPI") &&
+                cards == 1 && !m_config.getForceNetworkClock() && frames >= 512;
+        for (const auto& mode : std::as_const(toOpen)) {
+            mode.pDevice->setConfigFramesPerBuffer(halfBlocks ? frames / 2 : frames);
+            mode.pDevice->setSuggestedLatencyFrames(halfBlocks ? frames * 3 / 2 : 0);
+        }
+    }
+
     for (const auto& mode: toOpen) {
         SoundDevicePointer pDevice = mode.pDevice;
         m_pErrorDevice = pDevice;

@@ -257,7 +257,9 @@ SoundDeviceStatus SoundDevicePortAudio::open(bool isClkRefDevice, int syncBuffer
     // Fill out the rest of the info.
     m_outputParams.device = m_deviceId.deviceIndex;
     m_outputParams.sampleFormat = paFloat32;
-    m_outputParams.suggestedLatency = bufferMSec / 1000.0;
+    m_outputParams.suggestedLatency = m_suggestedLatencyFrames > 0
+            ? m_suggestedLatencyFrames / m_sampleRate.toDouble()
+            : bufferMSec / 1000.0;
 #ifdef PA_USE_OBOE
     PaOboeStreamInfo obeoStreamInfo;
     if (m_deviceTypeId == PaHostApiTypeId::paOboe) {

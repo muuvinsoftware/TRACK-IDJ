@@ -245,7 +245,8 @@ Item {
                         y: canais.fundo.y + (177 + 1.25 + 22 * index - canais.ay + canais.fundo.m) * ky
                         width: 29 * kx
                         height: 22 * ky
-                        visible: strip.leds >= 5 - index
+                        // Apagada, a luz continua no lugar, so sem brilho
+                        opacity: strip.leds >= 5 - index ? 1 : 0.26
                         clip: true
 
                         Image {

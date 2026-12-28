@@ -31,6 +31,10 @@ class SoundDevice {
     }
     void setSampleRate(mixxx::audio::SampleRate sampleRate);
     void setConfigFramesPerBuffer(unsigned int framesPerBuffer);
+    /// Delay to ask the driver for, in frames; 0: one buffer
+    void setSuggestedLatencyFrames(unsigned int frames) {
+        m_suggestedLatencyFrames = frames;
+    }
     virtual SoundDeviceStatus open(bool isClkRefDevice, int syncBuffers) = 0;
     virtual bool isOpen() const = 0;
     virtual SoundDeviceStatus close() = 0;
@@ -89,6 +93,7 @@ class SoundDevice {
     // configuring the audio devices. The actual runtime buffer size should be
     // used for any computations working with audio.
     SINT m_configFramesPerBuffer;
+    unsigned int m_suggestedLatencyFrames = 0;
     QList<AudioOutputBuffer> m_audioOutputs;
     QList<AudioInputBuffer> m_audioInputs;
 };
