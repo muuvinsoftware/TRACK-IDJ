@@ -37,7 +37,15 @@ class DictionaryTranslator : public QTranslator {
                 m_contexts.insert(files.fileInfo().completeBaseName());
             }
         }
+        // The SMART MIX panel is shared by all the skins
+        m_contexts.insert(QStringLiteral("SmartMix"));
         m_skinsOnly = true;
+    }
+
+    /// Only for the texts of one context
+    void limitToContext(const QString& context) {
+        m_contexts.insert(context);
+        m_oneContext = true;
     }
 
     explicit DictionaryTranslator(QObject* pParent)
@@ -69,6 +77,9 @@ class DictionaryTranslator : public QTranslator {
                     ? m_texts.value(text, text)
                     : QString();
         }
+        if (m_oneContext && !m_contexts.contains(QString::fromUtf8(context))) {
+            return QString();
+        }
         return m_texts.value(text);
     }
 
@@ -80,6 +91,7 @@ class DictionaryTranslator : public QTranslator {
     QHash<QString, QString> m_texts;
     QSet<QString> m_contexts;
     bool m_skinsOnly{false};
+    bool m_oneContext{false};
 };
 
 class Translations {
@@ -213,6 +225,17 @@ class Translations {
             pApp->installTranslator(pEnglishSkins);
         } else {
             delete pEnglishSkins;
+        }
+
+        // The names of the effects and of their knobs are shown on the skins
+        // and on the controllers: the same in every language
+        auto* pEffectNames = new DictionaryTranslator(pApp);
+        if (pEffectNames->loadDictionary(
+                    translationsPath + QStringLiteral("mixxxdjpro_effects.json"))) {
+            pEffectNames->limitToContext(QStringLiteral("QObject"));
+            pApp->installTranslator(pEffectNames);
+        } else {
+            delete pEffectNames;
         }
     }
     Translations() = delete;

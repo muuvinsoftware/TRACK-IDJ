@@ -185,7 +185,7 @@ class QmlWaveformDisplay : public QQuickItem, VSyncTimeProvider, public Waveform
     double m_seenPosition{-1.0};
     double m_seenZoom{0.0};
     const void* m_pSeenTrack{nullptr};
-    QmlTrackProxy* m_pTrack;
+    QPointer<QmlTrackProxy> m_pTrack;
     QSharedPointer<VisualPlayPosition> m_visualPlayPosition;
     // The track of the GUI thread. The renderers (marks, sections) live on the
     // scene graph thread and get it at the next synchronization

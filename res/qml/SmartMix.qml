@@ -19,6 +19,18 @@ Item {
     readonly property var info: assistant.state
     readonly property bool open: openProxy.value > 0
     readonly property bool saving: (info.saving || "") !== ""
+    // A skin may draw the key itself, like the others of its top bar
+    property bool ownKey: true
+    readonly property string keyLabel: saving ? qsTr("LOOP: EXIT") : info.barsToMix > 0 && info.barsToMix <= 32 ? qsTr("MIX IN %1").arg(info.barsToMix) : "SMART MIX"
+
+    function pressKey() {
+        if (saving) {
+            loopProxy.value = 1;
+            loopProxy.value = 0;
+        } else {
+            openProxy.value = open ? 0 : 1;
+        }
+    }
 
     // The key sits right after the FULL LIST key of the top bar; in the
     // skins without it, after the group of keys on the left
@@ -178,6 +190,8 @@ Item {
 
         readonly property bool alert: root.saving
 
+        visible: root.ownKey
+
         border.color: alert ? "#ff6b5e" : root.skinTheme.buttonBorder
         // Flat 2D skins (Core) have no outlines
         border.width: root.skinTheme.radius === 0 && !alert ? 0 : 1
@@ -212,7 +226,7 @@ Item {
             fontSizeMode: Text.HorizontalFit
             horizontalAlignment: Text.AlignHCenter
             minimumPixelSize: 7
-            text: root.saving ? qsTr("LOOP: EXIT") : root.info.barsToMix > 0 && root.info.barsToMix <= 32 ? qsTr("MIX IN %1").arg(root.info.barsToMix) : "SMART MIX"
+            text: root.keyLabel
             width: parent.width - root.px(6)
         }
         MouseArea {
@@ -221,14 +235,7 @@ Item {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
             hoverEnabled: true
-            onClicked: {
-                if (root.saving) {
-                    loopProxy.value = 1;
-                    loopProxy.value = 0;
-                } else {
-                    openProxy.value = root.open ? 0 : 1;
-                }
-            }
+            onClicked: root.pressKey()
         }
         Mixxx.ControlProxy {
             id: loopProxy

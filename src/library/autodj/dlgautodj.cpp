@@ -183,13 +183,13 @@ DlgAutoDJ::DlgAutoDJ(WLibrary* parent,
                 pushButtonShuffle)) {
         const int shuffleIndex = pLayout->indexOf(pushButtonShuffle);
         if (shuffleIndex >= 0) {
-            auto* pAffinity = new QPushButton(tr("Afinidade"), this);
+            auto* pAffinity = new QPushButton(tr("Affinity"), this);
             pAffinity->setObjectName(QStringLiteral("pushButtonSortAffinity"));
             pAffinity->setFocusPolicy(Qt::NoFocus);
             pAffinity->setToolTip(tr(
-                    "Automix: ordena a fila por afinidade musical\n"
-                    "(tom harmonico, BPM e energia), cada faixa depois\n"
-                    "da que mixa melhor com ela"));
+                    "Automix: sorts the queue by musical affinity\n"
+                    "(harmonic key, BPM and energy), each track after\n"
+                    "the one it mixes best with"));
             connect(pAffinity, &QPushButton::clicked, this, [this]() {
                 m_pAutoDJProcessor->sortPlaylistByAffinity();
             });

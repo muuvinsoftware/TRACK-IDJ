@@ -391,7 +391,7 @@ Rectangle {
             onTriggered: Mixxx.Library.removeDuplicateTracks()
         }
         SMenuItem {
-            text: qsTr("Back up")
+            text: qsTr("Create backup")
             onTriggered: Mixxx.Library.createBackup()
         }
         SMenuItem {
@@ -447,7 +447,7 @@ Rectangle {
             key: "enabled"
         }
         SMenuItem {
-            text: qsTr("Scan for new music")
+            text: qsTr("Scan for new tracks")
             enabled: !Mixxx.Library.libraryScanActive
             onTriggered: Mixxx.Library.rescanLibrary()
         }

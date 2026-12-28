@@ -84,7 +84,7 @@ const QString kBackupRestoreNote = QStringLiteral(
         "mixxx.cfg ...   configuracoes, audio, efeitos, samplers\r\n"
         "controllers     mapeamentos de controladoras\r\n"
         "\r\n"
-        "Para restaurar: BIBLIOTECA > Restaurar backup... e escolha a pasta.\r\n"
+        "Para restaurar: LIBRARY > Restore backup... e escolha a pasta.\r\n"
         "O estado atual e guardado antes em \"Antes do restauro ...\".\r\n");
 
 void backupLibrary(const QString& settingsPath) {

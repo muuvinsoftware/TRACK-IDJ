@@ -4,6 +4,7 @@
 #include <QVarLengthArray>
 #include <array>
 
+#include "engine/enginemetronome.h"
 #include "engine/lookaheadlimiter.h"
 #include "engine/monobass.h"
 #include "engine/prolimiter.h"
@@ -14,6 +15,7 @@
 #include "audio/types.h"
 #include "control/controlobject.h"
 #include "control/controlpushbutton.h"
+#include "control/pollingcontrolproxy.h"
 #include "engine/channelhandle.h"
 #include "engine/channels/enginechannel.h"
 #include "engine/effects/groupfeaturestate.h"
@@ -260,6 +262,10 @@ class EngineMixer : public QObject, public AudioSource {
   private:
     // Gains of the output limiters (main, booth, headphones): 1 while the
     // sound stays below full scale
+    /// Clicks on the grid of deck 1 while the PREPARATION screen is open
+    mixxx::EngineMetronome m_metronome;
+    std::unique_ptr<PollingControlProxy> m_pMetronomePlay;
+    std::unique_ptr<PollingControlProxy> m_pMetronomeBeat;
     mixxx::LookaheadLimiter m_mainLimiter;
     mixxx::LookaheadLimiter m_boothLimiter;
     mixxx::LookaheadLimiter m_headLimiter;
@@ -273,6 +279,7 @@ class EngineMixer : public QObject, public AudioSource {
 
     ChannelHandleFactoryPointer m_pChannelHandleFactory;
     void applyMainEffects(std::size_t bufferSize);
+    void processMetronome(bool headphoneEnabled, std::size_t bufferSize);
     void processHeadphones(
             const CSAMPLE_GAIN mainMixGainInHeadphones,
             std::size_t bufferSize);

@@ -354,7 +354,7 @@ Rectangle {
             onTriggered: Mixxx.Application.setConfigFlag("[Controls]", "smart_cue", checked)
         }
         SMenuItem {
-            text: "Remove duplicate tracks..."
+            text: "Merge duplicate tracks..."
             enabled: !Mixxx.Library.libraryScanActive
             onTriggered: Mixxx.Library.removeDuplicateTracks()
         }

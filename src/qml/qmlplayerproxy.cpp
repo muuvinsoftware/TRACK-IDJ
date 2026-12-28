@@ -63,7 +63,7 @@ void QmlPlayerProxy::slotTrackLoaded(TrackPointer pTrack) {
         m_trackLoaded = true;
         emit trackLoadedChanged();
     }
-    emit trackChanged();
+    changeTrackProxy();
     emit trackLoaded();
 }
 
@@ -82,14 +82,27 @@ void QmlPlayerProxy::slotTrackUnloaded(TrackPointer pOldTrack) {
         emit trackLoadedChanged();
     }
     setAnalyzerProgress(kAnalyzerProgressUnknown);
-    emit trackChanged();
+    changeTrackProxy();
     emit trackUnloaded();
 }
 
 QmlTrackProxy* QmlPlayerProxy::currentTrack() {
-    auto* pTrack = new QmlTrackProxy(m_pCurrentTrack, this);
-    QQmlEngine::setObjectOwnership(pTrack, QQmlEngine::JavaScriptOwnership);
-    return pTrack;
+    if (!m_pTrackProxy) {
+        m_pTrackProxy = new QmlTrackProxy(m_pCurrentTrack, this);
+        QQmlEngine::setObjectOwnership(m_pTrackProxy, QQmlEngine::CppOwnership);
+    }
+    return m_pTrackProxy;
+}
+
+void QmlPlayerProxy::changeTrackProxy() {
+    // The object of the old track holds that track and its waveform in
+    // memory: it goes as soon as the skin has the new one
+    QmlTrackProxy* pOld = m_pTrackProxy;
+    m_pTrackProxy = nullptr;
+    emit trackChanged();
+    if (pOld) {
+        pOld->deleteLater();
+    }
 }
 
 void QmlPlayerProxy::slotLoadingTrack(TrackPointer pNewTrack, TrackPointer pOldTrack) {
@@ -107,7 +120,7 @@ void QmlPlayerProxy::slotLoadingTrack(TrackPointer pNewTrack, TrackPointer pOldT
         disconnect(m_pCurrentTrack.get(), nullptr, this, nullptr);
     }
     m_pCurrentTrack = pNewTrack;
-    emit trackChanged();
+    changeTrackProxy();
     emit trackLoading();
 }
 

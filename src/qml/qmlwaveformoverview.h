@@ -160,7 +160,7 @@ class QmlWaveformOverview : public QQuickPaintedItem {
     std::vector<TrackSection> m_sections;
     double m_trackFrames{0.0};
     TrackSectionPosition m_sectionPosition;
-    QmlTrackProxy* m_pTrack;
+    QPointer<QmlTrackProxy> m_pTrack;
     std::unique_ptr<ControlProxy> m_pReplayGain;
     std::unique_ptr<ControlProxy> m_pReplayGainEnabled;
     std::unique_ptr<ControlProxy> m_pReplayGainBoost;

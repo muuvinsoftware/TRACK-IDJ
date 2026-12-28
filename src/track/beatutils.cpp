@@ -2228,7 +2228,7 @@ void BeatUtils::moveSmartCuesToBeats(const TrackPointer& pTrack,
         return;
     }
     const auto firstMarker = pBeats->cfirstmarker();
-    int moved = 0;
+    std::vector<std::pair<CuePointer, double>> places;
     for (const CuePointer& pCue : pTrack->getCuePoints()) {
         const auto found = beats.constFind(pCue->getHotCue());
         if (!isSmartCue(pCue) || found == beats.constEnd()) {
@@ -2239,16 +2239,26 @@ void BeatUtils::moveSmartCuesToBeats(const TrackPointer& pTrack,
         auto beat = firstMarker;
         beat += static_cast<int>(whole);
         double position = beat->value();
+        auto next = beat;
+        ++next;
+        const double length = next->value() - position;
         if (fraction > 0.0) {
-            auto next = beat;
-            ++next;
-            position += fraction * (next->value() - position);
+            position += fraction * length;
         }
-        if (std::abs(position - pCue->getPosition().value()) > 0.5) {
-            pCue->setStartPosition(mixxx::audio::FramePos(position));
-            ++moved;
+        const double distance = std::abs(position - pCue->getPosition().value());
+        if (distance > 0.6 * length) {
+            // Another tempo (TAP, half, double): the numbers of the beats
+            // are other hits of the music now, the cues stay where they are
+            return;
+        }
+        if (distance > 0.5) {
+            places.emplace_back(pCue, position);
         }
     }
+    for (const auto& [pCue, position] : places) {
+        pCue->setStartPosition(mixxx::audio::FramePos(position));
+    }
+    const int moved = static_cast<int>(places.size());
     if (moved > 0) {
         qInfo().noquote() << QStringLiteral("Cues inteligentes: %1 seguiram a grade corrigida")
                                      .arg(QString::number(moved));

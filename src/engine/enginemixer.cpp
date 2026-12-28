@@ -839,6 +839,9 @@ void EngineMixer::process(const std::size_t bufferSize) {
         if (m_pVumeter != nullptr) {
             m_pVumeter->process(m_main.data(), bufferSize);
         }
+        if (m_metronome.isOpen()) {
+            processMetronome(headphoneEnabled, bufferSize);
+        }
         // After the VU meter, so it still shows when the mix goes too far
         m_mainLimiter.process(m_main.data(), bufferSize);
         m_pLimiterActive->set(m_mainLimiter.isLimiting() ? 1.0 : 0.0);
@@ -872,6 +875,30 @@ void EngineMixer::process(const std::size_t bufferSize) {
     // We're close to the end of the callback. Wake up the engine worker
     // scheduler so that it runs the workers.
     m_pWorkerScheduler->runWorkers();
+}
+
+void EngineMixer::processMetronome(bool headphoneEnabled, std::size_t bufferSize) {
+    const GroupFeatureState* pFeatures = nullptr;
+    int beatOfBar = 0;
+    const ChannelInfo* pDeck = nullptr;
+    for (const ChannelInfo* pChannelInfo : std::as_const(m_activeChannels)) {
+        if (pChannelInfo && pChannelInfo->m_pChannel->getGroup() == QStringLiteral("[Channel1]")) {
+            pDeck = pChannelInfo;
+            break;
+        }
+    }
+    const bool playing = pDeck && m_pMetronomePlay && m_pMetronomePlay->toBool();
+    if (playing) {
+        pFeatures = &pDeck->m_features;
+        beatOfBar = m_pMetronomeBeat ? static_cast<int>(m_pMetronomeBeat->get()) : 0;
+    }
+    m_metronome.process(pFeatures,
+            playing,
+            beatOfBar,
+            m_main.data(),
+            headphoneEnabled ? m_head.data() : nullptr,
+            bufferSize,
+            m_sampleRate.toDouble());
 }
 
 void EngineMixer::applyMainEffects(std::size_t bufferSize) {
@@ -945,6 +972,10 @@ void EngineMixer::addChannel(std::unique_ptr<EngineChannel> pChannel) {
     pChannelInfo->m_pBuffer = mixxx::SampleBuffer(kMaxEngineSamples);
     pChannelInfo->m_pBuffer.clear();
     EngineBuffer* pBuffer = pChannelInfo->m_pChannel->getEngineBuffer();
+    if (pBuffer && group == QStringLiteral("[Channel1]")) {
+        m_pMetronomePlay = std::make_unique<PollingControlProxy>(group, QStringLiteral("play"));
+        m_pMetronomeBeat = std::make_unique<PollingControlProxy>(group, QStringLiteral("bar_beat"));
+    }
     m_channels.append(std::move(pChannelInfo));
     constexpr GainCache gainCacheDefault = {0, false};
     m_channelHeadphoneGainCache.append(gainCacheDefault);

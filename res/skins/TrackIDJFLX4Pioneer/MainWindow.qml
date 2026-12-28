@@ -23,6 +23,8 @@ Rectangle {
     readonly property real s: Math.max(0.6, Math.min(4, Math.min(height / 1054, width / 1920)))
     readonly property bool wavesOn: wavesProxy.value > 0
     readonly property bool libraryMaximized: libraryMaximizedProxy.value > 0
+    // A tela PREPARATION no lugar dos decks, da controladora e da biblioteca
+    readonly property bool preparing: Mixxx.Preparation.open
 
     function dp(size) {
         return Math.round(size * s);
@@ -32,7 +34,7 @@ Rectangle {
     }
 
     function openLibrary() {
-        if (libraryMaximized)
+        if (libraryMaximized || preparing)
             return;
         libraryMaximizedProxy.value = 1;
         tracksFocus.restart();
@@ -143,6 +145,16 @@ Rectangle {
     Rectangle {
         anchors.fill: parent
         color: "#353535"
+
+        // O grao fino do plastico
+        Image {
+            anchors.fill: parent
+            fillMode: Image.Tile
+            horizontalAlignment: Image.AlignLeft
+            smooth: false
+            source: Qt.resolvedUrl("images/grao.png")
+            verticalAlignment: Image.AlignTop
+        }
     }
     // As pecas da controladora no tamanho exato da tela: refeitas quando a
     // janela muda de tamanho ou de monitor, uma vez so, no fim
@@ -218,6 +230,14 @@ Rectangle {
         height: root.dp(47)
         s: root.s
         menuCommands: applicationMenuCommands
+        smartMix: smartMixItem
+        onPreparationPressed: {
+            if (root.preparing) {
+                Mixxx.Preparation.leave();
+            } else if (Mixxx.Preparation.enter()) {
+                smartMixOpen.value = 0;
+            }
+        }
     }
 
     // ---------------- beatgrid e waveforms ----------------
@@ -231,8 +251,8 @@ Rectangle {
         x: root.margin
         y: topBar.y + topBar.height
         width: parent.width - 2 * x
-        height: visible ? headHeight + waves.height + gap : 0
-        visible: root.wavesOn
+        height: root.wavesOn ? headHeight + waves.height + gap : 0
+        visible: root.wavesOn && !root.preparing
 
         Repeater {
             model: 2
@@ -324,7 +344,7 @@ Rectangle {
         y: strip.y + strip.height
         width: parent.width - 2 * x
         height: root.height - y - root.edge
-        visible: !root.libraryMaximized
+        visible: !root.libraryMaximized && !root.preparing
 
         // Os frisos entre as partes
         Repeater {
@@ -404,7 +424,7 @@ Rectangle {
     Library.LibraryPanel {
         id: library
 
-        visible: root.libraryMaximized
+        visible: root.libraryMaximized && !root.preparing
         x: root.margin
         y: strip.y + strip.height + root.dp(4)
         width: parent.width - 2 * x
@@ -417,7 +437,7 @@ Rectangle {
     Rectangle {
         id: statusBar
 
-        visible: root.libraryMaximized
+        visible: root.libraryMaximized && !root.preparing
         x: root.margin
         y: parent.height - height - root.edge
         width: parent.width - 2 * x
@@ -483,8 +503,47 @@ Rectangle {
         }
     }
 
+    // ---------------- PREPARATION ----------------
+    // Criada ao abrir e apagada ao fechar: fechada, nao ocupa memoria nem tempo
+    Loader {
+        active: root.preparing
+        x: root.margin
+        y: topBar.y + topBar.height + root.dp(6)
+        width: parent.width - 2 * x
+        height: parent.height - y - root.edge - root.dp(12)
+        source: active ? Qt.resolvedUrl("Prep/Preparation.qml") : ""
+    }
+    // O aviso dela: tambem quando nao pode abrir
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        border.color: "#f39a45"
+        border.width: 1
+        color: "#f21c120a"
+        height: root.dp(38)
+        radius: root.dp(7)
+        visible: Mixxx.Preparation.message !== ""
+        width: aviso.implicitWidth + root.dp(44)
+        y: topBar.y + topBar.height + root.dp(82)
+        z: 900
+
+        Text {
+            id: aviso
+
+            anchors.centerIn: parent
+            color: "#ffcb94"
+            font.family: Theme.fontFamily
+            font.pixelSize: root.dp(14)
+            renderType: Text.NativeRendering
+            text: Mixxx.Preparation.message
+        }
+    }
+
     // SMART MIX: a tecla na barra de menu e o painel sobre a biblioteca
     Skin.SmartMix {
+        id: smartMixItem
+
+        ownKey: false
+        onOpenChanged: if (open && root.preparing) Mixxx.Preparation.leave()
         anchors.leftMargin: root.margin
         anchors.rightMargin: root.margin
         anchors.bottomMargin: root.edge

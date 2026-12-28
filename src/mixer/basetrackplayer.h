@@ -154,7 +154,11 @@ class BaseTrackPlayerImpl : public BaseTrackPlayer {
     EngineMixer* m_pEngineMixer;
     TrackPointer m_pLoadedTrack;
     // Places the smart cues once the track is analyzed
-    void scheduleSmartCues(TrackPointer pTrack, int attempt, bool redoCues = false);
+    /// `force`: asked for by the DJ, also when the automatic ones are off
+    void scheduleSmartCues(TrackPointer pTrack,
+            int attempt,
+            bool redoCues = false,
+            bool force = false);
     // Puts the deck in sync with the deck playing once the track has a tempo
     void scheduleSyncOnLoad(TrackPointer pTrack, int attempt);
     // Keeps the smart cues on their beats when the grid is corrected
@@ -186,6 +190,7 @@ class BaseTrackPlayerImpl : public BaseTrackPlayer {
     std::unique_ptr<ControlPushButton> m_pSectionNext;
     std::unique_ptr<ControlPushButton> m_pSectionPrev;
     std::unique_ptr<ControlPushButton> m_pDropNext;
+    std::unique_ptr<ControlPushButton> m_pSuggestCues;
     std::unique_ptr<ControlObject> m_pSection;
     std::unique_ptr<ControlObject> m_pSectionBarsLeft;
     QTimer m_sectionTimer;

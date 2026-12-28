@@ -1654,6 +1654,7 @@ add_library(
   src/track/beats.cpp
   src/track/beatutils.cpp
   src/track/trackstructure.cpp
+  src/track/gridcheck.cpp
     src/track/tracksense.cpp
     src/osc/oscserver.cpp
   src/track/bpm.cpp
@@ -4096,6 +4097,7 @@ if(QML)
       src/qml/qmlplayermanagerproxy.cpp
       src/qml/qmlplayerproxy.cpp
       src/qml/qmlmixassistant.cpp
+      src/qml/qmlpreparation.cpp
       src/qml/qmlrecordingproxy.cpp
       src/qml/qmlsidebarmodelproxy.cpp
       src/qml/qmllibrarytracklistcolumn.cpp

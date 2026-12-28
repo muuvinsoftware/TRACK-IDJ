@@ -63,6 +63,9 @@ class QmlPlayerProxy : public QObject {
 
     QPointer<BaseTrackPlayer> m_pTrackPlayer;
     TrackPointer m_pCurrentTrack;
+    // The object that shows m_pCurrentTrack to the skin
+    QPointer<QmlTrackProxy> m_pTrackProxy;
+    void changeTrackProxy();
     AnalyzerProgress m_analyzerProgress{kAnalyzerProgressUnknown};
     bool m_trackLoaded{false};
 };

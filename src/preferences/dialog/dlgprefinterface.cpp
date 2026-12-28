@@ -461,7 +461,7 @@ void DlgPrefInterface::notifyRebootNecessary() {
 void DlgPrefInterface::notifyExperimentalQmlSkinRestartNecessary() {
     QMessageBox::information(this,
             tr("Information"),
-            tr("Reinicie o TRACK IDJ para usar a skin escolhida."));
+            tr("Restart TRACK IDJ to use the selected skin."));
 }
 
 void DlgPrefInterface::slotSetScheme(int) {

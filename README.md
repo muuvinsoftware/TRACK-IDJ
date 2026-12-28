@@ -91,6 +91,24 @@ The numbers are explained, element by element, in the [User Guide](manuals/TRACK
 
 ---
 
+## 🎚️ PREPARATION: get your tracks ready before the set
+
+Press **PREPARATION** on the top bar of the FLEX 4 - PIONEER DJ skin. One screen to check the grid, mark the cues and organize your tracks, one after the other.
+
+![PREPARATION screen](images/preparation.png)
+
+- 🎯 **GRID CHECK**: how many milliseconds the kicks are from the beat lines, measured on the audio at 4 points of the track. Fixed and flexible grids.
+- 🔧 **BEAT GRID tools**: move, halve, double, tap, SET, ALIGN and UNDO, for the whole track or only **from here on**.
+- 🎹 **8 pads**: hot cues, memory cues, loops and phrases. **SUGGEST CUES** fills the free pads on the kicks and never changes the cues you made.
+- 🥁 **Metronome** with 3 tones, to hear if the grid is right.
+- 🏷️ **Checklist, tags, rating, genre and comment**, with search and filters.
+- 📁 **Save where you want**: keep the file in its original folder or save a checked copy in another one. The original is never touched.
+- 🪶 **Light**: the screen only exists while it is open, and it does not open while music plays.
+
+![PREPARATION, loops and tags](images/preparation_tags.png)
+
+---
+
 ## 🧠 SMART MIX: help that listens to your set
 
 Press **SMART MIX** on the top bar and the panel opens over the library, in the colors of your skin.
@@ -155,7 +173,7 @@ Separating a track into vocal, drums, bass and melody (**stems**) is being studi
 - Interface size, waveform speed and colors, full-screen library.
 - **Four waveform looks in every skin**: **3 Band**, **PRISM**, **HORIZON** and **COMET**, chosen in **VIEW**. The tracks in the library are drawn with the same look as the decks. FLEX 4 - PIONEER DJ also has Serato RGB.
 - **TRACK IDJ remembers your settings**: skin, waveform look, library folder, loop sizes, headphones and more come back as you left them.
-- Languages: **English, Português (Brasil), Español**. The skins are always in English.
+- Languages: **English, Português (Brasil), Español**. In Portuguese, the menus, library, preferences and messages are fully translated. The skins are always in English.
 
 ### 🎮 Controllers: plug and play
 - **Pioneer DDJ-FLX4**: mapping included and enabled at the first start. Jogs, pads and pad modes, mixer, Beat FX, SMART CFX, SMART FADER (opens SMART MIX), browse and load, and its sound card. The CUE and PLAY/PAUSE keys stay lit.

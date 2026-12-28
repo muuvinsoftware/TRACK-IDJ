@@ -1,5 +1,6 @@
 #include "track/beats.h"
 
+#include <algorithm>
 #include <cmath>
 #include <iterator>
 #include <unordered_map>
@@ -683,6 +684,47 @@ std::optional<BeatsPointer> Beats::tryScale(BpmScale scale) const {
     default:
         DEBUG_ASSERT(!"scale value invalid");
         return nullptr;
+    }
+
+    if (scale == BpmScale::Halve &&
+            std::any_of(m_markers.cbegin(), m_markers.cend(), [](const auto& marker) {
+                return marker.beatsTillNextMarker() % 2 != 0;
+            })) {
+        // A flexible grid can have an odd number of beats between two
+        // markers: every second line stays, exactly where it is. A marker on
+        // a line that goes away becomes one on the line before and one on
+        // the line after it.
+        std::vector<int> kept;
+        const auto keep = [&kept](int line) {
+            if (line % 2 != 0) {
+                if (kept.empty() || kept.back() < line - 1) {
+                    kept.push_back(line - 1);
+                }
+                ++line;
+            }
+            if (kept.empty() || kept.back() < line) {
+                kept.push_back(line);
+            }
+        };
+        int line = 0;
+        for (const auto& marker : std::as_const(m_markers)) {
+            keep(line);
+            line += marker.beatsTillNextMarker();
+        }
+        keep(line);
+        const auto positionOf = [this](int number) {
+            return (*(cfirstmarker() + number)).toLowerFrameBoundary();
+        };
+        std::vector<BeatMarker> halved;
+        halved.reserve(kept.size());
+        for (std::size_t i = 0; i + 1 < kept.size(); ++i) {
+            halved.push_back(BeatMarker(positionOf(kept[i]), (kept[i + 1] - kept[i]) / 2));
+        }
+        return BeatsPointer(new Beats(std::move(halved),
+                positionOf(kept.back()),
+                m_lastMarkerBpm * scaleFactor,
+                m_sampleRate,
+                m_subVersion));
     }
 
     std::vector<BeatMarker> markers;

@@ -4,6 +4,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "Controls"
 import "Flx" as Flx
+import "Prep" as Prep
 import "Theme"
 
 // Barra de menu igual a das outras skins do TRACK IDJ: relogio com a carga do
@@ -13,6 +14,10 @@ Rectangle {
     id: root
 
     property real s: 1
+    // SMART MIX (res/qml/SmartMix.qml), desenhado por esta barra
+    property var smartMix: null
+
+    signal preparationPressed
     // Comandos do menu do aplicativo (sobre, roda de tons, tela cheia)
     property var menuCommands: null
 
@@ -505,62 +510,13 @@ Rectangle {
         key: "djpros_show_sampler"
     }
 
-    // Caixa preta da barra (texto ou icone), como a referencia
-    component BarKey: Rectangle {
-        id: barKey
-
-        property string text: ""
-        property string icon: ""
-        property bool lit: false
-        property bool dim: false
-        property bool caret: false
-        property int textSize: 13
-        signal clicked
-
-        height: Math.round(23 * root.s)
-        radius: 0
-        color: lit ? Theme.accent : (barMouse.pressed ? "#303030" : (barMouse.containsMouse ? Theme.buttonHover : Theme.button))
-
-        Flx.Relevo { nome: "tecla"; canto: 44; f: root.s / 2 }
-
-        Row {
-            anchors.centerIn: parent
-            spacing: Math.round(6 * root.s)
-
-            OnyxIcon {
-                visible: barKey.icon !== ""
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.round(18 * root.s)
-                height: width
-                name: barKey.icon
-                color: barKey.dim ? "#5a5a5a" : "#d6d6d6"
-            }
-            Text {
-                renderType: Text.NativeRendering
-                visible: barKey.text !== ""
-                anchors.verticalCenter: parent.verticalCenter
-                text: barKey.text
-                color: barKey.lit ? "#ffffff" : (barKey.dim ? "#6a6a6a" : "#d6d6d6")
-                font.family: Theme.fontFamily
-                font.pixelSize: Math.round(barKey.textSize * root.s)
-            }
-            OnyxIcon {
-                visible: barKey.caret
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.round(14 * root.s)
-                height: width
-                name: "caret"
-                color: "#bdbdbd"
-            }
-        }
-        MouseArea {
-            id: barMouse
-
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: barKey.clicked()
-        }
+    // Todas as teclas da barra: o mesmo tamanho, a mesma forma e o mesmo
+    // espaco; acesas, a moldura laranja da controladora
+    component BarKey: Prep.PTecla {
+        height: Math.round(29 * root.s)
+        tam: 11.5
+        u: root.s * 1.047
+        width: Math.round(100 * root.s)
     }
 
     // ---------------- esquerda ----------------
@@ -597,44 +553,36 @@ Rectangle {
     Row {
         x: clockBox.width + Math.round(10 * root.s)
         anchors.verticalCenter: parent.verticalCenter
-        spacing: Math.round(3 * root.s)
+        spacing: Math.round(4 * root.s)
 
         // VIEW: cores, skins, tamanho, idioma e decks
         BarKey {
             id: viewKey
 
-            width: Math.round(58 * root.s)
-            text: "VIEW"
-            textSize: 11
-            caret: true
-            lit: viewMenu.visible
+            text: "VIEW ▾"
+            on: viewMenu.visible
             onClicked: viewMenu.popup(viewKey, 0, viewKey.height + 2)
         }
         // LIBRARY: pastas, varredura, analise, backup e ferramentas
         BarKey {
             id: libraryKey
 
-            width: Math.round(76 * root.s)
-            text: "LIBRARY"
-            textSize: 11
-            caret: true
-            lit: libraryMenu.visible
+            text: "LIBRARY ▾"
+            on: libraryMenu.visible
             onClicked: libraryMenu.popup(libraryKey, 0, libraryKey.height + 2)
         }
         // FX: o efeito 1 nos dois decks (BEAT FX da FLX4)
         BarKey {
-            width: Math.round(30 * root.s)
             text: "FX"
-            textSize: 11
-            lit: fx1Deck1.value > 0 || fx1Deck2.value > 0
+            on: fx1Deck1.value > 0 || fx1Deck2.value > 0
             onClicked: {
-                const on = !(fx1Deck1.value > 0 || fx1Deck2.value > 0);
-                fx1Deck1.value = on ? 1 : 0;
-                fx1Deck2.value = on ? 1 : 0;
+                const liga = !(fx1Deck1.value > 0 || fx1Deck2.value > 0);
+                fx1Deck1.value = liga ? 1 : 0;
+                fx1Deck2.value = liga ? 1 : 0;
             }
         }
-        // REC: grava o set; gravando, fica vermelho com o tempo decorrido
-        Rectangle {
+        // REC: grava o set; gravando, fica vermelha com o tempo decorrido
+        BarKey {
             id: recKey
 
             readonly property bool recording: recordingStatus.value >= 2
@@ -646,58 +594,14 @@ Rectangle {
                         + (t % 60).toString().padStart(2, "0");
             }
 
-            // Largura fixa: a barra nao pula ao comecar a gravar
-            width: Math.round(92 * root.s)
-            height: Math.round(23 * root.s)
-            radius: 0
-            color: recording ? "#b3201f"
-                    : (recMouse.pressed ? "#303030" : (recMouse.containsMouse ? Theme.buttonHover : Theme.button))
-            border.width: waiting ? 1 : 0
-            border.color: "#e5302f"
+            corAcesa: "#ffc9c4"
+            moldura: "#ff5a50"
+            on: recording || waiting
+            onClicked: toggleRecordingProxy.value = 1
+            pisca: recording || waiting
+            ponto: true
+            text: recording ? elapsed : "REC"
 
-            Flx.Relevo { nome: "tecla"; canto: 44; f: root.s / 2 }
-
-            Row {
-                anchors.centerIn: parent
-                spacing: Math.round(6 * root.s)
-
-                Rectangle {
-                    id: recDot
-
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.round(8 * root.s)
-                    height: width
-                    radius: width / 2
-                    color: recKey.recording ? "#ffffff" : "#e5302f"
-                    antialiasing: true
-
-                    SequentialAnimation on opacity {
-                        running: recKey.recording || recKey.waiting
-                        loops: Animation.Infinite
-                        alwaysRunToEnd: true
-                        NumberAnimation { to: 0.25; duration: 500 }
-                        NumberAnimation { to: 1.0; duration: 500 }
-                    }
-                }
-                Text {
-                    renderType: Text.NativeRendering
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: recKey.recording ? recKey.elapsed : "REC"
-                    color: recKey.recording ? "#ffffff" : "#d6d6d6"
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Math.round(11 * root.s)
-                    font.weight: recKey.recording ? Font.DemiBold : Font.Normal
-                    font.features: { "tnum": 1 }
-                }
-            }
-            MouseArea {
-                id: recMouse
-
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: toggleRecordingProxy.value = 1
-            }
             Mixxx.ControlProxy {
                 id: toggleRecordingProxy
 
@@ -705,18 +609,21 @@ Rectangle {
                 key: "toggle_recording"
             }
         }
-    }
-
-    // Marcador sem largura depois da grade: a tecla SMART MIX
-    // (res/qml/SmartMix.qml) procura o texto "FULL LIST" e se encaixa logo
-    // depois dele. Posicao fixa: a soma das teclas da esquerda.
-    Item {
-        readonly property string text: "FULL LIST"
-
-        x: clockBox.width + Math.round((20 + 58 + 3 + 76 + 3 + 30 + 3 + 92) * root.s)
-        y: (parent.height - height) / 2
-        width: 0
-        height: Math.round(23 * root.s)
+        // SMART MIX: o painel e o aviso vem de res/qml/SmartMix.qml
+        BarKey {
+            corAcesa: root.smartMix && root.smartMix.saving ? "#ffc9c4" : "#ffcb94"
+            moldura: root.smartMix && root.smartMix.saving ? "#ff5a50" : "#f39a45"
+            on: root.smartMix !== null && (root.smartMix.open || root.smartMix.saving)
+            onClicked: root.smartMix.pressKey()
+            text: root.smartMix ? root.smartMix.keyLabel : "SMART MIX"
+            visible: root.smartMix !== null && root.smartMix.assistant.available
+        }
+        // PREPARATION: a tela para preparar as musicas
+        BarKey {
+            on: Mixxx.Preparation.open
+            onClicked: root.preparationPressed()
+            text: "PREPARATION"
+        }
     }
 
     // ---------------- centro ----------------

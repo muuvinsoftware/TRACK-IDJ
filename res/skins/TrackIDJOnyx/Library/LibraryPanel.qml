@@ -315,7 +315,7 @@ WSearchLineEdit {
             onTriggered: Mixxx.Library.rescanLibrary()
         }
         SMenuItem {
-            text: "Remove duplicate tracks..."
+            text: "Merge duplicate tracks..."
             enabled: !Mixxx.Library.libraryScanActive
             onTriggered: Mixxx.Library.removeDuplicateTracks()
         }

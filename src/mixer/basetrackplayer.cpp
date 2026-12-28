@@ -423,6 +423,13 @@ BaseTrackPlayerImpl::BaseTrackPlayerImpl(
             jumpToSection(-1);
         }
     });
+    // SUGGEST CUES of the PREPARATION screen: the automatic cues again
+    m_pSuggestCues = std::make_unique<ControlPushButton>(ConfigKey(getGroup(), "suggest_cues"));
+    connect(m_pSuggestCues.get(), &ControlObject::valueChanged, this, [this](double v) {
+        if (v > 0 && m_pLoadedTrack) {
+            scheduleSmartCues(m_pLoadedTrack, 0, true, true);
+        }
+    });
     m_pDropNext = std::make_unique<ControlPushButton>(ConfigKey(getGroup(), "pulse_drop_next"));
     connect(m_pDropNext.get(), &ControlObject::valueChanged, this, [this](double v) {
         if (v > 0) {
@@ -927,11 +934,12 @@ void BaseTrackPlayerImpl::scheduleSyncOnLoad(TrackPointer pTrack, int attempt) {
     });
 }
 
-void BaseTrackPlayerImpl::scheduleSmartCues(TrackPointer pTrack, int attempt, bool redoCues) {
+void BaseTrackPlayerImpl::scheduleSmartCues(
+        TrackPointer pTrack, int attempt, bool redoCues, bool force) {
     constexpr int kRetryMs = 500;
     constexpr int kMaxAttempts = 240;
     const TrackWeakPointer pWeakTrack = pTrack;
-    QTimer::singleShot(attempt == 0 ? 0 : kRetryMs, this, [this, pWeakTrack, attempt, redoCues]() {
+    QTimer::singleShot(attempt == 0 ? 0 : kRetryMs, this, [this, pWeakTrack, attempt, redoCues, force]() {
         const TrackPointer pTrack = pWeakTrack.lock();
         if (!pTrack || pTrack != m_pLoadedTrack) {
             return;
@@ -940,9 +948,10 @@ void BaseTrackPlayerImpl::scheduleSmartCues(TrackPointer pTrack, int attempt, bo
         // The version of the analysis that placed them is kept per track,
         // the ones of an older version are redone.
         constexpr int kSmartCueVersion = BeatUtils::kSmartCueVersion;
-        if (m_pConfig->getValue(ConfigKey(QStringLiteral("[Controls]"),
-                                        QStringLiteral("smart_cues")),
-                    true)) {
+        if (force ||
+                m_pConfig->getValue(ConfigKey(QStringLiteral("[Controls]"),
+                                            QStringLiteral("smart_cues")),
+                        true)) {
             const ConfigKey versionKey(QStringLiteral("[SmartCues]"), pTrack->getId().toString());
             const bool redo = redoCues ||
                     m_pConfig->getValue(versionKey, 0) < kSmartCueVersion;
@@ -951,7 +960,7 @@ void BaseTrackPlayerImpl::scheduleSmartCues(TrackPointer pTrack, int attempt, bo
             if (!BeatUtils::placeSmartCues(pTrack, getGroup(), redo, &structure)) {
                 // The waveform is not ready yet (still being analyzed)
                 if (attempt < kMaxAttempts) {
-                    scheduleSmartCues(pTrack, attempt + 1, redoCues);
+                    scheduleSmartCues(pTrack, attempt + 1, redoCues, force);
                 }
                 return;
             }

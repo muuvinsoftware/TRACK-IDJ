@@ -138,15 +138,14 @@ void DlgPrefBeats::updateGui() {
     // a fixed tempo only tells it
     m_bFixedTempoEnabled = false;
     m_bFastAnalysisEnabled = false;
-    checkBoxFixedTempo->setText(QStringLiteral(
-            "Beatgrid flexivel sempre ativo: a grade acompanha o andamento de "
-            "cada musica (fixa quando o andamento e constante)"));
-    checkBoxFixedTempo->setToolTip(QStringLiteral(
-            "O beatgrid flexivel fica sempre ligado, em todas as musicas, "
-            "automaticamente. A analise faz uma grade fixa quando o andamento "
-            "e constante e um mapa de batidas que segue a musica quando ela "
-            "acelera ou desacelera. Musicas com grade fixa antiga sao "
-            "analisadas de novo sozinhas."));
+    checkBoxFixedTempo->setText(tr(
+            "Flexible beatgrid always on: the grid follows the tempo of each "
+            "track (fixed when the tempo is constant)"));
+    checkBoxFixedTempo->setToolTip(tr(
+            "The flexible beatgrid is always on, for every track. The analysis "
+            "makes a fixed grid when the tempo is constant and a map of beats "
+            "that follows the music when it speeds up or slows down. Tracks "
+            "with an old fixed grid are analyzed again by themselves."));
     checkBoxFixedTempo->setEnabled(false);
     comboBoxBeatPlugin->setEnabled(m_bAnalyzerEnabled);
     checkBoxAnalyzerEnabled->setChecked(m_bAnalyzerEnabled);
