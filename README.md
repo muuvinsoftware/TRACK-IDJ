@@ -65,7 +65,7 @@ The whole controller in **3D and 4K**, in its real proportions, with relief, lig
 
 ### Titan — everything at hand
 
-Three effects per deck always visible, pads, beat jump, loops, the **TRACK IDJ LIMITER**, the **⇄ MIX** assistant and the **BASS CLASH** warning, all without opening a menu.
+Three effects per deck always visible, pads, beat jump, loops, the **⇄ MIX** assistant and the **BASS CLASH** warning, all without opening a menu.
 
 ![Titan skin](images/skin_titan.png)
 
@@ -158,18 +158,18 @@ Separating a track into vocal, drums, bass and melody (**stems**) is being studi
 - Trim, 3-band EQ, filter (CFX), channel faders, smooth crossfader, headphone cue and booth.
 - **SMART CFX**: the CFX knobs play a combined effect instead of the filter; SHIFT + SMART CFX on the DDJ-FLX4 picks the next one.
 - **Beat FX** like on the DDJ-FLX4 and effect units with Echo, Delay, Reverb, Flanger, Phaser, Filter, Digital LoFi, Gater, Tremolo, Autopan, Pitch shift, Glitch, Stutter, Beatmasher, Compressor and more.
-- **TRACK IDJ LIMITER**: protects the master and your recordings (gain, true-peak ceiling, character) and shows the loudness of the set in LUFS.
+- **Professional playing level**: every analyzed track is brought to the level of a DJ set (-12 LUFS), never above its own level, and the MASTER knob gives its level early in the turn. The only protection left acts when the sum of the decks goes over full scale.
 - **BASS CLASH** warning and **mono bass while mixing**. It only warns, and never touches the EQ, the volume or the knobs.
 - **⇄ MIX assistant**: shows when to bring the next track in, by phrase.
 
 ### 📚 Library
-- **Track Radar**: up to 50 tracks of your collection that mix best with the track on air, ranked by harmonic key (Camelot), BPM (including half and double tempo) and energy. Recently played tracks and tracks on a deck are left out.
+- **MATCHES** (Track Radar): one key under the folders shows up to 50 tracks of your collection that mix best with the track on air, ranked by harmonic key (Camelot), BPM (including half and double tempo) and energy. The tempo and the key are those you hear, with the tempo fader, and the list follows the track on air. Recently played tracks and tracks on a deck are left out.
 - **Matching tracks** highlighted in color while you play.
 - **Merge duplicate tracks**: playlists, crates, cues, locked grid, key, rating and play counts are merged into one track (the copies can go to the Recycle Bin).
 - Playlists, crates, full set **history** with export, **Auto DJ**, track properties and tag editing, **backup and restore**.
 
 ### 🔴 Recording and view
-- **REC** records the master (after the limiter) to WAV, FLAC, MP3 and other formats.
+- **REC** records the master to WAV, FLAC, MP3 and other formats.
 - Interface size, waveform speed and colors, full-screen library.
 - **Four waveform looks in every skin**: **3 Band**, **PRISM**, **HORIZON** and **COMET**, chosen in **VIEW**. The tracks in the library are drawn with the same look as the decks. FLEX 4 - PIONEER DJ also has Serato RGB.
 - **TRACK IDJ remembers your settings**: skin, waveform look, library folder, loop sizes, headphones and more come back as you left them.

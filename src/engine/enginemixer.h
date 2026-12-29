@@ -7,7 +7,6 @@
 #include "engine/enginemetronome.h"
 #include "engine/lookaheadlimiter.h"
 #include "engine/monobass.h"
-#include "engine/prolimiter.h"
 #include <atomic>
 #include <gsl/pointers>
 #include <memory>
@@ -366,15 +365,6 @@ class EngineMixer : public QObject, public AudioSource {
     double m_smoothMixHpIn[2]{0.0, 0.0};
     double m_smoothMixHpOut[2]{0.0, 0.0};
     double m_smoothMixCorrection[2]{0.0, 0.0}; // dB, smoothed
-    // TRACK IDJ LIMITER (maximizer) of the main mix, before the recording
-    void processProLimiter(std::size_t bufferSize);
-    std::unique_ptr<ControlPushButton> m_pProLimiter;
-    std::unique_ptr<ControlPotmeter> m_pProLimiterGain;
-    std::unique_ptr<ControlPotmeter> m_pProLimiterCeiling;
-    std::unique_ptr<ControlPotmeter> m_pProLimiterCharacter;
-    std::unique_ptr<ControlObject> m_pProLimiterReduction;
-    std::unique_ptr<ControlObject> m_pProLimiterLoudness;
-    mixxx::ProLimiter m_proLimiter;
     std::atomic<unsigned int> m_numMicsConfigured;
     const ChannelHandleAndGroup m_mainHandle;
     const ChannelHandleAndGroup m_headphoneHandle;

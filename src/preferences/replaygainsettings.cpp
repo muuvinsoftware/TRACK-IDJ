@@ -15,16 +15,31 @@ const char* kReplayGainReanalyze = "ReplayGainReanalyze";
 
 const char* kReplayGainEnabled = "ReplayGainEnabled";
 
-constexpr int kInitialDefaultBoostDefault = -6;
+const char* kLevelVersion = "DefaultLevelVersion";
 } // anonymous namespace
 
 ReplayGainSettings::ReplayGainSettings(UserSettingsPointer pConfig)
     : m_pConfig(pConfig) {
 }
 
+void ReplayGainSettings::updateDefaultLevels() {
+    const ConfigKey versionKey(kConfigKey, kLevelVersion);
+    if (m_pConfig->getValue(versionKey, 1) >= 2) {
+        return;
+    }
+    m_pConfig->setValue(versionKey, 2);
+    if (getInitialReplayGainBoost() == 0) {
+        setInitialReplayGainBoost(kInitialReplayGainBoostDefault);
+    }
+    if (getInitialDefaultBoost() == -6) {
+        setInitialDefaultBoost(kInitialDefaultBoostDefault);
+    }
+}
+
 int ReplayGainSettings::getInitialReplayGainBoost() const {
     return m_pConfig->getValue(
-            ConfigKey(kConfigKey, kInitialReplayGainBoost), 0);
+            ConfigKey(kConfigKey, kInitialReplayGainBoost),
+            kInitialReplayGainBoostDefault);
 }
 
 void ReplayGainSettings::setInitialReplayGainBoost(int value) {

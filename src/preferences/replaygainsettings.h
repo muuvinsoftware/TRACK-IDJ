@@ -7,6 +7,15 @@ class ReplayGainSettings {
   public:
     ReplayGainSettings(UserSettingsPointer pConfig);
 
+    /// The tracks play at the level of a DJ set (-12 LUFS, with room for two
+    /// decks at the same time) and not at the -18
+    /// LUFS of ReplayGain
+    static constexpr int kInitialReplayGainBoostDefault = 6;
+    static constexpr int kInitialDefaultBoostDefault = -4;
+    /// Moves a profile that still has the old default levels to the new ones,
+    /// once. A level chosen by the user stays.
+    void updateDefaultLevels();
+
     int getInitialReplayGainBoost() const;
     void setInitialReplayGainBoost(int value);
     int getInitialDefaultBoost() const;

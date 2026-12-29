@@ -196,6 +196,10 @@ BaseTrackTableModel::BaseTrackTableModel(
             &PlayerInfo::currentPlayingTrackChanged,
             this,
             &BaseTrackTableModel::slotPlayingTrackChanged);
+    connect(&PlayerInfo::instance(),
+            &PlayerInfo::currentPlayingTempoChanged,
+            this,
+            &BaseTrackTableModel::slotPlayingTrackChanged);
     connect(&compatibleTrackColorNotifier(),
             &CompatibleTrackColorNotifier::changed,
             this,
@@ -1186,8 +1190,8 @@ QMimeData* BaseTrackTableModel::mimeData(
 
 void BaseTrackTableModel::slotPlayingTrackChanged(TrackPointer pTrack) {
     // The reference of the compatible tracks
-    m_playingKey = pTrack ? pTrack->getKeys().getGlobalKey() : mixxx::track::io::key::INVALID;
-    m_playingBpm = pTrack ? pTrack->getBpm() : 0.0;
+    m_playingKey = PlayerInfo::instance().getPlayingKey(pTrack);
+    m_playingBpm = PlayerInfo::instance().getPlayingBpm(pTrack);
     m_playingEnergy = pTrack ? pTrack->getEnergy() : 0;
     m_playingTrackId = pTrack ? pTrack->getId() : TrackId();
     repaintRowBackgrounds();

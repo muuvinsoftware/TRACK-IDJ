@@ -297,6 +297,48 @@ WSearchLineEdit {
         }
     }
 
+    // MATCHES: the tracks that mix with the one playing, by key and tempo
+    // (with the tempo fader), the best first. Again: back to all tracks.
+    Mixxx.ControlProxy {
+        id: matchesProxy
+
+        group: "[Library]"
+        key: "show_matches"
+    }
+    Rectangle {
+        id: matchesKey
+
+        readonly property bool lit: matchesProxy.value > 0
+
+        x: root.sidebarHidden ? Math.round(2 * root.s) : Math.round(10 * root.s)
+        y: root.sidebarHidden ? sidebarToggle.y - height - Math.round(4 * root.s) : sidebarToggle.y
+        width: root.sidebarHidden ? sidebarToggle.width : sidebarToggle.width
+        height: root.sidebarHidden ? Math.round(84 * root.s) : root.toggleHeight
+        radius: 3
+        color: matchesKey.lit ? Theme.tint(Theme.accent) : matchesArea.pressed || matchesArea.containsMouse ? Theme.buttonHover : Theme.button
+        border.color: matchesProxy.value > 0 ? Theme.accent : Theme.border
+
+        Text {
+            renderType: Text.NativeRendering
+            anchors.centerIn: parent
+            rotation: root.sidebarHidden ? -90 : 0
+            text: "MATCHES"
+            color: matchesKey.lit ? Theme.accent : matchesArea.containsMouse ? Theme.text : Theme.textDim
+            font.family: Theme.fontFamily
+            font.pixelSize: Math.round(10 * root.s)
+            font.bold: true
+        }
+
+        MouseArea {
+            id: matchesArea
+
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: matchesProxy.value = matchesKey.lit ? 0 : 1
+        }
+    }
+
     // ---------------- barra de ferramentas ----------------
     // Esquerda (sobre a lista lateral): novo crate, nova playlist, smart
     // crates e busca. Direita: colunas (mostra/esconde a lista lateral),

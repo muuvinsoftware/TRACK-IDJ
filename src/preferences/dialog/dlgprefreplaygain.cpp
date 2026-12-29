@@ -17,6 +17,7 @@ DlgPrefReplayGain::DlgPrefReplayGain(QWidget* parent, UserSettingsPointer pConfi
           m_replayGainBoost(kConfigKey, kReplayGainBoost),
           m_defaultBoost(kConfigKey, kDefaultBoost),
           m_enabled(kConfigKey, kReplayGainEnabled) {
+    m_rgSettings.updateDefaultLevels();
     setupUi(this);
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
@@ -106,12 +107,10 @@ void DlgPrefReplayGain::slotResetToDefaults() {
     radioButtonRG2->setChecked(true);
     checkBoxReanalyze->setChecked(false);
     checkBoxReanalyze->setEnabled(true);
-    SliderReplayGainBoost->setValue(0);
-    setLabelCurrentReplayGainBoost(0);
-    SliderDefaultBoost->setValue(-6);
-    LabelCurrentDefaultBoost->setText("-6 dB");
+    SliderReplayGainBoost->setValue(ReplayGainSettings::kInitialReplayGainBoostDefault);
+    setLabelCurrentReplayGainBoost(ReplayGainSettings::kInitialReplayGainBoostDefault);
 
-    int iDefaultBoost = m_rgSettings.getInitialDefaultBoost();
+    const int iDefaultBoost = ReplayGainSettings::kInitialDefaultBoostDefault;
     SliderDefaultBoost->setValue(iDefaultBoost);
     LabelCurrentDefaultBoost->setText(
             QString("%1 dB").arg(iDefaultBoost));

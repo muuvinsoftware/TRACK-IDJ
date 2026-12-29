@@ -32,6 +32,15 @@
 #include "util/samplebuffer.h"
 
 namespace {
+
+/// The MASTER knob gives most of the level early in its turn (the knob of a
+/// controller such as the DDJ-FLX4 also sets the level of its own output, so a
+/// plain taper turned the sound down twice). Silent at 0, 0 dB at the end and
+/// never above it.
+CSAMPLE_GAIN mainOutputGain(double knobGain) {
+    const double rest = 1.0 - std::clamp(knobGain, 0.0, 1.0);
+    return static_cast<CSAMPLE_GAIN>(1.0 - rest * rest * rest);
+}
 const QString kAppGroup = QStringLiteral("[App]");
 
 const QString kLegacyGroup = QStringLiteral("[Master]");
@@ -210,25 +219,6 @@ EngineMixer::EngineMixer(UserSettingsPointer pConfig,
             ConfigKey(group, QStringLiteral("pulse_smooth_mix")), true, 1.0);
     m_pSmoothMix->setButtonMode(mixxx::control::ButtonMode::Toggle);
 
-    // TRACK IDJ LIMITER of the main mix (on, 0 dB, ceiling -1 dBTP; remembered)
-    m_pProLimiter = std::make_unique<ControlPushButton>(
-            ConfigKey(group, QStringLiteral("pulse_limiter")), true, 1.0);
-    m_pProLimiter->setButtonMode(mixxx::control::ButtonMode::Toggle);
-    m_pProLimiterGain = std::make_unique<ControlPotmeter>(
-            ConfigKey(group, QStringLiteral("pulse_limiter_gain")),
-            0.0, 12.0, false, true, false, true, 0.0);
-    m_pProLimiterCeiling = std::make_unique<ControlPotmeter>(
-            ConfigKey(group, QStringLiteral("pulse_limiter_ceiling")),
-            -3.0, -0.1, false, true, false, true, -1.0);
-    m_pProLimiterCharacter = std::make_unique<ControlPotmeter>(
-            ConfigKey(group, QStringLiteral("pulse_limiter_character")),
-            0.0, 1.0, false, true, false, true, 0.5);
-    m_pProLimiterReduction = std::make_unique<ControlObject>(
-            ConfigKey(group, QStringLiteral("pulse_limiter_reduction")));
-    m_pProLimiterReduction->setReadOnly();
-    m_pProLimiterLoudness = std::make_unique<ControlObject>(
-            ConfigKey(group, QStringLiteral("pulse_limiter_lufs")));
-    m_pProLimiterLoudness->setReadOnly();
     m_pHeadSplitEnabled->set(0.0);
 
     // zero out otherwise uninitialized buffers
@@ -653,11 +643,9 @@ void EngineMixer::process(const std::size_t bufferSize) {
             }
 
             // Apply main gain
-            CSAMPLE_GAIN mainGain = static_cast<CSAMPLE_GAIN>(m_pMainGain->get());
+            CSAMPLE_GAIN mainGain = mainOutputGain(m_pMainGain->get());
             SampleUtil::applyRampingGain(m_main.data(), m_mainGainOld, mainGain, bufferSize);
             m_mainGainOld = mainGain;
-            // TRACK IDJ LIMITER: the set heard and the set recorded
-            processProLimiter(bufferSize);
 
             // Record/broadcast signal is the same as the main output
             if (sidechainMixRequired()) {
@@ -701,15 +689,13 @@ void EngineMixer::process(const std::size_t bufferSize) {
             }
 
             // Apply main gain
-            CSAMPLE_GAIN mainGain = static_cast<CSAMPLE_GAIN>(m_pMainGain->get());
+            CSAMPLE_GAIN mainGain = mainOutputGain(m_pMainGain->get());
             SampleUtil::applyRampingGain(
                     m_main.data(),
                     m_mainGainOld,
                     mainGain,
                     bufferSize);
             m_mainGainOld = mainGain;
-            // TRACK IDJ LIMITER: the set heard and the set recorded
-            processProLimiter(bufferSize);
 
             // Record/broadcast signal is the same as the main output
             if (sidechainMixRequired()) {
@@ -751,15 +737,13 @@ void EngineMixer::process(const std::size_t bufferSize) {
             }
 
             // Apply main gain
-            CSAMPLE_GAIN mainGain = static_cast<CSAMPLE_GAIN>(m_pMainGain->get());
+            CSAMPLE_GAIN mainGain = mainOutputGain(m_pMainGain->get());
             SampleUtil::applyRampingGain(
                     m_main.data(),
                     m_mainGainOld,
                     mainGain,
                     bufferSize);
             m_mainGainOld = mainGain;
-            // TRACK IDJ LIMITER: the set heard and the set recorded
-            processProLimiter(bufferSize);
             if (sidechainMixRequired()) {
                 m_sidechainMix.copy(m_main, bufferSize);
 
@@ -803,7 +787,7 @@ void EngineMixer::process(const std::size_t bufferSize) {
         // record/broadcast signal
         if (m_pEngineEffectsManager) {
             GroupFeatureState mainFeatures;
-            mainFeatures.gain = m_pMainGain->get();
+            mainFeatures.gain = mainOutputGain(m_pMainGain->get());
             m_pEngineEffectsManager->processPostFaderInPlace(
                     m_mainOutputHandle.handle(),
                     m_mainHandle.handle(),
@@ -905,7 +889,7 @@ void EngineMixer::applyMainEffects(std::size_t bufferSize) {
     // Apply main effects
     if (m_pEngineEffectsManager) {
         GroupFeatureState mainFeatures;
-        mainFeatures.gain = m_pMainGain->get();
+        mainFeatures.gain = mainOutputGain(m_pMainGain->get());
         m_pEngineEffectsManager->processPostFaderInPlace(m_mainHandle.handle(),
                 m_mainHandle.handle(),
                 m_main.data(),
@@ -1185,18 +1169,6 @@ void EngineMixer::registerNonEngineChannelSoundIO(gsl::not_null<SoundManager*> p
 
 bool EngineMixer::sidechainMixRequired() const {
     return m_pEngineSideChain && !m_bExternalRecordBroadcastInputConnected;
-}
-
-void EngineMixer::processProLimiter(std::size_t bufferSize) {
-    mixxx::ProLimiter::Settings settings;
-    settings.enabled = m_pProLimiter->toBool();
-    settings.gainDb = m_pProLimiterGain->get();
-    settings.ceilingDb = m_pProLimiterCeiling->get();
-    settings.character = m_pProLimiterCharacter->get();
-    m_proLimiter.setSampleRate(m_sampleRate.toDouble());
-    m_proLimiter.process(m_main.data(), bufferSize, settings);
-    m_pProLimiterReduction->forceSet(m_proLimiter.reductionDb());
-    m_pProLimiterLoudness->forceSet(m_proLimiter.loudnessLufs());
 }
 
 // Smooth Mix. The loudness of each side of the crossfader (left and right

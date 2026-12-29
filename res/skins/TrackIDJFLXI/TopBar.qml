@@ -6,7 +6,7 @@ import "Controls"
 import "Theme"
 
 // Minimal top bar. Left: settings, recording (elapsed and start time while
-// it runs), the TRACK IDJ LIMITER with its RGB meter and the EXIBIR / DECKS / BIBLIOTECA menus that hold everything
+// it runs), the EXIBIR / DECKS / BIBLIOTECA menus that hold everything
 // that is not needed all the time. Middle: logo. Right: CPU load, the
 // NÍVEIS popup (booth / phones), the master level and meter, the clock.
 // Mixer levels live in [Master] (the VU meter in [Main]).
@@ -501,13 +501,6 @@ Rectangle {
             font.family: Theme.fontFamily
             font.pixelSize: Math.round(11 * root.s)
             font.bold: true
-        }
-        // TRACK IDJ LIMITER do master e o VU RGB deitado
-        ProLimiterControl {
-            Layout.leftMargin: Math.round(4 * root.s)
-            Layout.fillHeight: true
-            s: root.s
-            buttonHeight: root.buttonHeight
         }
         Item {
             Layout.preferredWidth: Math.round(8 * root.s)

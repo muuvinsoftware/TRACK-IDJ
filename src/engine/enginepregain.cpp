@@ -89,7 +89,10 @@ void EnginePregain::process(CSAMPLE* pInOut, const std::size_t bufferSize) {
         // So we need to alter gain each time ::process is called.
 
         const CSAMPLE_GAIN fullReplayGainBoost =
-                fReplayGain * static_cast<CSAMPLE_GAIN>(s_pReplayGainBoost->get());
+                math_min(fReplayGain * static_cast<CSAMPLE_GAIN>(s_pReplayGainBoost->get()),
+                        // The boost brings a track up to its own level, not
+                        // above it: its peaks already reach full scale there
+                        math_max(fReplayGain, 1.0f));
 
         // This means that a ReplayGain value has been calculated after the
         // track has been loaded

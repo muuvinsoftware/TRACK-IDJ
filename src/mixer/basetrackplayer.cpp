@@ -294,6 +294,13 @@ BaseTrackPlayerImpl::BaseTrackPlayerImpl(
     // instead of starting at the center
     {
         const ConfigKey savedPregainKey(getGroup(), QStringLiteral("SavedPregain"));
+        // Saved when the tracks played 6 dB lower, to make up for it: once back
+        // to the center
+        const ConfigKey levelVersionKey(getGroup(), QStringLiteral("SavedPregainVersion"));
+        if (m_pConfig->getValue(levelVersionKey, 1) < 2) {
+            m_pConfig->setValue(levelVersionKey, 2);
+            m_pConfig->setValue(savedPregainKey, 1.0);
+        }
         const double savedPregain = m_pConfig->getValue(savedPregainKey, 1.0);
         if (savedPregain > 0.0 && savedPregain != 1.0) {
             m_pPreGain->set(savedPregain);

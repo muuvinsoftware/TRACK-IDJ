@@ -16,6 +16,7 @@
 #include <cmath>
 #include <vector>
 
+#include "control/controlpushbutton.h"
 #include "library/basetracktablemodel.h"
 #include "library/library.h"
 #include "library/librarytablemodel.h"
@@ -161,6 +162,26 @@ SmartCrateFeature::SmartCrateFeature(Library* pLibrary, UserSettingsPointer pCon
             &PlayerInfo::currentPlayingTrackChanged,
             this,
             &SmartCrateFeature::slotCurrentPlayingTrackChanged);
+    connect(&PlayerInfo::instance(),
+            &PlayerInfo::currentPlayingTempoChanged,
+            this,
+            &SmartCrateFeature::slotCurrentPlayingTrackChanged);
+
+    m_pShowMatches = std::make_unique<ControlPushButton>(
+            ConfigKey(QStringLiteral("[Library]"), QStringLiteral("show_matches")));
+    m_pShowMatches->setButtonMode(mixxx::control::ButtonMode::Toggle);
+    connect(m_pShowMatches.get(),
+            &ControlObject::valueChanged,
+            this,
+            &SmartCrateFeature::slotShowMatches);
+    connect(pLibrary,
+            &Library::showTrackModel,
+            this,
+            &SmartCrateFeature::slotShowTrackModel);
+    connect(pLibrary,
+            &Library::switchToView,
+            this,
+            &SmartCrateFeature::slotSwitchToView);
 
     // Automatic BPM and key crates, rebuilt a moment after library changes
     m_autoCratesTimer.setSingleShot(true);
@@ -178,6 +199,35 @@ SmartCrateFeature::SmartCrateFeature(Library* pLibrary, UserSettingsPointer pCon
     connect(pTrackCollection, &TrackCollection::tracksChanged, this, scheduleUpdate);
     connect(pTrackCollection, &TrackCollection::tracksRemoved, this, scheduleUpdate);
     slotUpdateAutoCrates();
+}
+
+SmartCrateFeature::~SmartCrateFeature() = default;
+
+void SmartCrateFeature::setActiveView(ActiveView view) {
+    m_activeView = view;
+    // Does not come back to slotShowMatches
+    m_pShowMatches->set(view == ActiveView::Suggestions ? 1.0 : 0.0);
+}
+
+void SmartCrateFeature::slotShowMatches(double value) {
+    const bool shown = m_activeView == ActiveView::Suggestions;
+    if (value > 0.0 && !shown) {
+        m_pLibrary->showFeature(QStringLiteral("SmartCrateFeature"));
+    } else if (value <= 0.0 && shown) {
+        m_pLibrary->showFeature(QStringLiteral("MixxxLibraryFeature"));
+    }
+}
+
+void SmartCrateFeature::slotShowTrackModel(QAbstractItemModel* pModel) {
+    if (pModel != m_pTableModel) {
+        setActiveView(ActiveView::None);
+    }
+}
+
+void SmartCrateFeature::slotSwitchToView(const QString& view) {
+    if (view != Library::trackViewName()) {
+        setActiveView(ActiveView::None);
+    }
 }
 
 void SmartCrateFeature::slotUpdateAutoCrates() {
@@ -341,14 +391,14 @@ QString SmartCrateFeature::buildSuggestionQuery(const TrackPointer& pTrack) {
         return QString();
     }
     QStringList terms;
-    const auto key = pTrack->getKey();
+    const auto key = PlayerInfo::instance().getPlayingKey(pTrack);
     if (key != mixxx::track::io::key::INVALID) {
         // Open Key notation is notation-independent for the parser and
         // fuzzy (~) matching expands to all harmonically compatible keys.
         terms << QStringLiteral("~key:") +
                         KeyUtils::keyToString(key, KeyUtils::KeyNotation::OpenKey);
     }
-    const double bpm = pTrack->getBpm();
+    const double bpm = PlayerInfo::instance().getPlayingBpm(pTrack);
     if (bpm > 0.0) {
         // Fuzzy BPM matching uses the range configured in the library
         // preferences and also matches half/double tempo.
@@ -367,8 +417,8 @@ QString SmartCrateFeature::buildRadarQuery(const TrackPointer& pTrack) const {
     if (!pTrack) {
         return QString();
     }
-    const auto playingKey = pTrack->getKey();
-    const double playingBpm = pTrack->getBpm();
+    const auto playingKey = PlayerInfo::instance().getPlayingKey(pTrack);
+    const double playingBpm = PlayerInfo::instance().getPlayingBpm(pTrack);
     if (playingKey == mixxx::track::io::key::INVALID || playingBpm <= 0.0) {
         return QString();
     }
@@ -474,18 +524,29 @@ void SmartCrateFeature::activateChild(const QModelIndex& index) {
     showSmartCrate(crateIndexFromModelIndex(index));
 }
 
-void SmartCrateFeature::showSuggestions() {
-    const TrackPointer pTrack = PlayerInfo::instance().getCurrentPlayingTrack();
+QString SmartCrateFeature::buildMatchesQuery() const {
+    TrackPointer pTrack = PlayerInfo::instance().getCurrentPlayingTrack();
+    if (!pTrack) {
+        // Nothing plays: the track waiting on a deck
+        const QMap<QString, TrackPointer> loaded = PlayerInfo::instance().getLoadedTracks();
+        pTrack = loaded.value(QStringLiteral("[Channel1]"));
+        if (!pTrack) {
+            pTrack = loaded.value(QStringLiteral("[Channel2]"));
+        }
+    }
     QString query = buildRadarQuery(pTrack);
     if (query.isEmpty()) {
         query = buildSuggestionQuery(pTrack);
     }
-    if (query.isEmpty()) {
-        // Nothing is playing (or the track is not analyzed yet): match
-        // nothing instead of showing the whole library.
-        query = QStringLiteral("id:0");
-    }
-    m_activeView = ActiveView::Suggestions;
+    // No track (or not analyzed yet): match nothing instead of showing the
+    // whole library
+    return query.isEmpty() ? QStringLiteral("id:0") : query;
+}
+
+void SmartCrateFeature::showSuggestions() {
+    const QString query = buildMatchesQuery();
+    m_matchesQuery = query;
+    setActiveView(ActiveView::Suggestions);
     m_activeCrateIndex = -1;
     emit saveModelState();
     m_pTableModel->setExtraFilter(query);
@@ -498,7 +559,7 @@ void SmartCrateFeature::showSmartCrate(int crateIndex) {
     if (crateIndex < 0 || crateIndex >= m_smartCrates.size()) {
         return;
     }
-    m_activeView = ActiveView::SmartCrate;
+    setActiveView(ActiveView::SmartCrate);
     m_activeCrateIndex = crateIndex;
     emit saveModelState();
     m_pTableModel->setExtraFilter(m_smartCrates.at(crateIndex).query);
@@ -508,7 +569,7 @@ void SmartCrateFeature::showSmartCrate(int crateIndex) {
 }
 
 void SmartCrateFeature::showQuery(const QString& query) {
-    m_activeView = ActiveView::AutoCrate;
+    setActiveView(ActiveView::AutoCrate);
     m_activeCrateIndex = -1;
     emit saveModelState();
     m_pTableModel->setExtraFilter(query);
@@ -518,17 +579,19 @@ void SmartCrateFeature::showQuery(const QString& query) {
 }
 
 void SmartCrateFeature::slotCurrentPlayingTrackChanged(TrackPointer pTrack) {
-    Q_UNUSED(pTrack);
-    // Keep the suggestions in sync with the deck that is audible.
-    if (m_activeView == ActiveView::Suggestions) {
-        const TrackPointer pCurrent = PlayerInfo::instance().getCurrentPlayingTrack();
-        QString query = buildRadarQuery(pCurrent);
-        if (query.isEmpty()) {
-            query = buildSuggestionQuery(pCurrent);
-        }
-        m_pTableModel->setExtraFilter(query.isEmpty() ? QStringLiteral("id:0") : query);
-        m_pTableModel->select();
+    // Keep the matches in sync with the deck that is audible. With the music
+    // stopped the last list stays; a list that did not change is not reloaded,
+    // so the selection is kept.
+    if (!pTrack || m_activeView != ActiveView::Suggestions) {
+        return;
     }
+    const QString query = buildMatchesQuery();
+    if (query == m_matchesQuery) {
+        return;
+    }
+    m_matchesQuery = query;
+    m_pTableModel->setExtraFilter(query);
+    m_pTableModel->select();
 }
 
 void SmartCrateFeature::onRightClick(const QPoint& globalPos) {

@@ -130,6 +130,11 @@ class Library: public QObject {
     /// "AnalysisFeature", "BrowseFeature") and selects it in the sidebar.
     bool showFeature(const QString& featureClassName);
 
+    /// Name of the view with the track list, as told by switchToView
+    static const QString& trackViewName() {
+        return m_sTrackViewName;
+    }
+
     static const QString kAutoDJViewName;
 
     bool requestAddDir(const QString& directory);

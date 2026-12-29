@@ -1,10 +1,13 @@
 // Helper class to have easy access
 #include "mixer/playerinfo.h"
 
+#include <cmath>
+
 #include "engine/channels/enginechannel.h"
 #include "engine/enginexfader.h"
 #include "mixer/playermanager.h"
 #include "moc_playerinfo.cpp"
+#include "track/keyutils.h"
 #include "track/track.h"
 #include "util/compatibility/qmutex.h"
 
@@ -130,6 +133,7 @@ bool PlayerInfo::isFileLoaded(const QString& track_location) const {
 void PlayerInfo::timerEvent(QTimerEvent* pTimerEvent) {
     Q_UNUSED(pTimerEvent);
     updateCurrentPlayingDeck();
+    updateCurrentPlayingTempo();
 }
 
 void PlayerInfo::updateCurrentPlayingDeck() {
@@ -203,6 +207,55 @@ TrackPointer PlayerInfo::getCurrentPlayingTrack() {
         return getTrackInfo(PlayerManager::groupForDeck(deck));
     }
     return TrackPointer();
+}
+
+double PlayerInfo::getPlayingBpm(const TrackPointer& pTrack) {
+    if (!pTrack) {
+        return 0.0;
+    }
+    const double bpm = pTrack->getBpm();
+    const int deck = getCurrentPlayingDeck();
+    if (deck < 0 || getCurrentPlayingTrack() != pTrack) {
+        return bpm;
+    }
+    const auto locker = lockMutex(&m_mutex);
+    const double ratio = getDeckControls(deck)->m_rateRatio.get();
+    return ratio > 0.0 ? bpm * ratio : bpm;
+}
+
+mixxx::track::io::key::ChromaticKey PlayerInfo::getPlayingKey(const TrackPointer& pTrack) {
+    if (!pTrack) {
+        return mixxx::track::io::key::INVALID;
+    }
+    const auto key = pTrack->getKey();
+    const int deck = getCurrentPlayingDeck();
+    if (deck < 0 || getCurrentPlayingTrack() != pTrack) {
+        return key;
+    }
+    const auto locker = lockMutex(&m_mutex);
+    const double pitch = getDeckControls(deck)->m_pitch.get();
+    return KeyUtils::scaleKeySteps(key, static_cast<int>(std::lround(pitch)));
+}
+
+void PlayerInfo::updateCurrentPlayingTempo() {
+    const TrackPointer pTrack = getCurrentPlayingTrack();
+    if (!pTrack) {
+        return;
+    }
+    const double bpm = getPlayingBpm(pTrack);
+    const auto key = getPlayingKey(pTrack);
+    // Only when the fader is at rest (the same as at the last check), and only
+    // for a change that can be heard in the mix (0.5 %)
+    const bool settled = key == m_checkedKey && std::abs(bpm - m_checkedBpm) < 0.05;
+    m_checkedBpm = bpm;
+    m_checkedKey = key;
+    if (!settled ||
+            (key == m_toldKey && std::abs(bpm - m_toldBpm) <= m_toldBpm * 0.005)) {
+        return;
+    }
+    m_toldBpm = bpm;
+    m_toldKey = key;
+    emit currentPlayingTempoChanged(pTrack);
 }
 
 PlayerInfo::DeckControls* PlayerInfo::getDeckControls(int i) {

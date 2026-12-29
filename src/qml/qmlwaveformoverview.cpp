@@ -315,8 +315,10 @@ void QmlWaveformOverview::paint(QPainter* pPainter) {
         if (m_pReplayGainEnabled->toBool()) {
             const double replayGain = m_pReplayGain->get();
             trackGainRatio = replayGain == 0.0
-                    ? m_pReplayGainDefaultBoost->get()
-                    : replayGain * m_pReplayGainBoost->get();
+                    ? 0.5
+                    // Without the boost of the playing level (+6 dB), the
+                    // drawing would not fit in its field
+                    : replayGain;
         }
         const double visualGain = WaveformWidgetFactory::isCreated()
                 ? WaveformWidgetFactory::instance()->getVisualGain(BandIndex::AllBand)

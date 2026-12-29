@@ -5,13 +5,16 @@
 #include <QPointer>
 #include <QString>
 #include <QTimer>
+#include <memory>
 
 #include "library/libraryfeature.h"
 #include "preferences/usersettings.h"
 #include "track/track_decl.h"
 #include "util/parented_ptr.h"
 
+class ControlPushButton;
 class LibraryTableModel;
+class QAbstractItemModel;
 class TreeItemModel;
 class WLibrarySidebar;
 
@@ -39,7 +42,7 @@ class SmartCrateFeature final : public LibraryFeature {
     };
 
     SmartCrateFeature(Library* pLibrary, UserSettingsPointer pConfig);
-    ~SmartCrateFeature() override = default;
+    ~SmartCrateFeature() override;
 
     QVariant title() override;
     TreeItemModel* sidebarModel() const override;
@@ -51,6 +54,8 @@ class SmartCrateFeature final : public LibraryFeature {
     /// Builds the search query used for harmonic suggestions for the given
     /// track. Returns an empty string if the track has neither key nor BPM.
     static QString buildSuggestionQuery(const TrackPointer& pTrack);
+    /// The ranked radar, or the plain suggestions without key or BPM
+    QString buildMatchesQuery() const;
     /// Track Radar (like the Collection Radar of rekordbox): the tracks of
     /// the library that mix best after the one playing, ranked by key
     /// (Camelot), BPM (also half/double) and energy, without the tracks
@@ -69,6 +74,10 @@ class SmartCrateFeature final : public LibraryFeature {
   private slots:
     void slotCreateSmartCrate();
     void slotCurrentPlayingTrackChanged(TrackPointer pTrack);
+    /// The MATCHES key of the library: [Library],show_matches
+    void slotShowMatches(double value);
+    void slotShowTrackModel(QAbstractItemModel* pModel);
+    void slotSwitchToView(const QString& view);
     /// Rebuilds the automatic BPM and key crates when the library changed
     void slotUpdateAutoCrates();
 
@@ -96,6 +105,7 @@ class SmartCrateFeature final : public LibraryFeature {
     int crateIndexFromModelIndex(const QModelIndex& index) const;
     bool editSmartCrate(SmartCrate* pCrate, const QString& dialogTitle);
     void showSuggestions();
+    void setActiveView(ActiveView view);
     void showSmartCrate(int crateIndex);
     void showQuery(const QString& query);
     QString smartCrateLabel(const SmartCrate& crate) const;
@@ -106,6 +116,9 @@ class SmartCrateFeature final : public LibraryFeature {
     QPointer<WLibrarySidebar> m_pSidebarWidget;
     QList<SmartCrate> m_smartCrates;
     ActiveView m_activeView;
+    // Lit while the matches of the playing track are shown
+    std::unique_ptr<ControlPushButton> m_pShowMatches;
+    QString m_matchesQuery;
     int m_activeCrateIndex;
     QList<AutoCrate> m_bpmCrates;
     QList<AutoCrate> m_keyCrates;
